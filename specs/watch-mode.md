@@ -42,6 +42,8 @@ weave mcp --bundle <path> --db .weave/index.db --watch
 - Editing files.
 - Guaranteeing sub-second propagation.
 - Running without a persistent SQLite index.
+- Adding a `--fail-fast` flag or a database-backoff retry policy; both remain a separate future
+  follow-up outside this slice.
 
 ## 3. Process Contract
 
@@ -55,24 +57,78 @@ weave mcp --bundle <path> --db .weave/index.db --watch
   immediately visible without restarting the server.
 - `--json` with `--watch` emits one initial sync result and JSONL status events on stdout only if
   `--events` is set; default diagnostics go to stderr.
+- This slice adds no watch flags and changes no exit-code mapping or CLI envelope.
 
 ## 4. Event Handling
 
-- Polling with SHA-256 snapshots is the delivered mechanism; `fsnotify` event optimization is a
-  follow-up and no event backend fallback is required today.
-- Poll interval defaults to 500 ms; tests use a shorter interval.
-- Watch the bundle root recursively.
+### 4.1 Backend selection and fallback
+
+- The primary backend is a recursive filesystem event watch using `github.com/fsnotify/fsnotify`.
+  It is selected when the platform and filesystem support watching the bundle root and recursive
+  watch registration succeeds.
+- Polling with SHA-256 snapshots remains the fallback. It is used when the event backend is
+  unavailable or unsupported at startup, when recursive watch registration fails, or when the event
+  backend fails at runtime.
+- Poll interval defaults to 500 ms; tests use a shorter interval. The interval is also the upper
+  bound for event coalescing and for retrying a failed snapshot or sync reconciliation.
+- Backend selection is automatic. Both backends use the same ignore rules, eligible-file rules,
+  snapshot format, sync semantics, output, and exit behavior.
+- A fallback writes one warning to stderr using the command's existing watch diagnostic style
+  (`weave sync: watch: ...` or `weave mcp: watch: ...`) and continues running in polling mode for
+  the remainder of the process. It does not exit nonzero, does not print a JSON error envelope, and
+  still exits `0` on SIGINT/SIGTERM.
+- A runtime event-backend error is surfaced the same way: report a warning to stderr. If the
+  recursive watch can still be maintained, schedule a full snapshot reconciliation; if it cannot,
+  degrade to polling as above.
+- The event backend only wakes reconciliation; it never applies per-event database mutations. Both
+  backends reconcile the same full SHA-256 snapshot, so for the same filesystem tree they produce
+  the same stored index.
+- The slice adds one pure-Go dependency, `github.com/fsnotify/fsnotify`. It makes no network calls
+  and keeps static `CGO_ENABLED=0` builds working.
+
+### 4.2 Watched paths and ignore rules
+
+- Watch the bundle root recursively, including every existing non-ignored subdirectory.
+- When a directory is created or renamed into the watched tree and is not ignored, register
+  recursive watches for it and its existing descendants, then schedule a reconciliation so files
+  already inside it are not missed. Directory removal drops its watches and lets the next sync prune
+  the affected documents.
 - Ignore `.git`, `node_modules`, `.weave`, other dot-directories and dot-files, editor swap files and
   files ending in `~`, `.tmp` or `.swp`.
 - Markdown files and files matching the bundle's stored asset filter participate in snapshots and
   sync; other files never trigger a sync. A bundle without an asset filter watches Markdown only.
-- Coalesce bursts by polling: sync runs only when the snapshot differs from the last synced one.
-- Snapshot before the initial sync, then sync; a change during startup is detected on the next tick
-  instead of being folded into the baseline.
-- Treat editor atomic saves as modification.
-- Handle delete by pruning the document and cascading edges.
-- Handle rename as delete + create.
-- Ignore files outside the bundle root.
+- Ignored paths never receive watches and never trigger a sync. Files outside the bundle root are
+  ignored.
+
+### 4.3 Event delivery, coalescing and snapshots
+
+- Install watches and take the baseline snapshot before the initial sync. Changes during startup or
+  the initial sync are queued and detected by the follow-up snapshot after the initial sync
+  completes; they are not folded into the baseline or lost.
+- Each reconciliation takes a fresh eligible-file SHA-256 snapshot and syncs only when it differs
+  from the last successfully synced snapshot.
+- Coalesce bursts: relevant events within the coalescing window collapse into one pending
+  reconciliation, and events arriving while a sync is running mark a follow-up reconciliation.
+  After a sync completes, take a fresh snapshot and schedule at most one follow-up sync if it still
+  differs. Raw filesystem events never map one-to-one to syncs or output lines.
+- Events are hints, not deltas. Ignore event type details and reconcile by snapshot difference so a
+  missed, duplicated or reordered event cannot leave the index divergent from the filesystem.
+- An event-backend overflow or exhausted internal pending-event buffer must not lose changes.
+  Coalesce pending work to a single dirty state, take a fresh full snapshot and sync if it differs,
+  and write a warning to stderr. If the backend cannot recover or overflow repeats, keep the index
+  current by switching to polling fallback.
+
+### 4.4 Create, modify, atomic save, rename and delete
+
+- Create and modify of an eligible file add or update its document on the next reconciliation.
+- Editor atomic saves (write a temporary file, then rename it over the target) are treated as a
+  modification of the destination path. The ignored temporary file never triggers a sync, and the
+  destination keeps its last good document version until the replacement sync commits.
+- Rename of an eligible file or directory is reconciled as delete plus create: the old path's
+  document is pruned, the new path's document is added, and no rename identity is preserved.
+- Delete removes the document and cascades edges on the next reconciliation.
+- Transient editor sequences that briefly remove a path are reconciled by snapshot difference; a
+  later event restores the path.
 
 ## 5. Sync Semantics
 
@@ -87,16 +143,28 @@ Watch mode delegates to the 0.7 sync workflow:
 7. Commit in one transaction.
 8. Emit a sync summary.
 
-If a parse fails, keep the previous document version and report the error; do not remove the last
-good content.
+If a parse fails for a changed file, keep the previous committed document version and report the
+error; do not remove the last good content or infer deletion from the parse failure. A later
+successful parse replaces the retained version.
 
 ## 6. Error Handling
 
-- Snapshot read failure: report through `OnError` and keep polling; the loop does not exit.
-- Sync failure: report through `OnError`, retain the last good index, and retry on the next tick.
-- Parse error: sync keeps the previous document version and reports the error.
-- Shutdown: stop polling, finish any in-flight sync, and let the caller close the database.
-- `--fail-fast` and database-backoff retries remain deferred with the `fsnotify` slice.
+- Event backend unavailable at startup or failing at runtime: report a warning to stderr and
+  continue in polling fallback; the process does not exit.
+- Event overflow or backpressure: report a warning to stderr, force full snapshot reconciliation and
+  degrade to polling fallback if the backend remains unhealthy; the process does not exit.
+- Snapshot read failure: report through `OnError` and keep running. Event mode retries after the
+  configured interval or on the next relevant event; polling mode retries on the next tick.
+- Sync failure, including a locked or busy database: report through `OnError`, retain the last good
+  index, and retry on the next relevant event or after the configured interval. No exponential
+  database-backoff policy is part of this slice.
+- Parse error: sync keeps the previous committed document version, reports the error, and continues
+  watching.
+- Shutdown: stop accepting events, wait for any in-flight sync to finish atomically (commit with its
+  summary emitted, or roll back on error), release watches, and let the caller close the database.
+  `Run` returns `nil`; `weave sync --watch` exits `0` on SIGINT/SIGTERM.
+- `--fail-fast` and database-backoff retries remain a separate future follow-up and are not
+  delivered by this slice.
 
 ## 7. Output
 
@@ -116,27 +184,49 @@ The event type is `contractv1.WatchEvent`, validated by `watch-event.schema.json
 `contract/v1/golden/watch/sync-event.json`.
 
 Without `--events`, later syncs are silent in JSON mode. Human mode prints one summary per sync.
-`--fail-fast` exit codes remain deferred; `weave mcp --watch` writes watch diagnostics to stderr.
+Backend fallback warnings, overflow warnings and `OnError` diagnostics go to stderr in both human
+and JSON modes and are never written to stdout; they do not produce `weave.cli/v1` error envelopes
+or watch events. `--fail-fast` is not added in this slice; it remains a separate future follow-up.
+`weave mcp --watch` writes watch diagnostics to stderr.
 
 ## 8. Testing
 
-- Initial sync before polling.
-- Modify and delete propagation.
-- Burst edits and ignored directories.
-- Clean shutdown under cancellation.
-- MCP reload visibility and concurrent queries.
-- Unindexed bundle rejection.
+- Initial sync runs before watching in event-driven mode and polling fallback.
+- A change during startup or the initial sync is not lost.
+- Create, modify and delete propagate through the event backend.
+- New subdirectories created after startup are watched recursively and later edits inside them sync.
+- Rename is delete plus create; atomic save via temporary file and rename updates the destination
+  and never syncs the temporary file.
+- Parse-error retention: a malformed edit reports an error, keeps the previous document version
+  queryable, and a later valid edit updates it.
+- Burst edits are coalesced into a bounded number of syncs and reach a consistent final snapshot.
+- Ignored directories, dot-files, swap files, temporary files and non-eligible files never trigger a
+  sync or register watches.
+- Event overflow and runtime event-backend errors force reconciliation, warn on stderr and keep the
+  index current; repeated failure or an unavailable backend falls back to polling with one warning.
+- Polling fallback runs the update, delete, burst, ignore and shutdown checks with valid JSON stdout
+  and clean exit `0`.
+- Clean shutdown during an in-flight sync waits for the sync to finish atomically, releases watches,
+  returns `nil`, and exits `0` from the CLI.
+- MCP reload visibility and concurrent queries during reindex.
+- Unindexed bundle rejection and unchanged `--watch` flag validation.
 - Race suite.
-- Rename/atomic-save, parse-error retention and polling fallback are pending the `fsnotify` slice.
 
 ## 9. Acceptance Criteria
 
-- Watch mode keeps the index current without full reindexes.
-- No document is lost on transient parse errors.
+- The index reflects create, modify, rename, delete, atomic saves and new subdirectories without a
+  restart or full reindex.
+- Event-driven and polling paths produce the same final index for the same filesystem tree, and
+  unchanged snapshots do not trigger syncs.
+- Burst edits are coalesced; event overflow or backpressure never loses changes.
+- When the event backend is unavailable or fails, the watcher warns on stderr, falls back to
+  polling, keeps running and still exits `0` cleanly on SIGINT/SIGTERM.
+- No document is lost on transient parse errors; the last good version stays available.
 - Queries remain consistent with committed snapshots.
-- Shutdown is clean.
-- Ignored directories and temp files never trigger sync.
-- `--watch` refuses to run without persistent storage.
+- Shutdown is clean, including when a sync is in flight.
+- Ignored directories, temporary files and non-eligible files never trigger sync.
+- `--watch` refuses to run without persistent storage, and the `weave sync --watch` /
+  `weave mcp --watch` flags, JSON stdout contract and exit codes are unchanged.
 
 ## Related Documents
 
