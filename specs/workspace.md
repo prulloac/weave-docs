@@ -157,6 +157,8 @@ v11 to v12 adds `documents.origin TEXT NOT NULL DEFAULT 'file'` for
 [Stored Knowledge](stored-knowledge.md) inline documents and does not alter `sources` or source rows.
 Migration from v7 to v8 still creates `sources` and backfills aliases first, then the later
 migrations apply the provider columns, extension tables, tokenizer columns and document origin.
+Version 13 drops `search_vocabulary`, adds partial search/privacy indexes and switches postings to
+delta-varint encoding; `sources` is unchanged.
 
 Extension-owned data:
 

@@ -167,7 +167,7 @@ build trigrams only for fuzzy/hybrid. Measure with `WEAVE-B-MEM-INDEX-10K`.
 1 KiB threshold, on the body distribution; keep output deterministic; never compress ciphertext.
 Measure `WEAVE-B-SPACE-DB-10K` and `WEAVE-B-STORE-INGEST-10K`.
 
-**Postings deferred.** No delta/varint posting compression here. FTS5 owns lexical storage; in-memory
+**Postings deferred at proposal time.** FTS5 owns lexical storage; delta/varint postings landed later in Wave 5; in-memory
 maps stay until a compact representation exists.
 
 ## Risks and non-goals

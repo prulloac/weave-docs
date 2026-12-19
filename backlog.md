@@ -138,7 +138,7 @@ binding for the drafts that follow.
 | User-level installers | [release-automation.md](specs/release-automation.md) | - | x | - | x | done |
 | Bundle export (raw/encrypted) | [bundle-export.md](specs/bundle-export.md) | - | x | x | x | done |
 | Multiple bundle sources | [multi-bundle.md](specs/multi-bundle.md) | - | x | x | x | done |
-| Performance and maintainability | [optimization.md](specs/optimization.md) | - | x | x | x | stretch |
+| Performance and maintainability | [optimization.md](specs/optimization.md) | - | x | x | x | done |
 | Global configuration | [configuration.md](specs/configuration.md) | - | x | x | x | done |
 | Release readiness (regression, smoke, docs) | [release-readiness.md](specs/release-readiness.md) | - | x | x | x | done |
 | Pluggable scoring | [extension-scoring.md](specs/extension-scoring.md) | [#17](https://github.com/prulloac/weave/pull/17) | x | x | x | done |
@@ -150,10 +150,10 @@ binding for the drafts that follow.
 | Embeddings and semantic search | [embeddings.md](specs/embeddings.md) | - | x | x | x | done |
 | Codec extensions | [codec-extensions.md](specs/codec-extensions.md) | - | x | x | x | done |
 
-Optimization program: O1 maintainability, O2 UX, O3 benchmarks, O6 continuous performance gate and
-the O4 slices including zstd codec pooling (C5) and security key-file caching (C8) are delivered in
-`specs/optimization.md`; the row stays `stretch` for the remaining post-1.0 work (closing the fuzzy
-and explain latency budgets and O5 space tuning).
+Optimization program: O1 maintainability, O2 UX, O3 benchmarks, O6 continuous performance gate, the
+O4 slices including zstd codec pooling (C5) and security key-file caching (C8), and the Wave 5
+budget closures (fuzzy/explain latency, index memory and O5 space tuning) are delivered in
+`specs/optimization.md`; the row is `done` and all measured budgets pass.
 
 User-level installers: `v0.7.0` published for `weave`, `weave-ai`, `weave-codec-lz4`, `weave-image`
 and `weave-skills`; Unix and PowerShell installers verified against the release assets.
@@ -375,7 +375,7 @@ the roadmap. Git-specific capabilities such as snapshot diff belong to `weave-gi
 | SARIF output for `weave audit` to surface gate failures in code-scanning UIs. Implemented with deterministic mapping and `--out` | [sarif-output.md](specs/sarif-output.md) | - | x | x | x | done |
 | Enrichment caching by content hash, with `--force` to bypass and an optional manifest `cache_key`. Implemented with file-producing responses excluded | [enrichment-caching.md](specs/enrichment-caching.md) | - | x | x | x | done |
 | Pluggable tokenizer role for stemming and query expansions; the index records the tokenizer identity. Implemented with `--no-db` fallback | [tokenizer.md](specs/tokenizer.md) | - | x | x | x | done |
-| Stored knowledge writes: direct CLI/MCP writes of structured Markdown knowledge into persistent SQLite without source files, deterministic/explicit IDs, opt-in MCP write tool and OKF export. Implemented in `weave` with schema v12 inline origin, CLI `store`, `weave_store` behind `--allow-write`, and raw/encrypted export | [stored-knowledge.md](specs/stored-knowledge.md) | - | x | x | x | done |
+| Stored knowledge writes: direct CLI/MCP writes of structured Markdown knowledge into persistent SQLite without source files, deterministic/explicit IDs, opt-in MCP write tool and OKF export. Implemented in `weave` with schema v12 inline origin (current schema v13), CLI `store`, `weave_store` behind `--allow-write`, and raw/encrypted export | [stored-knowledge.md](specs/stored-knowledge.md) | - | x | x | x | done |
 
 ## Cross-cutting
 
@@ -391,6 +391,7 @@ the roadmap. Git-specific capabilities such as snapshot diff belong to `weave-gi
 - [x] Local-first trust: no-telemetry statement, `config paths`, extension search paths
 - [x] Benchmarks: deterministic corpus, registry, package benchmarks, `cmd/bench`, baseline and regression-gate CI
 - [x] O4 slices: metadata keyword search, lazy/slim index, persistent fuzzy/hybrid/explain evidence, vocabulary prefilter, incremental sync, zstd codec pooling and security key-file caching
+- [x] Wave 5 budget closures: compact postings, fuzzy/explain fast paths, keyword prefilter, delta-varint storage, duplicate vocabulary removal and line-cap splits
 - [x] O6 continuous performance gate: committed baseline comparison with >10% blocking failure and always-uploaded artifacts
 - [x] Documentation integrity: indexes, contiguous numbering, one status source and `cmd/docs-lint` rules
 - [x] Built-binary smoke suite: CLI, sync, export, privacy, multi-source and MCP stdio
@@ -631,9 +632,10 @@ Checked against the code, tags and migrations before any item was started:
 
 - **Schema:** `storage/sqlite/schema.go` sets `schemaVersion = 12`. v8 creates the `sources` registry,
   v9 adds `provider` and `metadata_json`, v10 adds `extension_artifacts` and `extension_relations`,
-  v11 adds bundle tokenizer identity columns plus document `search_keywords_json`, and v12 adds
-  per-document `origin` (`file` default, `inline` for stored knowledge). Three specs and the
-  architecture index named v10 for the registry; they are corrected in this commit.
+  v11 adds bundle tokenizer identity columns plus document `search_keywords_json`, v12 adds
+  per-document `origin` (`file` default, `inline` for stored knowledge), and v13 drops
+  `search_vocabulary`, adds partial search/privacy indexes and delta-varints postings. Three specs
+  and the architecture index named v10 for the registry; they are corrected in this commit.
 - **Product version:** no version is stored in code. `release.yml` injects the git tag into
   `weave version` with `-X main.version`. The latest tag is `v0.10.1`. Remaining drift is listed in the
   Tier 13 version rows: ADR 0009, architecture key decisions, the ROADMAP §2 and §3 headings and the

@@ -512,7 +512,7 @@ Rules:
 ### 10.4 Source registry schema
 
 The workspace source registry gained these columns in schema v9; they persist unchanged through the
-current schema v12 (see [Workspace](workspace.md) for later migrations):
+current schema v13 (see [Workspace](workspace.md) for later migrations):
 
 ```sql
 provider TEXT NOT NULL DEFAULT 'path',

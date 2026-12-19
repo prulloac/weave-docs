@@ -39,8 +39,8 @@ The database records its own schema version with `PRAGMA user_version` (starting
 migrations bump this number independently of the product version and `weave.contract/v1`; a binary
 refuses to open a database with a newer `user_version`.
 
-Current schema is **12**. Version 4 adds `search_tokens` (`bundle_root`, `field`, `token`,
-`postings` BLOB) for the persistent fuzzy/hybrid path. Version 5 adds `search_vocabulary`
+Current schema is **13**. Version 4 adds `search_tokens` (`bundle_root`, `field`, `token`,
+`postings` BLOB) for the persistent fuzzy/hybrid path. Version 5 added `search_vocabulary`
 (`bundle_root`, `field`, `token`) so fuzzy queries only load postings for candidate tokens. Version
 6 adds `extension_data`; version 7 adds generic blob metadata, the `body_raw`/`body_compressed`
 split, the per-bundle asset filter, durable embeddings and the embedding space registry; version 8
@@ -50,9 +50,11 @@ adds the workspace source registry (`sources`), specified in
 per-bundle tokenizer identity (`tokenizer_name`, `tokenizer_version`, `tokenizer_cache_key`,
 `tokenizer_id`) and per-document tokenizer search keywords (`search_keywords_json`); version 12 adds
 per-document `origin` (`file` default, `inline` for [Stored Knowledge](stored-knowledge.md)
-documents). Older databases migrate automatically; new tables start empty, new columns use their
-defaults, and fuzzy/hybrid search falls back to the in-memory engine until the next ingest, rebuild
-or sync populates them.
+documents); version 13 drops the duplicate `search_vocabulary` table (vocabulary terms come from the
+`search_tokens` covering primary key), adds partial indexes for search document IDs and privacy
+alias lookups, and stores posting lists as delta-encoded unsigned varints. Older databases migrate
+automatically; new tables start empty, new columns use their defaults, and fuzzy/hybrid search falls
+back to the in-memory engine until the next ingest, rebuild or sync populates them.
 
 ```sql
 -- 0. Bundle Registry (v1; tokenizer identity in v11)
@@ -70,7 +72,7 @@ CREATE TABLE IF NOT EXISTS bundles (
     updated_at INTEGER NOT NULL
 );
 
--- 1. Document Registry (v1; additive columns through v12)
+-- 1. Document Registry (v1; additive columns through v12; v13 indexes)
 CREATE TABLE IF NOT EXISTS documents (
     bundle_root TEXT NOT NULL,
     id TEXT NOT NULL,                    -- Relative path or explicit bundle ID
@@ -145,21 +147,21 @@ CREATE VIRTUAL TABLE IF NOT EXISTS fts_trigrams USING fts5 (
     tokenize = 'trigram'
 );
 
--- 5. Persistent Fuzzy Search Postings (v4, v5)
+-- 5. Persistent Fuzzy Search Postings (v4; delta-varint postings and indexes in v13)
 CREATE TABLE IF NOT EXISTS search_tokens (
     bundle_root TEXT NOT NULL,
     field TEXT NOT NULL,
     token TEXT NOT NULL,
-    postings BLOB NOT NULL,
+    postings BLOB NOT NULL,             -- delta-encoded unsigned varints, asc doc indexes
     PRIMARY KEY (bundle_root, field, token)
 );
 
-CREATE TABLE IF NOT EXISTS search_vocabulary (
-    bundle_root TEXT NOT NULL,
-    field TEXT NOT NULL,
-    token TEXT NOT NULL,
-    PRIMARY KEY (bundle_root, field, token)
-);
+-- v13 partial indexes for persistent fuzzy/search and privacy alias lookups
+CREATE INDEX IF NOT EXISTS idx_documents_search_ids
+    ON documents(bundle_root, id) WHERE privacy_policy = 'none';
+CREATE INDEX IF NOT EXISTS idx_documents_privacy_refs
+    ON documents(bundle_root, privacy_policy)
+    WHERE privacy_policy IN ('tokenize', 'hash', 'mixed');
 
 -- 6. Extension Data (v6)
 CREATE TABLE IF NOT EXISTS extension_data (
@@ -304,8 +306,8 @@ Compute SHA-256 of file content
 
 Compression is a storage implementation detail with its own contract. Summary:
 
-- **Index Memory (Postings):** document IDs in transient postings are delta-encoded with
-  variable-byte (`varint`) encoding.
+- **Index Memory and Persistent Postings:** document IDs in posting lists are delta-encoded with
+  unsigned variable-byte (`varint`) encoding in both the in-memory index and `search_tokens`.
 - **Body Blobs:** text-readable bodies (Markdown, `.txt`, JSON, XML, CSV, source code) are stored in
   `body_raw` with NULL `body_compressed`/`body_codec`. Binary blobs use `body_compressed` with zstd
   by default; `body_codec` is non-null. Exactly one body column is non-null. LZ4 and other algorithms
@@ -438,7 +440,7 @@ func (s *Store) Close() error
 
 ### 5.4 Schema Version
 
-- The current schema is `PRAGMA user_version = 12`.
+- The current schema is `PRAGMA user_version = 13`.
 - Older databases migrate automatically through each migration step.
 - A binary refuses to open a database with a newer `user_version` and exits `2` with
   `INVALID_REQUEST`.

@@ -18,8 +18,9 @@ status: stable
 
 ## 1. Overview
 
-Weave is feature-complete for 0.7. Optimization is reclassified as a **stretch goal**: it may ship
-after 1.0 and must not block the release. The release gate is instead defined by two outcomes:
+Weave is feature-complete for 0.7. Optimization was tracked outside the release gate; its budgets
+and maintainability work were delivered through Wave 5 and now pass (see
+[Optimization Program](optimization.md)). The release gate is instead defined by two outcomes:
 
 1. **We can prove the shipped binary still works.** A deterministic regression suite plus a
    built-binary smoke suite exercise every command, mode and error boundary from a clean environment.
@@ -33,7 +34,7 @@ consumes them. It does not add product features and does not change ranking, sto
 
 Non-goals:
 
-- Closing the remaining O4/O5 performance budgets.
+- Owning optimization budgets or slices; those belong to the optimization program.
 - New commands, flags, schemas or storage migrations.
 - Changing search weights, calibration expectations or privacy semantics.
 - A UI, HTTP service, daemon or mount.
@@ -428,14 +429,14 @@ stack; R4–R5 as one test stack; R6–R7 as the release stack.
 | ADR numbering | Adopted: `0001`/`0002` contiguous, ADR index added, references updated |
 | Feature IDs | Adopted: register contiguous from 1 and sorted ascending |
 | Phase and wave axes | Adopted: phases 1–6 remain; wave 7–8 references use the wave names |
-| Optimization | Adopted: post-1.0 stretch goal; no 0.7 gate |
+| Optimization | Delivered in Wave 5 after the 0.7 gate; all measured budgets pass |
 | MCP M4 polish | Adopted: rate limits, metrics and service examples deferred until after 1.0 |
 | Markdown lint | Adopted: Node action in CI and release verification; `verify.sh` stays Go-first |
 
 ## 14. Related Documents
 
 - [Release checklist](../release-checklist.md) — current v0.8.0 preparation state
-- [Optimization program](optimization.md) — stretch performance work
+- [Optimization program](optimization.md) — performance budgets, benchmarks and maintainability work
 - [Release Automation](release-automation.md) — tag, build matrix and draft release
 - [Configuration](configuration.md) — paths and provenance used by the smoke suite
 - [Storage & Sync](storage-and-sync.md) — ingest, sync and database behavior

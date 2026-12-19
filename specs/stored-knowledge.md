@@ -1,7 +1,7 @@
 ---
 type: specification
 title: "Stored Knowledge Specification"
-description: "Direct inline knowledge writes into the persistent index with deterministic ids, schema v12 origin tracking, OKF export and an opt-in MCP write tool."
+description: "Direct inline knowledge writes into the persistent index with deterministic ids, origin tracking, OKF export and an opt-in MCP write tool."
 tags:
   - "specification"
   - "storage"
@@ -252,7 +252,7 @@ weave mcp --bundle <path> --db <file> --allow-write [--stdio | --listen <addr>] 
 - Concurrent `weave_store` calls are serialized by the SQLite transaction; different IDs both commit
   and the last committed write for the same inline ID wins, with no partial state visible.
 
-### 3.7 Storage schema version 12
+### 3.7 Storage schema (origin added in version 12)
 
 Schema version 12 is additive:
 
@@ -269,8 +269,10 @@ ALTER TABLE documents ADD COLUMN origin TEXT NOT NULL DEFAULT 'file';
   `body_compressed = NULL`, `body_codec = NULL`, `size = stored_size`, `file_path = '<id>.md'`,
   `doc_type = type`, and `updated_at` set at commit.
 - Schema creation and migration follow [Storage & Sync](storage-and-sync.md): older databases migrate
-  to `PRAGMA user_version = 12`; a database with a newer version is refused with `INVALID_REQUEST`,
-  exit `2`. `weave store` creates the database and `~/.weave` (mode `0700`) when missing.
+  to the current `PRAGMA user_version = 13` (origin was added in v12; v13 drops `search_vocabulary`,
+  adds partial indexes and delta-varint postings); a database with a newer version is refused with
+  `INVALID_REQUEST`, exit `2`. `weave store` creates the database and `~/.weave` (mode `0700`) when
+  missing.
 - On first store for a bundle absent from `bundles`, Weave creates the bundle metadata row with mode
   `strict`, empty root index `[]`, empty asset filter, empty tokenizer identity, and validation for
   the inline concept. It does not create the bundle root directory.
@@ -375,7 +377,7 @@ or validation change from that attempt remains visible. The source bundle root i
 ```text
 CLI `weave store` / MCP `weave_store` (--allow-write, single --bundle + --db)
   -> operations store: field, ID, OKF profile and frontmatter validation
-  -> SQLite transaction (schema v12)
+  -> SQLite transaction (schema v13)
        bundles row ensure (no directory creation)
        documents row upsert with origin = 'inline'
        edges replace + dangling reconciliation
@@ -421,8 +423,9 @@ file-backed with its `content_kind`, without changing the existing document.
   oversized content/frontmatter fail with `INVALID_REQUEST` without writing rows.
 - Collision with file-backed document, blob or synthetic document and with an existing physical
   `<root>/<id>.md` fails with `DOCUMENT_ID_CONFLICT`; the existing document is unchanged.
-- Schema v11 migrates to v12 with existing rows backfilled `origin = 'file'`; v12 schema rejects
-  newer versions; fresh database creation follows 0700 directory rules.
+- Schema v11 migrates through v12 with existing rows backfilled `origin = 'file'`, then v13 drops
+  `search_vocabulary` and adds the search/privacy indexes; the current schema rejects newer
+  versions; fresh database creation follows 0700 directory rules.
 - After store with no physical files, `parse`, `list`, `show`, `search` (keyword, fuzzy, hybrid,
   BM25), `graph`, `backlinks`, `relate` and `audit` reflect the inline document; `origin = 'inline'`
   appears on parse/show/list and is omitted for file-backed documents.
@@ -455,7 +458,7 @@ file-backed with its `content_kind`, without changing the existing document.
 2. Generated IDs are deterministic under the exact slug and hash rules; explicit IDs upsert inline
    documents in place; source-backed collisions fail with `DOCUMENT_ID_CONFLICT` and never overwrite
    source content.
-3. Schema v12 distinguishes `origin = 'inline'` from `'file'`, and inline documents survive `sync`,
+3. Schema v12+ distinguishes `origin = 'inline'` from `'file'`, and inline documents survive `sync`,
    `ingest` and `rebuild`, including when the physical bundle directory does not exist.
 4. Persistent CLI and MCP reads, search, links and graph include inline documents with updated
    indexes, and a failed store rolls back completely.

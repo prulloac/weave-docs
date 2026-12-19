@@ -29,7 +29,7 @@ maturity only.
 | [Release Automation](release-automation.md) | stable | [Release automation](https://github.com/prulloac/weave/blob/main/docs/bdd/release-automation.md) | 25 |
 | [Bundle Export](bundle-export.md) | stable | [Bundle export](https://github.com/prulloac/weave/blob/main/docs/bdd/bundle-export.md) | 26 |
 | [Configuration](configuration.md) | stable | [Configuration](https://github.com/prulloac/weave/blob/main/docs/bdd/configuration.md), [Machine output](https://github.com/prulloac/weave/blob/main/docs/bdd/machine-output.md), [Help](https://github.com/prulloac/weave/blob/main/docs/bdd/help.md), [Feedback](https://github.com/prulloac/weave/blob/main/docs/bdd/feedback.md), [Onboarding](https://github.com/prulloac/weave/blob/main/docs/bdd/onboarding.md), [Local-first](https://github.com/prulloac/weave/blob/main/docs/bdd/local-first.md), [Error contract](https://github.com/prulloac/weave/blob/main/docs/bdd/error-contract.md), [Dry run](https://github.com/prulloac/weave/blob/main/docs/bdd/dryrun.md) | 30 |
-| [Optimization Program](optimization.md) | draft | — | 29 (stretch) |
+| [Optimization Program](optimization.md) | stable | — | 29 (shipped) |
 | [Release Readiness](release-readiness.md) | stable | [Release readiness](https://github.com/prulloac/weave/blob/main/docs/bdd/release-readiness.md) | release gate |
 | [1.0 Stability Gate and Issue Policy](stability-gate.md) | stable | — | 41 |
 | [Weave Code Extension](weave-code.md) | stable | [Weave code](https://github.com/prulloac/weave/blob/main/docs/bdd/weave-code.md) | 42 |

@@ -11,13 +11,14 @@ tags:
 generated:
   by: opencode/deepseek-v4.1-flash
   at: "2026-10-29T00:00:00Z"
-status: draft
+status: stable
 ---
 
 # Specification: Performance and Maintainability Optimization
 
-This program is a **post-1.0 stretch goal**. The 0.7 release does not depend on closing the
-remaining time and space budgets; measured work can continue after publishing.
+This program was delivered in ordered slices through Wave 5. The 0.7 release did not depend on
+closing the post-1.0 time and space budgets, and all measured 10k-corpus budgets now pass
+(see [Performance baseline](../architecture/performance.md)).
 
 ## 1. Overview
 
@@ -129,7 +130,10 @@ Ordered first so later measurement and UX work land on a tractable codebase.
 - Keep `go vet`, gofmt across every package, docs-lint and markdownlint in the required gate.
 - Details and exit criteria: [Proposal: maintainability](../architecture/optimization/proposal-maintainability.md).
 
-Delivered: hotspot file splits, the shared CLI test harness, dependency-direction guard, CI static
+Delivered: hotspot file splits (including `mcp/server.go`, storage `write`/`schema`/`embeddings`,
+operations `export`/`write`/`search`/`explain`, CLI `main`/`config`/`flags`/`output`/`workspace`,
+contract type groups and docs-lint helpers; production files stay at or below 600 lines and tests
+below the 1,200-line cap), the shared CLI test harness, dependency-direction guard, CI static
 analysis/coverage/vulnerability gate, the table-driven operation dispatch, and one operations error
 table plus one CLI error-policy table covering all 17 codes.
 
@@ -184,12 +188,15 @@ Candidates, validated by profiles before implementation:
 - Reduce CLI startup work: defer DB and cache setup until the command needs it.
 
 Delivered slices: keyword search answers from SQLite metadata, graph/search views are lazy, the
-in-memory index dropped dead body/token projections, fuzzy/hybrid use a persistent vocabulary and
-token postings (`search_vocabulary`/`search_tokens`), explain uses persistent BM25 plus fuzzy
-evidence, sync is incremental, zstd encoder/decoder state is pooled (C5), and parsed security key
-files are cached with mtime/size invalidation while environment keys stay authoritative (C8).
-Keyword is 62 ms, hybrid 101 ms, audit 1.0 s, no-op sync 140 ms and 1% sync 1.26 s (all pass);
-fuzzy is 180 ms against 120 ms and explain 422 ms against 150 ms.
+in-memory index dropped dead body/token projections and stores sorted compact postings without
+copying stripped bodies, fuzzy/hybrid use persistent token postings (`search_tokens`, with the
+vocabulary derived from its covering primary key), explain runs one shared persistent hybrid pass
+and resolves target FTS evidence by rowid, keyword search prefilters metadata in SQL and matches
+tokens without allocations, BM25 selects top-K from FTS before joining document metadata, sync is
+incremental, zstd encoder/decoder state is pooled (C5), and parsed security key files are cached
+with mtime/size invalidation while environment keys stay authoritative (C8). Wave 5 re-measurement
+on the 10k corpus passes every budget: keyword 52 ms, fuzzy 72 ms, BM25 61 ms, hybrid 68 ms,
+explain 116 ms, audit 0.19 s, no-op sync 0.24 s and 1% sync 1.37 s.
 
 Each candidate PR includes `benchstat`-style before/after numbers and is reverted if it regresses a
 tracked budget beyond the 10% gate. Details: [Proposal: time and space](../architecture/optimization/proposal-time-space.md).
@@ -202,6 +209,13 @@ tracked budget beyond the 10% gate. Details: [Proposal: time and space](../archi
   stays out of scope until then.
 - Report database size split by documents, FTS and edges in `cmd/bench`.
 - Never trade correctness or privacy for size: ciphertext stays uncompressed and hashes stay salted.
+
+Delivered: dropped the duplicate `search_vocabulary` table in schema v13 (vocabulary terms come from
+the `search_tokens` covering index), added partial indexes for search document IDs and privacy alias
+lookups, and encoded posting lists as delta-encoded unsigned varints. On the 10k corpus the database
+is 107.05 MB (down from 115.17 MB before Wave 5) and the search index/body ratio is 0.87× (down
+from 3.41×); the DB split stays reported by `cmd/bench` and zstd blob compression still meets its
+60% budget.
 
 ### 3.6 O6 — Continuous gate
 
@@ -248,6 +262,8 @@ O1 maintainability (guards, splits, harness)
 - Race suite green for every optimization slice.
 
 ## 7. Acceptance Criteria
+
+Delivered through Wave 5: all criteria below are met and the spec is stable.
 
 - Benchmarks, baseline and budgets are published and reproducible.
 - Every shipped optimization slice reports before/after measurements and moves at least one budget

@@ -11,8 +11,8 @@ assets, codecs, embeddings, semantic search, pluggable scoring, code knowledge, 
 automation, the MCP server, the generic extension output boundary, extension conformance checks,
 descriptor requirement enforcement, search field filters, graph export, source snapshot diff and the
 extension role table are shipped. The 0.13 feature set shipped in v0.13.0; watch event delivery,
-the extension scaffold command and stored knowledge writes are implemented on `main` for the next
-pre-1.0 line, remaining optimization budgets and MCP polish follow, and 1.0 remains the stability
+the extension scaffold command, stored knowledge writes and the optimization program are
+implemented on `main` for the next pre-1.0 line, MCP polish follows, and 1.0 remains the stability
 target.
 
 ## 1. What Weave Is
@@ -68,7 +68,7 @@ It is **CLI-first**, local, offline-capable, and has **no UI**.
 
 ## 3. Platform Scope
 
-Everything below ships except the stretch item. The Target column names the delivery wave. There is no separate v2 platform; phases
+Everything below ships; there are no open stretch items. The Target column names the delivery wave. There is no separate v2 platform; phases
 are internal delivery waves, not product versions.
 
 | Capability | Target | Notes |
@@ -100,7 +100,7 @@ are internal delivery waves, not product versions.
 | Image knowledge extension | 0.7 | Shipped: `weave-image` OCR/EXIF/vision enrichment |
 | AI vision and embeddings | 0.7 | Shipped: `weave-ai` vision and embedding requests |
 | Semantic search | 0.7 | Shipped: durable embeddings and per-space `vec0` KNN |
-| Optimization program | Stretch | Post-GA: O1–O4 slices and O6 regression gate delivered; remaining time/space budgets and O5 space tuning |
+| Optimization program | Shipped (Wave 5) | O1–O4 slices, O5 space tuning and O6 regression gate delivered; all 10k corpus budgets pass |
 | Global configuration | 0.7 | Shipped: YAML config, `WEAVE_*` variables and `weave config` |
 | Workspaces and sources | 0.7 | Shipped: manifest, persisted source registry, `--workspace` writes and MCP re-reconciliation |
 
@@ -249,7 +249,7 @@ is the completeness check: no feature is considered planned until it appears her
 | 26 | Bundle export | [bundle-export.md](specs/bundle-export.md) | Tier 7 | storage, privacy, contract | 7 / P1 | shipped |
 | 27 | Multiple bundle sources | [multi-bundle.md](specs/multi-bundle.md) | Tier 7 | storage, operations, contract | 7 / P2 | shipped |
 | 28 | MCP multiple sources | [multi-bundle.md](specs/multi-bundle.md) | Tier 6 | multi-bundle CLI, MCP resources | 7 / P3 | shipped |
-| 29 | Performance and maintainability | [optimization.md](specs/optimization.md) | Tier 7 | all packages | Stretch | stretch |
+| 29 | Performance and maintainability | [optimization.md](specs/optimization.md) | Tier 7 | all packages | 7 / P3 | shipped |
 | 30 | Global configuration | [configuration.md](specs/configuration.md) | Tier 7 | CLI, contract, optimization | 8 / P2 | shipped |
 | 31 | Pluggable scoring | [extension-scoring.md](specs/extension-scoring.md) | Tier 7 | search, extension IPC, contract | 0.7 / P1 | shipped |
 | 32 | Extension data API | [extension-data.md](specs/extension-data.md) | Tier 7 | extension IPC, storage, contract | 0.7 / P1 | shipped |
@@ -397,8 +397,8 @@ privacy directives ──┬── show --decrypt
 - UX optimization (help, errors, safety, config paths/provenance, pinned machine output,
   feedback, onboarding, completion and local-first trust; shipped),
 - benchmarks and budgets (corpus, harness, baseline and regression-gate CI shipped),
-- time/space hotspots (first time slices, zstd pooling and key-resolution caching shipped;
-  remaining time and space budgets are post-1.0),
+- time/space hotspots (O4 slices, zstd pooling, key-resolution caching, compact postings and
+  O5 space tuning shipped; all latency, memory and space budgets pass),
 - continuous performance gate (delivered).
 
 **Wave 9 — media and embeddings:**
@@ -507,7 +507,7 @@ Specs: [audit](specs/weave-audit.md), [relate](specs/weave-relate.md),
   event delivery with polling fallback is implemented on `main` (register #40).
 - Body compression: text-readable content is raw, binary blobs use zstd by default, and LZ4/other
   codecs are extension-provided in 0.7; `weave sync --watch` and `weave mcp --watch` are wired;
-  posting compression is a post-1.0 stretch goal.
+  posting lists use delta-encoded varints and all measured 10k budgets pass.
 
 Specs: [Storage & Sync](specs/storage-and-sync.md),
 [Watch Mode](specs/watch-mode.md), [BM25 Ranking](specs/bm25-ranking.md),

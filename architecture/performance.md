@@ -10,18 +10,19 @@ tags:
 generated:
   by: opencode/deepseek-v4.1-flash
   at: "2026-10-31T00:00:00Z"
-status: draft
+status: stable
 ---
 
 # Weave Performance Baseline
 
 ## Status
 
-B0 (local harness) and the `.github/workflows/perf.yml` regression gate are delivered; the workflow
-generates the corpus, runs microbenchmarks, builds `weave`, runs `cmd/bench` against the committed
-baseline and uploads artifacts even on failure. The job is non-blocking as a required check and
-fails on a >10% blocking regression; the remaining latency and space budgets stay tracked for later
-slices.
+B0 (local harness), B1 commitments (baseline) and the `.github/workflows/perf.yml` regression gate
+are delivered; the workflow generates the corpus, runs microbenchmarks, builds `weave`, runs
+`cmd/bench` against the committed baseline and uploads artifacts even on failure. The job is
+non-blocking as a required check and fails on a >10% blocking regression. Wave 5 closed the remaining
+latency, index-memory and space budgets; the Linux baseline table below remains the regression-gate
+reference, and the Wave 5 section records the current measurements.
 
 ## Environment
 
@@ -74,6 +75,53 @@ CI refreshes the baseline on the pinned runner with higher sample counts.
 | `WEAVE-B-CLI-EXPLAIN-10K` | p95 | 422.175 ms | 150 ms | **fail** |
 | `WEAVE-B-CLI-AUDIT-10K` | p95 | 0.990 s | 5 s | pass |
 | `WEAVE-B-CLI-EXPORT-RAW-10K` | p95 | 1.384 s | 30 s | pass |
+
+## Wave 5 re-measurement (2026-12-19)
+
+The same 10k corpus (`b1e3aaf4…338fe`) on a developer machine after the Wave 5 optimizations:
+
+| Field | Value |
+| --- | --- |
+| Runner | `darwin/arm64` (Apple M1 Pro, 10 cores) |
+| Go | `go1.27.5` |
+| GOMAXPROCS | default (10) |
+| GOGC | 100 |
+| Command | `go run ./cmd/bench -corpus benchmarks/corpus/10k -scenario all -samples 3 -weave /tmp/weave -baseline=` |
+| Commit | Wave 5 changes on `main` |
+
+| ID | Value | Budget | Status |
+| --- | ---: | ---: | --- |
+| `WEAVE-B-OKF-PARSE-10K` | 0.186 s | 20 s | pass |
+| `WEAVE-B-OKF-PARSE-10K-COLD` | 0.186 s | 20 s | pass |
+| `WEAVE-B-OKF-PARSE-10K-WARM` | 0.175 s | — | baseline |
+| `WEAVE-B-STORE-INGEST-10K` | 2.747 s | 30 s | pass |
+| `WEAVE-B-STORE-LOAD-10K` | 130.460 ms | — | baseline |
+| `WEAVE-B-STORE-BM25-10K` | 47.645 ms | — | baseline |
+| `WEAVE-B-STORE-EXPLAIN-10K` | 52.596 ms | — | baseline |
+| `WEAVE-B-STORE-SYNC-10K-NONE` | 0.242 s | — | baseline |
+| `WEAVE-B-STORE-SYNC-10K-1PCT` | 1.368 s | 2 s | pass |
+| `WEAVE-B-CLI-VERSION-COLD` | 30.169 ms | 50 ms | pass |
+| `WEAVE-B-CLI-SEARCH-KEYWORD-10K` | 52.112 ms | 80 ms | pass |
+| `WEAVE-B-CLI-SEARCH-FUZZY-10K` | 71.545 ms | 120 ms | pass |
+| `WEAVE-B-CLI-SEARCH-BM25-10K` | 60.575 ms | 150 ms | pass |
+| `WEAVE-B-CLI-SEARCH-HYBRID-10K` | 67.709 ms | 180 ms | pass |
+| `WEAVE-B-CLI-EXPLAIN-10K` | 116.489 ms | 150 ms | pass |
+| `WEAVE-B-CLI-AUDIT-10K` | 0.186 s | 5 s | pass |
+| `WEAVE-B-CLI-EXPORT-RAW-10K` | 1.095 s | 30 s | pass |
+
+| Space and memory metric | Before Wave 5 (same harness) | After Wave 5 | Budget | Status |
+| --- | ---: | ---: | ---: | --- |
+| SQLite database | 115.172 MB | 107.051 MB | — | baseline |
+| Documents table | 41.504 MB | 41.504 MB | — | baseline |
+| FTS tables | 47.316 MB | 47.316 MB | — | baseline |
+| Edges table | 2.387 MB | 2.387 MB | — | baseline |
+| Free pages | 0.508 MB | 0.508 MB | — | baseline |
+| WAL after close | 0.000 MB | 0.000 MB | — | baseline |
+| Index / body ratio | 3.411× | 0.867× | < 3.0× | pass |
+| Release binary | 17.967 MB | 17.967 MB | < 25 MB | pass |
+
+`WEAVE-B-SPACE-ZSTD-RATIO` reports 0.000 on the pure-Markdown 10k corpus (no binary bodies); blob
+compression remains covered by the 0.245 baseline fixture in the Space and memory table above.
 
 ## Microbenchmarks
 
@@ -135,16 +183,27 @@ go test ./engine/operations ./engine/extensions -run '^$' -bench Scorer -benchme
 
 ## Findings for O4/O5
 
-- **O4 — time.** Keyword answers from SQLite metadata in 62 ms. Fuzzy and hybrid use a persistent
-  vocabulary plus token postings (`search_vocabulary`/`search_tokens`): hybrid is 101 ms and
-  passes; fuzzy is 180 ms and is within 1.5× of its 120 ms budget. Explain uses persistent BM25
-  and fuzzy evidence: 422 ms, down from ~3.05 s, but still above 150 ms. Incremental sync skips
-  no-ops in 140 ms and applies a 1% change in 1.26 s; both sync budgets pass.
-- **O5 — space.** FTS dominates the database (47 MB of 84 MB); persistent token postings add about
-  10 MB. Removing dead body/token projections and dropping eager trigrams cut in-memory index
-  overhead from 6.8× to 3.4× body bytes; the 3× budget is close.
-- **Keep.** Parse, ingest, BM25, keyword, hybrid, audit, export, version, zstd ratio and binary size
-  meet their budgets.
+- **O4 — time (Wave 5 closed all budgets).** Fuzzy search moved from 180 ms to 72 ms and explain
+  from 422 ms to 116 ms; keyword is 52 ms, hybrid 68 ms, BM25 61 ms, and store-level BM25/explain
+  are 48 ms/53 ms. The fast paths keep ranking and response bytes unchanged:
+  - fuzzy loads candidate postings in bounded `IN` batches, caches token similarity across fields,
+    scores with flat arrays instead of per-document maps, and fetches only top-K document metadata
+    and snippets;
+  - keyword search applies a conservative SQL metadata prefilter for ASCII tokens and uses an
+    allocation-free keyword matcher over `search_keywords_json`;
+  - BM25 selects the ranked top-K from FTS5 before joining documents, and explain resolves target
+    evidence by rowid; the hybrid explain path loads lexical and fuzzy data once and reuses the
+    same hits/explanations for the target;
+  - the in-memory index stores compact sorted `int32` postings, keeps raw bodies by reference
+    instead of copying stripped Markdown, and computes snippets only for retained top-K hits.
+- **O5 — space (Wave 5 closed the remaining tuning).** On the same 10k harness the SQLite database
+  shrank from 115.172 MB to 107.051 MB (-8.121 MB, -7.0%) by dropping the duplicate
+  `search_vocabulary` table in schema v13 (vocabulary terms come from the `search_tokens` primary
+  index), delta-varint encoding posting lists, and adding partial indexes for search document IDs
+  and privacy alias lookups. FTS (47.3 MB) and documents (41.5 MB) still dominate the file; the
+  search index/body ratio fell from 3.411× to 0.867×, comfortably under the 3.0× budget.
+- **Keep.** Parse, ingest, BM25, keyword, fuzzy/hybrid search, explain, incremental sync,
+  audit, export, cold version, zstd ratio and binary size all meet their budgets.
 
 ## Reproduce
 
@@ -169,6 +228,8 @@ regression. Baselines change only through a `perf:` PR.
 | 2026-10-31 | O4 slice 3 | Persistent explain evidence; explain 3.05 s → 472 ms |
 | 2026-10-31 | O4 slice 4 | Incremental sync; no-op 148 ms, 1% 1.24 s, both budgets pass |
 | 2026-10-31 | O4 slice 5 | Vocabulary-prefiltered fuzzy; hybrid 101 ms, fuzzy 180 ms |
+| 2026-12-19 | Wave 5 | Compact index postings, shared explain pass, keyword/FTS fast paths; fuzzy 72 ms, explain 116 ms, keyword 52 ms, BM25 61 ms |
+| 2026-12-19 | Wave 5 | Schema v13 drops duplicate vocabulary, delta-varint postings and partial indexes; DB 115.172 → 107.051 MB, index ratio 3.411× → 0.867× |
 
 ## Related Documents
 
