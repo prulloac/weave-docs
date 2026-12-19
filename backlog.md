@@ -644,9 +644,10 @@ Checked against the code, tags and migrations before any item was started:
 - **Legacy writers:** no non-test code writes `_code`, `_sources`, `_repo`, `_project`, `_package` or
   `_commit` literals. The only `_repo` in non-test code is a comment in `engine/operations/write.go`.
   The unchecked Tier 12 item appears complete; the owner should verify and close it.
-- **Pending features, verified absent:** per-type schemas (no `.weave/types` reference), `extensions
-  check` and `extensions new` (no subcommand), SARIF, `weave mv`, a `graph --format` flag (only `export`
-  has `--format`), enrichment caching and a tokenizer or stemming path. Search has no type or tag filters;
+- **Pending features, verified absent on 2026-11-15 (historical; all are now implemented in the
+  pipeline rows below):** per-type schemas (no `.weave/types` reference), `extensions check` and
+  `extensions new` (no subcommand), SARIF, `weave mv`, a `graph --format` flag (only `export` has
+  `--format`), enrichment caching and a tokenizer or stemming path. Search has no type or tag filters;
   `list` has them (`cmd/weave/flags.go`).
 - **Matches the docs:** `.weave/bin` is searched before `PATH` and the first match wins (`discoverDir`),
   the default timeout is 5 seconds, and the enrichment request carries `doc_path` and `bundle_root`.
