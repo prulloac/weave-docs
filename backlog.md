@@ -21,11 +21,28 @@ Pipeline phase legend (per SDD -> BDD -> TDD):
 - `-` — not applicable / not started
 - `x` — complete
 
-## Current Session Queue (2026-11-23)
+## Top Priority Gaps (2026-12-18)
 
-Carry this list into the next session. Each item names its owner or blocker so no work is resumed
-from memory. The owner answered the decision questions on 2026-11-22; the answers below are binding
-for the drafts that follow.
+Audit findings from 2026-12-18. These are the highest-priority cleanup and verification items; they
+do not close or reopen the tier rows below. Existing tier rows remain owned by their original status
+until the owner reconciles them.
+
+| Pri | Gap | Evidence | Acceptance / next action | Status |
+| --- | --- | --- | --- | --- |
+| P0 | Canonicalize extension-data workspace paths before containment checks | `engine/extensions/data.go` compares unresolved `filesDir` against resolved `realFilesDir`; on macOS `/var/...` vs `/private/var/...` rejects valid workspaces and breaks extension data import, cache file-exclusion, export and MCP data tests | Resolve both compared paths before `filepath.Rel`; add a symlinked temp-root regression test; verify with `TMPDIR=/var/...` on macOS | Resolved in `weave` `cc8e2d0`; full `go test ./...` passes |
+| P1 | Reconcile backlog pipeline states with shipped and merged work | 37 `review` and 49 `green` rows against 58 roadmap `shipped` rows; no open PRs; merged features still use pipeline states instead of `done` | Owner closes merged `review`/`green` rows as `done` or supplies a supported closure rule; keep row text aligned with shipped versions (snapshot-diff checkbox, v0.11 release text and stale pending-review text corrected in this pass) | Partial: row text and contradictions fixed; owner closure remains because AGENTS.md reserves `done` to the owner |
+| P1 | Correct schema-version documentation to v11 | `storage/sqlite/schema.go:9` has `schemaVersion = 11`; the backlog Drift Analysis says 10 and `specs/storage-and-sync.md:352` says the current schema is 8; `specs/workspace.md` stops at v10 | Document the v10 to v11 tokenizer migration and update backlog, specs and architecture references; add a drift check if feasible | Resolved in `weave-docs` `c9e6a15` and `126cd89`; consistency, link and Markdown checks pass |
+| P1 | Make timeout tests deterministic across platforms | 100ms fixtures fail on this macOS host in `engine/extensions/extensions_test.go:99`, `engine/extensions/check_test.go:189`, `engine/codecs/check_test.go:190` and `cmd/weave/source_diff_bdd_test.go:194`; full `go test ./...` reports 13 failing top-level tests, partly from this and the P0 path bug | Increase or tune the timeout, or synchronize fixture startup so failed and exit paths do not race the timeout; confirm the full suite on macOS and CI | Resolved in `weave` `04e0216`; full `go test ./...` passes |
+| P2 | Align shipped spec maturity statuses | `specs/search-field-filters.md:9` and `specs/graph-export.md:9` remain `status: draft` while roadmap #48/#49 and backlog say shipped or implemented | Update spec frontmatter through the spec workflow and refresh `specs/README.md` if needed | Resolved in `weave-docs` `126cd89` |
+| P2 | Complete architecture and register cleanup | `architecture/index.md:138` still contains `## Milestones` despite the Tier 13 architecture cleanup row; roadmap says #43 and #44 are shipped while their Tier 11 and Tier 12 rows are `review`, and the register/backlog reconciliation row remains open | Remove or link the milestone state and reconcile register and tier statuses with the delivery vocabulary rule | Partial: removed `## Milestones` and updated the schema reference in `126cd89`; owner status closure remains for #43/#44 tier rows |
+| P3 | Clarify partial optimization-program progress | The Tier 7 optimization row marks the whole program `stretch`, while many optimization cross-cutting items and benchmarks are already complete | Split completed optimization work from remaining stretch items and update the roadmap and backlog wording | Resolved in the Tier 7 note, `ROADMAP.md` Wave 8 and the Stretch capability row |
+
+## Previous Session Queue (2026-11-23)
+
+Historical queue carried from the 2026-11-23 session; states below record that session. The Top
+Priority Gaps section above is the current queue. Each item names its owner or blocker so no work is
+resumed from memory. The owner answered the decision questions on 2026-11-22; the answers below are
+binding for the drafts that follow.
 
 | Item | State | Next action |
 | --- | --- | --- |
@@ -133,6 +150,11 @@ for the drafts that follow.
 | Embeddings and semantic search | [embeddings.md](specs/embeddings.md) | - | x | x | x | green |
 | Codec extensions | [codec-extensions.md](specs/codec-extensions.md) | - | x | x | x | green |
 
+Optimization program: O1 maintainability, O2 UX, O3 benchmarks and the first O4 time slices are
+delivered in `specs/optimization.md`; the row stays `stretch` for the remaining post-1.0 work
+(closing the fuzzy and explain latency budgets, O5 space tuning and the blocking O6
+performance-regression gate).
+
 User-level installers: `v0.7.0` published for `weave`, `weave-ai`, `weave-codec-lz4`, `weave-image`
 and `weave-skills`; Unix and PowerShell installers verified against the release assets.
 
@@ -204,21 +226,21 @@ snapshot limits, explicit cache GC, submodule/LFS opt-ins, manifest-backed `Proj
 deterministic host URLs. The P2 release, integration CI, BDD coverage and schema/`contains`
 documentation items are also complete. Released in `weave v0.9.0` and `weave-git v0.9.0`.
 
-Register #43 is shipped in `weave-git` v0.9.0. Snapshot diff (register #57) is implemented in `weave`
-and `weave-git` and is in review; the tier moves to `review` with it.
+Register #43 is shipped in `weave-git` v0.9.0. Snapshot diff (register #57) is implemented and
+shipped in `weave` v0.12.0 and `weave-git` v0.12.0; the tier remains `review` until the owner closes
+the merged rows.
 
 ### Git source follow-ups
 
 Open items are listed first; completed items follow under **Done**. Add new items above the Done list
 and re-prioritize them when needed.
 
-- [ ] Snapshot diff: `weave-git` compares two revisions (refs or commit-pinned snapshots) and reports
-  added, removed and changed documents, with changed relations and frontmatter fields. Core only
-  renders the declared output and contains no git logic. Open decision: how a source provider exposes
-  a diff request on `weave.source/v1`, since extensions currently expose roles, not subcommands.
-
 **Done**
 
+- [x] Snapshot diff: `weave-git` compares two revisions (refs or commit-pinned snapshots) and reports
+  added, removed and changed documents, with changed relations and frontmatter fields. Core renders
+  the declared `source_diff_request`/`source_diff_response` output through `weave source diff` and
+  contains no git logic; `weave-git` declares the `diff` capability.
 - [x] Source-provider contract, manifest role and stable source IDs.
 - [x] Local `weave-git` provider with stable worktrees and commit pinning.
 - [x] CLI `--git`, `--ref` and `--worktree` local ingestion.
@@ -305,7 +327,7 @@ spec or an accepted ADR need the usual approval before any `weave` work starts.
 | --- | --- | --- | --- | --- | --- | --- |
 | Product version source and cross-document version lint: the git tag is the source (`release.yml` injects it into `weave version`); code stores no version | [ROADMAP.md](ROADMAP.md) | - | - | - | - | review |
 | Reconcile the version narrative (ROADMAP headings, backlog "0.7 includes every tier", architecture key decisions); ADR 0009 title stays, since ADRs are immutable | [ROADMAP.md](ROADMAP.md) | - | - | - | - | review |
-| Workspace registry schema version: code has v8 (registry), v9 (provider columns) and v10 (extension tables); corrected in the specs and architecture index | [storage-and-sync.md](specs/storage-and-sync.md) | - | - | - | - | review |
+| Workspace registry schema version: code has v8 (registry), v9 (provider columns), v10 (extension tables) and v11 (tokenizer metadata); corrected in the specs and architecture index | [storage-and-sync.md](specs/storage-and-sync.md) | - | - | - | - | review |
 | Remove delivery status, milestones and "work after" text from the architecture index; link the roadmap | [architecture/index.md](architecture/index.md) | - | - | - | - | review |
 | Reconcile Feature Register and backlog status for #42, #43 and #44 and their tier rows | [ROADMAP.md](ROADMAP.md) | - | - | - | - | review |
 | Add a Feature Register row for keyword and fuzzy search, or record the foundation exception in one place | [keyword-fuzzy-search.md](specs/keyword-fuzzy-search.md) | - | - | - | - | review |
@@ -315,7 +337,7 @@ spec or an accepted ADR need the usual approval before any `weave` work starts.
 | Correct the ROADMAP §2 hybrid row to BM25 + fuzzy for persistent search | [ROADMAP.md](ROADMAP.md) | - | - | - | - | review |
 | Confirm the ADR 0002 "v1.0 database location" wording and the policy for fixing typos in accepted ADRs | [ADR 0002](architecture/adr/0002-config-paths-and-db-location.md) | - | - | - | - | review |
 | Extend docs checks to cross-validate spec frontmatter, the specs index, the register and the backlog, not only reachability | [STYLE.md](STYLE.md) | - | - | - | - | review |
-| Release the 0.11.0 extension line: `weave`, `weave-git` and `weave-code` are tagged `v0.11.0` locally; manifests declare `version` and `requires weave >= 0.11.0`. Publishing (push and release workflows) is pending | [extension-output-boundary.md](specs/extension-output-boundary.md) | - | - | - | - | review |
+| Release the 0.11.0 extension line: `weave`, `weave-git` and `weave-code` are tagged and published at `v0.11.0`; manifests declare `version` and `requires weave >= 0.11.0`, recorded in [release-checklist.md](release-checklist.md) | [extension-output-boundary.md](specs/extension-output-boundary.md) | - | - | - | - | review |
 
 ## Tier 14 — Extension ergonomics
 
@@ -323,11 +345,11 @@ Makes extension authoring and operation practical without core changes to first-
 
 | Feature | Spec | PR | Spec | BDD | TDD | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| **URGENT, resolve ASAP:** selection refusal for `requires` (extension IPC §2.9, ADR 0014). Implemented in `weave` for enrichment, embedding, semantic search, reranking, scoring, project analysis, the `git` source provider and `embed --with-embedder`: manifest fields, `EXTENSION_REQUIREMENT_UNMET` (exit `1`), and BDD tests (`docs/bdd/extension-requirements.md`). Pending review, not merged | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | review |
-| **URGENT, resolve ASAP:** crypto provider selection (`crypto-<name>`) refuses unmet `requires` and never falls back to the local provider. Implemented in `weave` with a unit test; BDD approved in `docs/bdd/extension-requirements.md`. Pending review | [external-crypto-providers.md](specs/external-crypto-providers.md) | - | x | x | x | review |
+| **URGENT, resolve ASAP:** selection refusal for `requires` (extension IPC §2.9, ADR 0014). Implemented in `weave` for enrichment, embedding, semantic search, reranking, scoring, project analysis, the `git` source provider and `embed --with-embedder`: manifest fields, `EXTENSION_REQUIREMENT_UNMET` (exit `1`), and BDD tests (`docs/bdd/extension-requirements.md`). Shipped in `weave` v0.11.0 | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | review |
+| **URGENT, resolve ASAP:** crypto provider selection (`crypto-<name>`) refuses unmet `requires` and never falls back to the local provider. Implemented in `weave` with a unit test; BDD approved in `docs/bdd/extension-requirements.md`. Shipped in `weave` v0.11.0 | [external-crypto-providers.md](specs/external-crypto-providers.md) | - | x | x | x | review |
 | Canonical goldens for scorer, embedder, project analysis and source request and response envelopes, with schema definitions and an additive baseline (`weave` repo, `contract/v1`). The `weave-ai` mirror is synced with `scripts/sync-fixtures.sh` | [extension-ipc.md](specs/extension-ipc.md) | - | - | - | - | review |
 | Codec conformance check (`weave extensions check codec-<name>`): spec §13, implemented with manifest, requirements, compress, determinism and round-trip checks | [codec-extensions.md](specs/codec-extensions.md) | - | x | x | x | review |
-| Codec selection (`--codec <name>`) refuses unmet `requires` with `EXTENSION_REQUIREMENT_UNMET`. Accepted limitation: development-build warnings are dropped on storage body paths, which have no warning sink. Pending review | [codec-extensions.md](specs/codec-extensions.md) | - | - | - | - | review |
+| Codec selection (`--codec <name>`) refuses unmet `requires` with `EXTENSION_REQUIREMENT_UNMET`. Accepted limitation: development-build warnings are dropped on storage body paths, which have no warning sink. Shipped in `weave` v0.11.0 | [codec-extensions.md](specs/codec-extensions.md) | - | - | - | - | review |
 | `weave extensions check <name>`: validate the manifest and run canned protocol requests (spec §2.8; BDD and implementation green; `roles` covers enrichment, project, source, rerank, scorer, embedder and tokenizer) | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | review |
 | `weave extensions new --role <role> <name>`: scaffold an executable, manifest and fixtures | [extension-ipc.md](specs/extension-ipc.md) | - | - | - | - | backlog |
 | Batched request and response envelopes for enrichment, keeping the single-item form. Implemented: generic `batch_request`/`batch_response`, max 128, per-item errors, conformance check | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | review |
@@ -606,10 +628,10 @@ release does. A confirmed defect fix also restarts the 30-day window, and the ea
 
 Checked against the code, tags and migrations before any item was started:
 
-- **Schema:** `storage/sqlite/schema.go` sets `schemaVersion = 10`. v8 creates the `sources` registry,
-  v9 adds `provider` and `metadata_json`, and v10 adds `extension_artifacts` and
-  `extension_relations`. Three specs and the architecture index named v10 for the registry; they are
-  corrected in this commit.
+- **Schema:** `storage/sqlite/schema.go` sets `schemaVersion = 11`. v8 creates the `sources` registry,
+  v9 adds `provider` and `metadata_json`, v10 adds `extension_artifacts` and `extension_relations`,
+  and v11 adds bundle tokenizer identity columns plus document `search_keywords_json`. Three specs
+  and the architecture index named v10 for the registry; they are corrected in this commit.
 - **Product version:** no version is stored in code. `release.yml` injects the git tag into
   `weave version` with `-X main.version`. The latest tag is `v0.10.1`. Remaining drift is listed in the
   Tier 13 version rows: ADR 0009, architecture key decisions, the ROADMAP §2 and §3 headings and the

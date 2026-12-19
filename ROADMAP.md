@@ -98,7 +98,7 @@ are internal delivery waves, not product versions.
 | Image knowledge extension | 0.7 | Shipped: `weave-image` OCR/EXIF/vision enrichment |
 | AI vision and embeddings | 0.7 | Shipped: `weave-ai` vision and embedding requests |
 | Semantic search | 0.7 | Shipped: durable embeddings and per-space `vec0` KNN |
-| Optimization program | Stretch | Post-GA: benchmarks, budgets, maintainability and UX targets |
+| Optimization program | Stretch | Post-GA: O1–O4 slices delivered; remaining time/space budgets, O5 space tuning and blocking O6 regression gate |
 | Global configuration | 0.7 | Shipped: YAML config, `WEAVE_*` variables and `weave config` |
 | Workspaces and sources | 0.7 | Shipped: manifest, persisted source registry, `--workspace` writes and MCP re-reconciliation |
 
@@ -390,12 +390,12 @@ privacy directives ──┬── show --decrypt
 
 **Wave 8 — optimization program (qualitative first, then measured):**
 
-- maintainability refactors and analysis gates,
+- maintainability refactors and analysis gates (shipped),
 - UX optimization (help, errors, safety, config paths/provenance, pinned machine output,
-  feedback, onboarding, completion and local-first trust),
+  feedback, onboarding, completion and local-first trust; shipped),
 - benchmarks and budgets (corpus, harness, baseline and advisory CI shipped),
-- time/space hotspots,
-- continuous performance gate.
+- time/space hotspots (first time slices shipped; remaining time and space budgets are post-1.0),
+- continuous performance gate (post-1.0).
 
 **Wave 9 — media and embeddings:**
 
