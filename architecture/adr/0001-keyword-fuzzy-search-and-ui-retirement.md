@@ -409,8 +409,9 @@ Deferred: `--stdio` and the TCP MCP transport.
 
 This accepted decision remains in force and is extended, not reversed, by later additive layers:
 
-- SQLite persistence and incremental sync add an optional durable store while the in-memory
-  `--no-db` path and search contract remain; see
+- SQLite persistence and incremental sync make durable storage the default (`~/.weave/index.db`)
+  while `--no-db` keeps the in-memory path and the search contract; this extends and supersedes
+  D10's original v1 no-persistence rule. See
   [Storage & Sync](../../specs/storage-and-sync.md) and
   [ADR 0005](0005-embeddings-and-cgo-free-vec0-index.md).
 - Durable embeddings and per-space `vec0` semantic search add `--mode semantic`; see

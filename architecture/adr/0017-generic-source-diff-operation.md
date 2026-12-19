@@ -75,3 +75,11 @@ runs in the provider can reuse that cache and serve providers other than git lat
 The Consequences section names `SOURCE_DIFF_FAILED` for a provider that cannot resolve a ref. The
 implemented contract maps provider diff failures to `EXTENSION_FAILED`; see
 [Source Snapshot Diff](../../specs/source-diff.md). The decision is unchanged.
+
+## Errata (2026-12-19): CLI surface
+
+Decision §6 names `weave source diff <bundle> ... [--source <id>]`. The implemented and specified
+CLI is `weave source diff <alias> [--workspace <dir>] --from <ref> --to <ref>
+[--format json|patch] [--path <glob>] [--out <file>] [--json]`; the provider, URI, ref and commit
+come from the registered source record. See [Source Snapshot Diff](../../specs/source-diff.md). The
+decision is unchanged.

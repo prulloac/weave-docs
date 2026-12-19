@@ -56,6 +56,7 @@ in-memory engine or the persistent store; the operations and tool schemas stay t
 
 ```sh
 weave mcp --bundle <path> [--source <alias=path> ...] [--db <file>] [--watch] [--listen 127.0.0.1:7331] [--token <token>] [--top-k-default 10] [--allow-sensitive] [--allow-write]
+weave mcp --workspace <dir|file> [--db <file>] [--watch] [--listen 127.0.0.1:7331] [--token <token>] [--top-k-default 10] [--allow-sensitive]
 ```
 
 - `--bundle` is required unless `--workspace` is used; it is the primary source.
@@ -270,6 +271,7 @@ ping
 
 ```sh
 weave mcp --bundle <path> [--db <file>] [--top-k-default 10] [--allow-sensitive] [--allow-write]
+weave mcp --workspace <dir|file> --db <file> [--watch] [--stdio|--listen <addr>]
 weave mcp --bundle <path> [--source <alias=path> ...] --stdio
 weave mcp --bundle <path> --listen 127.0.0.1:7331 [--token <token>]
 weave mcp --bundle <path> --db <file> --watch
