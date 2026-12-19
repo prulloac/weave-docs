@@ -199,8 +199,9 @@ The release workflow additionally:
 4. verifies `checksums.txt` and `buildinfo.txt`,
 5. runs the Go smoke suite with `WEAVE_SMOKE_BINARY` pointing at the extracted Linux binary.
 
-The artifact smoke runs on Linux, macOS and Windows for the architectures in the release matrix.
-The tag build remains blocked if any target fails.
+The artifact smoke runs representative archives for Linux (`linux/amd64`), macOS (`darwin/arm64`)
+and Windows (`windows/amd64`); packaging tests validate archive layout for all six build-matrix
+targets. The tag build remains blocked if any artifact smoke or packaging check fails.
 
 ### 5.4 Runtime and isolation
 
@@ -315,7 +316,8 @@ violation. Each rule has at least one fixture that must fail and one that must p
 8. `go test ./cmd/weave -run TestSmoke -count=1`.
 9. `go run ./cmd/docs-lint`.
 10. `gofmt -l .` and `actionlint`.
-11. Markdown lint, run by CI or by the documented Node-based command.
+11. Markdown lint, run by CI or by the documented Node-based command; installer shell syntax/help
+    and PowerShell parser checks run with the gate.
 
 The `weave-docs` repository runs its own `Docs` workflow:
 `python3 scripts/check-links.py` (link, cross-repo and reachability checks) and markdownlint. A

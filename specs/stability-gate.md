@@ -102,8 +102,9 @@ response.
 ## 5. Triage Procedure
 
 1. **Intake (0–3 business days).** A maintainer reads every new issue and applies one product label
-   (`product/weave`, `product/weave-ai`, `product/weave-codec-lz4`, `product/weave-image`,
-   `product/weave-skills` or `product/weave-docs`) plus `needs-repro` when content is missing.
+   (`product/weave`, `product/weave-ai`, `product/weave-code`, `product/weave-codec-lz4`,
+   `product/weave-git`, `product/weave-image`, `product/weave-skills` or `product/weave-docs`)
+   plus `needs-repro` when content is missing.
 2. **Reproduce (within 7 days).** The maintainer reproduces against `main` or the reported release.
    Success applies `confirmed-defect` and a severity label; failure with missing information keeps
    `needs-repro`.
@@ -128,9 +129,9 @@ Severity:
 ## 6. Repository Settings
 
 - `prulloac/weave` keeps issues enabled, with issue templates and a blank-issue ban.
-- `prulloac/weave-ai`, `prulloac/weave-codec-lz4`, `prulloac/weave-image`,
-  `prulloac/weave-skills` and `prulloac/weave-docs` disable issues and link to the Weave issue
-  chooser.
+- `prulloac/weave-ai`, `prulloac/weave-code`, `prulloac/weave-codec-lz4`, `prulloac/weave-git`,
+  `prulloac/weave-image`, `prulloac/weave-skills` and `prulloac/weave-docs` disable issues and
+  keep a local `.github/ISSUE_TEMPLATE/config.yml` that links to the Weave issue chooser.
 - Security reports use GitHub private vulnerability reporting, never a public issue.
 
 ## 7. Acceptance Criteria
@@ -147,5 +148,6 @@ Severity:
 - [Roadmap](../ROADMAP.md)
 - [Release checklist](../release-checklist.md)
 - [Release readiness](release-readiness.md)
+- [Stability gate behavior scenarios](https://github.com/prulloac/weave/blob/main/docs/bdd/stability-gate.md)
 - [ADR 0009](../architecture/adr/0009-product-versioning-0.7-pre-1.0.md)
 - [Contributing](https://github.com/prulloac/weave/blob/main/CONTRIBUTING.md)

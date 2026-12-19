@@ -55,7 +55,7 @@ weave search  <path> "<query>" --tokenizer <name> --json
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `text` | yes | The text to tokenize, after privacy handling |
-| `language` | no | BCP 47 hint; core sends the document language when known |
+| `language` | no | BCP 47 hint; accepted by the protocol but omitted by core in this slice, and extensions must treat it as optional |
 | `mode` | yes | `index` or `query` |
 | `options` | no | Opaque, extension-defined |
 
@@ -124,7 +124,11 @@ with a hint naming `weave rebuild <path> --tokenizer <name>`.
 - A stemming fixture makes `running` match `run`; the same query without the tokenizer does not.
 - A query-expansion fixture makes `db` match `database` only when the tokenizer is active.
 - Swapping tokenizers on an existing index fails with `TOKENIZER_CHANGED`; `rebuild` succeeds.
-- A malformed response, an oversized term list and a timeout each fail the write with the right code.
+- A malformed response, an oversized input (over 1 MiB), an oversized term list and a timeout each
+  fail the write with the right code; an oversized input is `TOKENIZER_PROTOCOL`, not truncated.
+- `sync` indexes changed/new documents with the selected or recorded tokenizer; a sync without
+  `--tokenizer` keeps the recorded tokenizer identity.
+- Core omits the optional `language` hint today; extensions must accept its absence.
 - A `--no-db` search falls back with one warning.
 - Encrypted or redacted text is absent from the request.
 

@@ -105,7 +105,8 @@ weave_<version>_buildinfo.txt
 ## 5. Release Notes and Publishing
 
 - Notes are generated from conventional commits since the previous tag, grouped as `feat`, `fix`,
-  `docs`, `test` and `perf`.
+  `docs`, `test` and `perf` (with non-conventional entries under `Other changes`) by
+  `cmd/release-notes`, and attached with `gh release create --notes-file`.
 - The release is created as `draft: true` with `prerelease: true` when the tag contains `-rc`/`-beta`.
 - The draft title is the tag; the body starts with a one-line summary and installation commands.
 - A maintainer publishes manually after checking artifacts; publishing is not automated by tag push.
@@ -135,8 +136,9 @@ weave_<version>_buildinfo.txt
 ## 8. Testing
 
 - Workflow syntax validated with `actionlint` in CI.
-- Installer scripts pass `bash -n` and PowerShell parser checks; a published release is installed
-  into a temporary HOME with `--bin-dir ... --no-modify-path`.
+- Installer scripts pass `bash -n`, help invocation and PowerShell parser checks wired into
+  `scripts/verify.sh`; a published release is installed into a temporary HOME with
+  `--bin-dir ... --no-modify-path`.
 - A `workflow_dispatch` dry run builds the full matrix and uploads workflow artifacts.
 - Unit coverage for the version-injection path: `weave version --json` reports the injected value.
 - Archive layout and checksum sorting verified by a packaging script test.
