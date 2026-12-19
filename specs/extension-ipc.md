@@ -386,6 +386,7 @@ Response:
 ```sh
 weave extensions list [<path>] [--short] [--json]
 weave extensions check <name> [<path>] [--timeout 5s] [--json]
+weave extensions new --role <role> <name> [--out <dir>] [--json]
 weave ingest  <path> --with-enricher <name> [--with-embedder <name>] [--tokenizer <name>] [--timeout 5s] --json
 weave rebuild <path> --with-enricher <name> [--with-embedder <name>] [--tokenizer <name>] [--assets|--no-assets] [--asset-types <mime,...>] [--timeout 5s] --json
 weave sync    <path> --with-enricher <name> [--with-embedder <name>] [--tokenizer <name>] [--assets|--no-assets] [--asset-types <mime,...>] [--timeout 5s] --json
@@ -401,6 +402,10 @@ weave codecs list [<path>] --json
   one extension name.
 - `--short` is only valid for `weave extensions list`; other commands reject it with
   `INVALID_REQUEST` (exit `2`). `--help` still takes precedence.
+- `--role` is only valid for `weave extensions new`; it accepts the seven role names in §2.1 and is
+  required. See §2.12. Codec extensions are not scaffolded by this command.
+- `--out` on `extensions new` selects the target directory; without it the target is `./<name>`.
+  Overwrite is always refused. See §2.12.
 - An enricher that declares `"analysis_modes": ["project"]` is invoked once for the write; others run
   per document. See §2.4.
 - A missing or invalid name fails before any write with `EXTENSION_NOT_FOUND`, exit `2`.
@@ -544,6 +549,104 @@ The decision is [ADR 0015](../architecture/adr/0015-bundle-local-extension-trust
 - `extensions list` stays a plain scan and reports no trust state; `extensions trusted` is the read
   surface.
 
+### 2.12 Extension Scaffold
+
+`weave extensions new` creates a working starting point for one extension role:
+
+```sh
+weave extensions new --role <role> <name> [--out <dir>] [--json]
+```
+
+- `<name>` is the extension name, not the executable filename; it follows the `[a-z0-9][a-z0-9-]*`
+  rule in §2.1. The command does not strip a prefix: the executable is always `weave-<name>`.
+- `--role` is required and accepts one of the seven role names in §2.1: `enrichment`, `project`,
+  `source`, `rerank`, `scorer`, `embedder` or `tokenizer`. Codec extensions are separate: they are
+  named `weave-codec-<name>`, use raw byte pipes and declare `kind: codec` in their manifest. Codec
+  scaffolding is out of scope for this contract, and `--role codec` is `INVALID_REQUEST`, exit `2`.
+- `--out <dir>` selects the target directory. Without it the target is `./<name>`, resolved against
+  the current working directory.
+- The target must not exist, and its parent directory must exist. The command does not create parent
+  directories, follow a symlink target or overwrite an existing file, directory or symlink. An
+  existing target is refused with `INVALID_REQUEST` (`OUTPUT_EXISTS` message), exit `2`, and nothing
+  is changed. There is no `--force` flag.
+- The command writes only the target directory and its contents. It performs no network access,
+  invokes no extension, and does not read or write a bundle, index database, config file or trust
+  store. A failed write removes any partial scaffold it created.
+
+The generated scaffold writes exactly three files under the target directory:
+
+| File | Mode | Content |
+| --- | --- | --- |
+| `weave-<name>` | `0755` | Self-contained POSIX shell script with an explicit `#!/bin/sh` shebang |
+| `fixtures/<request>.json` | `0644` | Verbatim copy of the role's canonical request fixture |
+| `fixtures/<response>.json` | `0644` | Verbatim copy of the role's canonical response fixture |
+
+- Directories are created with mode `0755`.
+- The fixtures are copied byte-for-byte from the canonical golden corpus in
+  [`contract/v1/golden/extension-ipc`](https://github.com/prulloac/weave/blob/main/contract/v1/golden/extension-ipc).
+- There is no separate manifest file: the executable answers `weave-<name> --describe --json` with
+  the manifest. Otherwise it reads one JSON request from stdin and writes the role's canonical
+  response to stdout. Diagnostics go to stderr and successful calls exit `0`. The executable is
+  self-contained and does not read the fixtures at runtime.
+- The scaffold copies only the request and response pair for the chosen role; batch and
+  source-diff fixtures are not copied.
+
+| `--role` | Manifest `roles` | Manifest `protocols` | `fixtures/<request>.json` | `fixtures/<response>.json` |
+| --- | --- | --- | --- | --- |
+| `enrichment` | `["enrichment"]` | `["weave.cli/v1"]` | `enrichment-request.json` | `enrichment-response.json` |
+| `project` | `["project"]` | `["weave.cli/v1"]` | `project-analysis-request.json` | `project-analysis-response.json` |
+| `source` | `["source"]` | `["weave.source/v1"]` | `source-request.json` | `source-response.json` |
+| `rerank` | `["rerank"]` | `["weave.cli/v1"]` | `rerank-request.json` | `rerank-response.json` |
+| `scorer` | `["scorer"]` | `["weave.cli/v1"]` | `scorer-request.json` | `scorer-response.json` |
+| `embedder` | `["embedder"]` | `["weave.cli/v1"]` | `embedding-request.json` | `embedding-response.json` |
+| `tokenizer` | `["tokenizer"]` | `["weave.cli/v1"]` | `tokenizer-request.json` | `tokenizer-response.json` |
+
+- Every generated manifest declares `v: "weave.extension/v1"`, `name: "<name>"`, the `roles` and
+  `protocols` values in the table and a `version`.
+- `version` is `0.11.0` for `project` and `source`, meeting the descriptor-role minimum in §2.9, and
+  `0.1.0` for the other five roles. Optional keys such as `requires`, `capabilities`, `cache_key`,
+  `asset_types`, `analysis_modes` and `source_providers` are omitted.
+- The scaffold is conformant without edits: copy `weave-<name>` to `<bundle>/.weave/bin/` (or a
+  `$PATH` directory), run `weave extensions trust <name> <bundle>` for a bundle-local copy, and
+  `weave extensions check <name> <bundle>` exits `0` with `manifest`, `protocols` and the selected
+  role passing; `requirements` also passes for `project` and `source`. The `new` command itself does
+  not install, trust or run the extension.
+
+Human output prints the target, one `created <relative-path>` line per file sorted by relative path,
+and a final `next:` line:
+
+```sh
+weave extensions new --role enrichment keywords --out ./keywords
+```
+
+```text
+scaffolded keywords (enrichment) in keywords
+created fixtures/enrichment-request.json
+created fixtures/enrichment-response.json
+created weave-keywords
+next: weave extensions check keywords <path>
+```
+
+- With `--json`, stdout is one standard success envelope whose `result` payload is:
+
+```json
+{
+  "name": "keywords",
+  "role": "enrichment",
+  "directory": "/home/user/keywords",
+  "files": [
+    "fixtures/enrichment-request.json",
+    "fixtures/enrichment-response.json",
+    "weave-keywords"
+  ]
+}
+```
+
+- `directory` is the absolute cleaned target path. `files` are relative to `directory`, use `/`
+  separators and are sorted lexicographically. `--json` does not change what is written.
+- Exit status is `0` on success. Usage validation failures exit `2` with `INVALID_REQUEST`; filesystem
+  permission failures exit `3` with `PERMISSION_DENIED`.
+
 ## 3. Behavior
 
 ### 3.1 Write flow
@@ -613,6 +716,9 @@ CLI search --rerank
 | Unsatisfied `requires` at selection, or a failed `requirements` check | `EXTENSION_REQUIREMENT_UNMET` | Exit `1` before writes or searches; never falls back |
 | Untrusted bundle-local executable selected explicitly | `EXTENSION_UNTRUSTED` | Exit `1` before invocation; auto-discovered use is skipped with a warning |
 | Provider does not advertise a requested source capability | `SOURCE_UNSUPPORTED` | Exit `2` before invocation |
+| Missing or unknown `--role`, `--role codec`, missing or extra `<name>` or malformed scaffold name | `INVALID_REQUEST` | Exit `2`; nothing written |
+| Scaffold target exists or its parent is missing | `INVALID_REQUEST` (`OUTPUT_EXISTS` message when the target exists) | Exit `2`; existing target unchanged |
+| Scaffold files cannot be created or written | `PERMISSION_DENIED` | Exit `3`; partial scaffold removed |
 
 - Extension diagnostics include the extension name, a short reason and the exit status; they never
   include request bodies or document content.
@@ -643,6 +749,16 @@ CLI search --rerank
   request order, and one failed item does not fail the others.
 - Parallelism: `--extension-parallelism 8` produces byte-identical output to `N=1`, including
   warnings and keyword order.
+- Scaffold: each of the seven roles creates an executable `weave-<name>` with mode `0755`, a manifest
+  matching the role and protocol table, and the two canonical fixture files copied byte-for-byte;
+  batch and source-diff fixtures are not copied.
+- Scaffold output: default `./<name>` and `--out` targets, human `created` lines and `next:` line,
+  JSON result payload with sorted `files`, and deterministic output across repeated runs.
+- Scaffold safety: invalid name, missing or unknown role, `--role codec`, existing target and missing
+  parent all exit `2` with `INVALID_REQUEST` before writing; a permission failure exits `3` with no
+  partial scaffold; no file outside the target, bundle, index, trust store or network is touched.
+- Scaffold conformance: for every role, a generated executable copied into `.weave/bin` and trusted
+  passes `weave extensions check <name> <bundle> --json` with exit `0`.
 - Determinism across repeated runs with the same fixture extension.
 - Full gate: `go test ./...`, `go test -race ./...`, `go vet ./...`, `./scripts/verify.sh`,
   docs-lint, markdownlint; calibration unchanged.
@@ -660,6 +776,11 @@ checked-in scripts with explicit shebangs.
 - Extensions with unmet `requires` are refused at selection, and `extensions check` reports them as a
   failed `requirements` check.
 - Extensions never receive index paths or write access through the protocol.
+- `weave extensions new --role <role> <name>` scaffolds an executable, manifest and canonical
+  fixtures for each of the seven roles; codecs, invalid names and existing targets are refused
+  without writing.
+- Every generated scaffold passes `weave extensions check <name>` for its declared role after
+  installation and bundle-local trust, without manual edits.
 - Codec extensions resolve `--codec` names and decode stored rows; missing codecs fail reads with
   `CODEC_UNAVAILABLE`.
 - The full verification gate stays green and ranking calibration is unchanged.
