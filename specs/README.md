@@ -49,6 +49,7 @@ maturity only.
 | [Pluggable Tokenizer Role](tokenizer.md) | stable | — | 58 |
 | [Document Move](document-move.md) | stable | — | 59 |
 | [Per-Type Frontmatter Schemas](per-type-schemas.md) | stable | — | 60 |
+| [Stored Knowledge](stored-knowledge.md) | draft | — | — |
 
 ## Ownership rules
 

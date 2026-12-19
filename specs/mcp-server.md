@@ -45,7 +45,8 @@ in-memory engine or the persistent store; the operations and tool schemas stay t
 ### Non-Goals
 
 - Remote multi-tenant hosting.
-- Write operations or bundle mutation.
+- Write operations or bundle mutation by default; the only opt-in write is `weave_store` with
+  `--allow-write` (see [Stored Knowledge](stored-knowledge.md)).
 - Arbitrary filesystem access per request.
 - An HTTP REST API.
 - A UI.
@@ -54,7 +55,7 @@ in-memory engine or the persistent store; the operations and tool schemas stay t
 ## 3. Process Model
 
 ```sh
-weave mcp --bundle <path> [--source <alias=path> ...] [--db <file>] [--watch] [--listen 127.0.0.1:7331] [--token <token>] [--top-k-default 10] [--allow-sensitive]
+weave mcp --bundle <path> [--source <alias=path> ...] [--db <file>] [--watch] [--listen 127.0.0.1:7331] [--token <token>] [--top-k-default 10] [--allow-sensitive] [--allow-write]
 ```
 
 - `--bundle` is required unless `--workspace` is used; it is the primary source.
@@ -65,6 +66,8 @@ weave mcp --bundle <path> [--source <alias=path> ...] [--db <file>] [--watch] [-
 - `--watch` requires `--db`; it starts the polling watcher and keeps the database current.
 - `--allow-sensitive` enables server-wide decryption for `weave_show`, concept resources and
   `weave_audit --verify-keys` findings; see [MCP Sensitive Access](mcp-sensitive.md).
+- `--allow-write` enables the opt-in `weave_store` tool; it requires persistent `--db` and a single
+  bundle target; see [Stored Knowledge](stored-knowledge.md).
 - The server fixes the bundle path for the process lifetime and exits on SIGINT/SIGTERM.
 - Without `--watch`, tools and resources load the bundle per call through the operations executor.
 - With `--watch`, a background polling watcher keeps the persistent database current; tool and
@@ -133,7 +136,9 @@ Rules:
 - Results are the same payloads as the CLI JSON envelope `result`.
 - Errors map to MCP tool errors with `INVALID_REQUEST`, `CONCEPT_NOT_FOUND`, `PATH_NOT_FOUND`,
   `INTERNAL`, etc.
-- Tools are read-only.
+- Tools are read-only by default. With `--allow-write`, persistent `--db` and one bundle target,
+  the server adds the opt-in `weave_store` write tool; without the flag it is absent from
+  `tools/list` and treated as an unknown tool. See [Stored Knowledge](stored-knowledge.md).
 - `weave_show` returns metadata plus the blob resource URI for blob documents; it never embeds
   bytes.
 - `weave_audit` returning findings is a successful tool call; the report contains its own `ok`.
@@ -261,7 +266,7 @@ ping
 ### 7.4 CLI
 
 ```sh
-weave mcp --bundle <path> [--db <file>] [--top-k-default 10] [--allow-sensitive]
+weave mcp --bundle <path> [--db <file>] [--top-k-default 10] [--allow-sensitive] [--allow-write]
 weave mcp --bundle <path> [--source <alias=path> ...] --stdio
 weave mcp --bundle <path> --listen 127.0.0.1:7331 [--token <token>]
 weave mcp --bundle <path> --db <file> --watch
@@ -277,7 +282,8 @@ weave mcp --bundle <path> --db <file> --watch
 - Bind to `127.0.0.1` by default.
 - Require a bearer token for any non-loopback bind.
 - Constant-time token comparison.
-- No arbitrary paths, shell commands or writes.
+- No arbitrary paths, shell commands or writes, except the opt-in `weave_store` tool behind
+  `--allow-write` (see [Stored Knowledge](stored-knowledge.md)).
 - Limit tool output size; `top_k` and `relate` depth are bounded.
 - Log connection and tool metadata, never document bodies by default.
 - Encrypted fields require `--allow-sensitive`; tokenized/hashed fields follow the privacy spec.
@@ -334,7 +340,8 @@ weave mcp --bundle <path> --db <file> --watch
 - All tools return the same payloads as the CLI operations.
 - Unknown tools and invalid inputs return structured MCP errors.
 - A non-loopback bind without a token is refused.
-- The server is read-only and serves one bundle or workspace.
+- The server is read-only by default and serves one bundle or workspace; `weave_store` is
+  available only with `--allow-write`, persistent `--db` and one bundle target.
 - Conformance and race tests pass.
 
 ## Related Documents
