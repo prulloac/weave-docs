@@ -42,15 +42,16 @@ Non-goals:
 - The first positional path remains the primary source, preserving current behavior.
 - `--source <path>` adds a source; repeatable.
 - `--source <alias>=<path>` assigns an explicit alias.
-- Aliases match `[a-z0-9][a-z0-9-]*`; duplicates and reserved prefixes (`contract`, `weave`) are
-  `INVALID_REQUEST`.
+- Aliases match `[a-z0-9][a-z0-9-]*`; duplicates and reserved aliases (`contract`, `weave`,
+  `workspace`) are `INVALID_REQUEST`.
 - Without an alias, the source alias is the directory base name, lower-cased and sanitized; collisions
-  get `-2`, `-3` suffixes in argument order.
+  get `-2`, `-3` suffixes in argument order. Reserved names derived this way fall back to `bundle`
+  before collision suffixing.
 - Relative paths resolve against the working directory; each root is normalized to an absolute path.
 - The same root may appear twice only under different aliases; duplicate aliases are rejected.
 - `--source` with `--no-db` parses each root in memory.
-- Commands that write (`ingest`, `rebuild`, `sync`, `export`) accept `--source` too, but
-  `export` exports exactly one source per invocation (see its spec).
+- Commands that write (`ingest`, `rebuild`, `sync`) accept `--source` too.
+  `export` exports exactly one indexed source per invocation and rejects `--source` (see its spec).
 
 ### 2.2 CLI surface
 
@@ -124,10 +125,14 @@ weave ingest|rebuild|sync <path> [--source ...] [flags] [--json]
 
 ### 3.3 Writes
 
-- `ingest` and `rebuild` write each source to the selected database; one failure aborts the whole
-  transaction set and no source is partially committed.
-- `sync` syncs each source; every source must already be indexed, otherwise `BUNDLE_NOT_INDEXED`
-  names the missing alias.
+- `ingest` and `rebuild` write each source in argument order; each source commits in its own
+  transaction. The first failing source stops later sources and returns its error; sources committed
+  earlier remain indexed (per-source atomicity, not whole-invocation atomicity).
+- `sync` preflights every source before writing; every source must already be indexed, otherwise
+  `BUNDLE_NOT_INDEXED` names the missing alias and no source is synced. After preflight each source
+  syncs sequentially with the same stop-on-first-failure semantics as `ingest`.
+- A failed source write is never partially committed; a failure in a later source does not roll back
+  earlier committed sources.
 - `--codec` and `--with-enricher` apply to every source.
 - Reports aggregate counts across sources and add `sources: [{source, documents, warnings, errors}]`.
 - Warnings and errors from extensions name both alias and document id.
@@ -155,7 +160,7 @@ CLI sources
 | Condition | Code | Behavior |
 | --- | --- | --- |
 | Invalid or duplicate alias | `INVALID_REQUEST` | Exit `2` |
-| Missing or unreadable source | `INVALID_ROOT` | Exit `1`, no partial results |
+| Missing or unreadable source | `INVALID_ROOT` | Exit `2`, no partial read results |
 | Unqualified target in several sources | `INVALID_REQUEST` | Exit `2`, candidates listed |
 | Cross-source `path` endpoints | `INVALID_REQUEST` | Exit `2` |
 | Sync source not indexed | `BUNDLE_NOT_INDEXED` | Exit `1`, alias named |
@@ -164,12 +169,13 @@ CLI sources
 
 ## 6. Testing
 
-- Alias derivation, collision suffixes and validation.
+- Alias derivation, collision suffixes, reserved-alias rejection and validation.
 - Two- and three-source search merge ordering, top-K truncation and BM25/hybrid parity.
 - Ambiguous `show`/`relate` targets and `alias:id` resolution.
 - No cross-source path or link resolution.
 - List limit after merge; audit summary sums and finding ordering.
-- Multi-source ingest/sync reports and failure atomicity.
+- Multi-source ingest/sync reports and sequential failure semantics (later sources stop, earlier
+  commits remain).
 - `--no-db` multi-source parity with persistent mode.
 - Single-source output unchanged (goldens untouched).
 - MCP multi-source tools and resources.

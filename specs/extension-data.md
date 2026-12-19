@@ -150,8 +150,12 @@ The extension writes `manifest.json` at the workspace root:
 - Weave computes SHA-256 and size; an optional `sha256` field must match.
 - Duplicate keys are invalid.
 - A manifest with an invalid entry fails the whole import. Previous data is kept.
-- A valid empty manifest removes the previous data set for that extension and document.
+- A valid empty manifest removes the previous data set for that extension and document and
+  garbage-collects unreferenced blobs.
 - No manifest means no data; existing data is left unchanged.
+- Quotas are checked transactionally before import: the sum for a document may not exceed 128 MiB
+  and the sum for a bundle may not exceed 1 GiB. A quota failure rejects the new set, keeps the
+  previous data and produces one warning; the document itself is still written.
 
 ### 4.3 Import flow
 
@@ -164,7 +168,8 @@ The extension writes `manifest.json` at the workspace root:
    document write.
 7. Failed validation or process failure keeps the previous data and adds one warning.
 
-Import is all-or-nothing per invocation.
+Import is all-or-nothing per invocation. On `ingest` and `sync`, validation, quota and quota-like
+data errors are warnings and keep the previous data set rather than failing the document write.
 
 ### 4.4 Storage model
 
@@ -259,12 +264,12 @@ weave://extension/<name>/<key>
 | --- | --- |
 | Ingest with enricher | Import the manifest and bind to the document |
 | Sync with enricher | Replace the data set for changed documents |
-| Document deletion | Cascade-delete metadata rows; GC unreferenced blobs |
-| Rebuild with enricher | Replace data for rebuilt documents |
-| Rebuild without enricher | Remove all extension data for the bundle and GC |
+| Document deletion | Cascade-delete metadata rows; automatically GC unreferenced blobs |
+| Rebuild with enricher | Replace data for rebuilt documents and automatically GC unreferenced blobs |
+| Rebuild without enricher | Remove all extension data for the bundle and automatically GC |
 | Extension failure | Keep the previous data set and add one warning |
 | Empty manifest | Remove the previous data set for that extension and document |
-| `gc` | Remove blobs with no metadata row |
+| `gc` | Manual repair: remove blobs with no metadata row (normal lifecycle GC is automatic) |
 | Database vacuum | Never touches the sidecar store |
 | Database deletion | Sidecar store is not deleted automatically; operators remove it explicitly |
 
@@ -272,10 +277,13 @@ weave://extension/<name>/<key>
 
 | Type | Field | Meaning |
 | --- | --- | --- |
-| `ShowResult` | `extension_data` | Optional metadata references |
-| `ExtensionData` | new type | Extension, key, media type, size, SHA-256, metadata |
-| `EnrichmentRequest` | `bundle_root`, `doc_path`, `workspace` | Optional extension workspace context |
-| CLI schemas | `extension-data-list`, `extension-data-get` | Additive command results |
+| `ShowResult` | `extension_data` | Optional metadata references (`ExtensionDataRef`) |
+| `ExtensionDataRef` | new type | Extension, key, media type, size, SHA-256, metadata |
+| `ExtensionDataItem` | new type | CLI result item adding `doc_id` |
+| `ExtensionDataListResult` | new type | `data` array of `ExtensionDataItem` |
+| `EnrichmentRequest` | `bundle_root`, `doc_path`, `workspace`, `media_type` | Optional extension context |
+| CLI schema | `extension-data-list.schema.json` | Result of `extensions data list` |
+| CLI schema | `extension-data-get.schema.json` | Result of `extensions data get` |
 | MCP | `weave://extension/<name>/<key>` | Blob resource |
 
 ### 4.10 Errors
@@ -299,7 +307,7 @@ fails before producing a manifest.
 ## 5. Security and Privacy
 
 - Paths are relative, cleaned and rejected if they escape `workspace/files/`.
-- Symlinks, hardlinks, devices, sockets and FIFOs are rejected.
+- Symlinks, hardlinks, devices, sockets and FIFOs are rejected (`EXTENSION_DATA_INVALID`).
 - Files are regular, finite and readable; Weave hashes and copies them.
 - `media_type` is an opaque label. Weave never executes, renders or interprets data.
 - Extensions are trusted code and inherit the process environment. Weave does not sandbox them.
@@ -353,14 +361,16 @@ must add keywords to the host document through the existing enrichment response.
 
 Behavior scenarios: [extension-data.md](https://github.com/prulloac/weave/blob/main/docs/bdd/extension-data.md).
 
-- Unit tests for manifest parsing, key/path validation, symlink rejection, hash mismatch, size and
-  quota limits.
+- Unit tests for manifest parsing, key/path validation, symlink and hardlink rejection, hash
+  mismatch, size and quota limits (128 MiB/document, 1 GiB/bundle).
 - Binary fixtures: a small PNG, a text file and an empty file.
 - Tests for duplicate keys, invalid media types and metadata size.
 - Atomic import: a failed manifest imports nothing and keeps previous data.
 - Empty manifest removes the previous data set.
-- Sync update, document deletion and rebuild without enricher cascade correctly.
-- GC removes only unreferenced blobs.
+- Sync update, document deletion and rebuild without enricher cascade correctly and automatically
+  garbage-collect unreferenced blobs.
+- Manual `gc` removes only unreferenced blobs and reports dry-run counts.
+- CLI list/get JSON validates against `extension-data-list` and `extension-data-get` schemas.
 - Raw export round-trips bytes and metadata; encrypted export warns and excludes.
 - MCP resource read returns the exact SHA-256 bytes.
 - `show` includes references but no bytes.

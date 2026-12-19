@@ -55,17 +55,18 @@ Non-goals:
   "name": "image",
   "asset_types": ["image/jpeg", "image/png", "image/webp", "image/gif"],
   "requires": [
-    {"name": "weave", "min_version": "0.8.0"},
-    {"name": "weave-ai", "min_version": "0.8.0"}
+    {"name": "weave", "min_version": "0.8.0"}
   ],
   "capabilities": ["vision", "ocr", "exif"]
 }
 ```
 
 - Core uses `asset_types` when `--asset-types` is absent.
-- `requires` is informational for core and authoritative for the installer and runtime check.
-- The human `--describe` output remains available and includes provider/vision information without
-  secrets.
+- `requires` declares only the core requirement so selection is not refused when `weave-ai` is
+  missing or old. The `weave-ai >= 0.8.0` dependency is authoritative for the installer and the
+  extension's runtime check; failure degrades to local metadata with a warning.
+- The human `--describe` output remains available and includes vision/provider dependency
+  information without secrets.
 
 ## 4. Ingest Flow
 
@@ -88,7 +89,7 @@ The extension does not receive or send the blob through core IPC; it reads the s
 - If local OCR is unavailable or returns no text, `weave-ai` is asked to transcribe.
 - Local OCR text takes precedence over AI transcription.
 - `text_source` is `ocr` for local OCR and `vision` for AI transcription.
-- OCR language is configurable with `--ocr-lang`; default `eng`.
+- OCR language is configurable with `--ocr-lang <lang>` (or `WEAVE_IMAGE_OCR_LANG`); default `eng`.
 - OCR text is stored in `content_metadata.text` and indexed as the FTS body.
 - If no OCR text exists, the document remains searchable by title, description and keywords.
 - A description is always AI-generated; if AI returns none and OCR text exists, a short OCR excerpt
@@ -96,7 +97,8 @@ The extension does not receive or send the blob through core IPC; it reads the s
 
 ## 6. EXIF and Dimensions
 
-- Extract EXIF for JPEG/TIFF and available metadata for PNG/WebP/GIF.
+- Extract EXIF for JPEG (APP1), PNG (`eXIf`) and WebP (`EXIF`); GIF has no EXIF and keeps
+  dimensions/OCR/vision metadata.
 - Store the normalized object in `content_metadata.attributes.exif`.
 - Store `width` and `height` in `content_metadata.attributes`.
 - Always send EXIF to `weave-ai` alongside the image, as context for title/description/keywords.
@@ -141,8 +143,8 @@ The extension does not receive or send the blob through core IPC; it reads the s
 - `weave-image` validates the response shape and size.
 - `weave-ai` must use a vision-capable model; `weave-ai --describe` reports `vision: true`.
 - Provider payloads are defined in the AI extension spec.
-- Image size sent to AI is capped at 20 MiB after base64 decoding; larger images skip AI with
-  `IMAGE_TOO_LARGE` and keep local OCR/EXIF/dimensions.
+- Image size sent to AI is capped at 20 MiB after base64 decoding; larger images (up to the 32 MiB
+  blob limit) skip AI with an `IMAGE_TOO_LARGE` warning and keep local OCR/EXIF/dimensions.
 - The runner timeout applies; document `weave ingest --timeout 60s` for slow local vision models.
 
 ### 7.2 Precedence
@@ -152,19 +154,23 @@ The extension does not receive or send the blob through core IPC; it reads the s
 - AI keywords append to declared keywords.
 - OCR text wins over AI transcription.
 - EXIF is always stored; AI may use it but cannot replace it.
-- `custom_metadata` stores provider, model, source (`ocr`, `vision`, `mixed`), confidence and raw
-  timing; it is persisted in `enrichments.data_json`.
+- `custom_metadata` stores provider, model, source (`ocr`, `vision`, `mixed`), OCR/vision flags,
+  confidence and raw timing (`timing.ocr_ms`, `timing.vision_ms`, `timing.total_ms`); optional
+  provider metadata passes through from `weave-ai` and the object is persisted in
+  `enrichments.data_json`.
 
 ### 7.3 Failure fallback
 
 | Condition | Behavior |
 | --- | --- |
-| `weave-ai` missing or too old | Warning; image still ingested with OCR/EXIF/dimensions |
+| `weave-ai` missing or too old | `MISSING_DEPENDENCY` warning; image still ingested with OCR/EXIF/dimensions |
+| Image over 20 MiB (<=32 MiB) | `IMAGE_TOO_LARGE` warning; skip AI and keep local OCR/EXIF/dimensions |
 | Provider timeout/non-2xx | Warning; keep OCR/EXIF/dimensions |
 | Malformed AI response | Warning; keep valid local metadata |
 | OCR backend missing | Use `weave-ai` transcription |
 | OCR and AI text empty | Blob remains searchable by metadata |
-| Unsupported image format | Skip with warning; no blob document |
+| Magic/declared MIME mismatch | Warning (`MEDIA_TYPE_MISMATCH`); use detected type |
+| Unsupported image format | `UNSUPPORTED_IMAGE` rejection; no enrichment applied |
 
 A failed extension never aborts the document write. When AI or OCR degrades but local metadata is
 available, the extension returns a successful response with `warnings`; core counts them and keeps
@@ -184,7 +190,8 @@ the local metadata. A non-zero exit keeps the previous document state and counts
 | EXIF JSON | 256 KiB |
 | Dimensions | Positive integers; omit if unknown |
 
-- MIME detection uses extension plus magic bytes.
+- MIME detection uses the declared `media_type`, extension and magic bytes; magic bytes decide the
+  stored format and a mismatch is a warning.
 - OCR and vision text share the 1 MiB `content_metadata.text` bound; longer output is truncated.
 - A mismatch is a warning; `weave-image` rejects unsupported media types with
   `UNSUPPORTED_IMAGE`.
@@ -211,7 +218,8 @@ At runtime:
 
 - `weave-image` locates `weave-ai` on `PATH` or in the bundle’s `.weave/bin/`;
 - missing or old `weave-ai` yields a `MISSING_DEPENDENCY` warning with the install command; local
-  OCR/EXIF/dimensions still enrich the document;
+  OCR/EXIF/dimensions still enrich the document (the manifest `requires` list intentionally omits
+  `weave-ai` so core selection does not refuse it);
 - `weave-image --describe` reports the exact requirements.
 
 Homebrew/Scoop dependencies are a later delivery concern; `go install` users install both binaries
@@ -229,20 +237,24 @@ All retrieval is generic core behavior:
 
 ## 11. Testing
 
-- OCR precedence: local OCR text wins over vision transcription.
+- OCR precedence: local OCR text wins over vision transcription; `--ocr-lang` and env selection.
 - No OCR: vision text is used.
 - No OCR and no vision text: metadata-only search works.
-- EXIF stored and sent to `weave-ai`.
+- EXIF stored (JPEG/PNG/WebP) and sent to `weave-ai`.
 - AI fills only empty title/description; declared metadata wins.
-- JPEG, PNG, WebP, GIF fixtures; unsupported format warning.
-- AI missing, timeout, malformed response and missing model fallbacks.
+- JPEG, PNG, WebP, GIF fixtures; magic mismatch warning; unsupported format rejection.
+- Images over 20 MiB skip AI with `IMAGE_TOO_LARGE` and keep local metadata.
+- AI missing, timeout, malformed response and missing model fallbacks with warnings.
+- `custom_metadata` carries provider/model/source flags/timing.
 - Installer installs `weave-ai` and enforces the minimum version.
-- `weave-image --describe --json` capability shape.
+- `weave-image --describe --json` and human output capability/dependency shape.
 - Full gate, race suite and no network in unit tests.
 
-Core integration behavior: [weave-image.md](https://github.com/prulloac/weave/blob/main/docs/bdd/weave-image.md).
-The future `weave-image` repository owns provider, OCR and installer scenarios. Generic blob
-scenarios stay in [blob-assets.md](https://github.com/prulloac/weave/blob/main/docs/bdd/blob-assets.md).
+Core integration behavior is covered by the dedicated suite
+`weave/cmd/weave/weave_image_bdd_test.go` and
+[weave-image.md](https://github.com/prulloac/weave/blob/main/docs/bdd/weave-image.md). The
+`weave-image` repository owns provider, OCR and installer scenarios. Generic blob scenarios stay in
+[blob-assets.md](https://github.com/prulloac/weave/blob/main/docs/bdd/blob-assets.md).
 
 ## 12. Acceptance Criteria
 

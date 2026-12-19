@@ -45,7 +45,7 @@ a server can serve and re-reconcile without restarting.
 | D1 | A **workspace** is the durable unit: a manifest of named sources plus an index database |
 | D2 | `weave.workspace.yaml` is the declarative source of truth; the SQLite index holds a derived source registry |
 | D3 | `weave mcp --workspace` becomes the primary MCP mode; the server is a read-only view |
-| D4 | The source registry is mutated only by the CLI or by manifest edits; MCP never writes it |
+| D4 | Registry membership is mutated only by the CLI or by manifest edits; the MCP watch reconciler updates derived index/status state |
 | D5 | The server re-reconciles sources at runtime when the manifest changes, without a restart |
 | D6 | Sources have a lifecycle status; only `active` sources are served |
 | D7 | One writer owns an index database; MCP `--watch` takes the writer role or reads |
@@ -103,13 +103,16 @@ concern and dynamic loading follows from re-reconciliation rather than a special
 
 ### Decision
 
-The registry changes only through `weave source add|remove|list`, `weave workspace init|show`, or a
-manual manifest edit. MCP has no tool that adds or removes sources.
+Registry membership changes only through `weave source add|remove|list`, `weave workspace init|show`,
+or a manual manifest edit. MCP exposes no tool that adds, removes or rewrites sources. When
+`--watch` is enabled the reconciler persists derived source/index status while applying the
+declarative manifest; it never accepts a client-supplied path.
 
 ### Rationale
 
-A read-only server must not accept arbitrary paths or mutate its own input. Keeping mutation in the
-CLI preserves the existing security boundary and makes changes auditable.
+A read-only server must not accept arbitrary paths or let clients mutate its source set. Keeping
+membership changes in the CLI or manifest preserves the existing security boundary and makes changes
+auditable; the watch reconciler only materializes that already-reviewed state.
 
 ## D5 — Runtime re-reconciliation
 
@@ -118,12 +121,14 @@ CLI preserves the existing security boundary and makes changes auditable.
 The MCP server watches the manifest and each source root. When the manifest changes it reconciles:
 
 1. validate the new manifest;
-2. diff against the persisted registry;
-3. index new sources before marking them active;
+2. diff against the persisted registry and mark aliases absent from the manifest `removed`;
+3. index new sources before marking them active; a failed first index stays `indexing` and unserved;
 4. hide removed sources (data retained unless `--prune`);
 5. swap the served source set atomically and update resources.
 
-A failed reconcile keeps serving the previous healthy set.
+The watcher covers every active source root, not just the primary one, and syncs changed roots. A
+failed reconcile keeps serving the previous healthy set. A failed sync after a successful index
+marks the source `degraded` and keeps its last snapshot served.
 
 ### Rationale
 
@@ -136,7 +141,7 @@ This removes the restart requirement without giving the model any control over p
 | `active` | Indexed and healthy | yes |
 | `indexing` | First sync in progress | no |
 | `degraded` | Sync/watch failed after a successful index | yes (last snapshot, with warning) |
-| `removed` | Unregistered; data retained unless pruned | no |
+| `removed` | Unregistered or absent from the manifest; data retained unless pruned | no |
 
 ### Rationale
 
@@ -148,13 +153,15 @@ wants. `degraded` preserves availability with a clear signal.
 ### Decision
 
 An index database has a single writer at a time, enforced by an advisory lock next to the database
-plus SQLite WAL. `weave mcp --watch` acquires the writer role when free; otherwise it opens
-read-only and observes snapshots.
+plus SQLite WAL. `weave mcp --workspace --watch` acquires the writer role at startup; if another
+writer holds the lock it exits `1` with `INDEX_LOCKED` rather than silently degrading. Non-watch MCP
+servers are readers and are not blocked by the writer lock.
 
 ### Rationale
 
 Multiple clients reading one index are the point of a shared workspace. Concurrent writers would
-corrupt or thrash the same SQLite database, so writer election is explicit.
+corrupt or thrash the same SQLite database, so writer election is explicit and a requested watch
+process never pretends to reconcile while it lacks the writer role.
 
 ## D8 — Ephemeral mode stays
 

@@ -49,6 +49,9 @@ weave mv <bundle> <old-path> <new-path> [--dry-run] [--json]
 - The document's own id changes with its path; references to the old id are updated in every document
   that contains one.
 - Prose, frontmatter other than `related`, asset bytes and encrypted content are not changed.
+  Markdown-looking links or reference definitions inside frontmatter are never rewritten.
+- Quoted `related` ids keep their original quote style; list form and extension suffixing follow the
+  original entry style.
 
 ### 2.3 Result
 
@@ -94,7 +97,8 @@ weave mv <bundle> <old-path> <new-path> [--dry-run] [--json]
 - Root-relative links and references used by images are rewritten.
 - Links in fenced code, inline code and HTML comments are untouched.
 - External URLs and links that already point at the destination are untouched.
-- `related` entries in bare and relative form are rewritten; other frontmatter is unchanged.
+- `related` entries in bare, quoted and relative form are rewritten preserving quoting; other
+  frontmatter and Markdown-looking links inside frontmatter are unchanged.
 - Destination exists, directory, symlink and non-Markdown inputs are refused.
 - `--dry-run` changes no file and no database row.
 - An index failure restores the original tree and reports `MOVE_FAILED`.

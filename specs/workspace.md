@@ -174,6 +174,9 @@ Extension-owned data:
 | `degraded` | A later sync/watch fails after a successful index | yes, last snapshot with a warning |
 | `removed` | `source remove` or manifest removes it | no; data retained unless `--prune` |
 
+A failed first sync leaves a source `indexing` and unserved; only a failure after a successful index
+marks it `degraded`, retaining the last snapshot.
+
 Only `active` and `degraded` sources appear in `source list` as served, in MCP tool `source`
 arguments, and in `weave://source/<alias>/...` resources.
 
@@ -185,7 +188,10 @@ weave mcp --workspace <dir|file> [--db <file>] [--watch] [--stdio|--listen <addr
 
 - `--workspace` is the primary mode. `--db` overrides the manifest `index`; otherwise the manifest
   index is used.
-- The server is read-only; it never writes the registry.
+- The server is read-only to MCP clients: it accepts no client paths or source-mutation tools.
+  Registry membership changes only through the CLI or manifest edits. With `--watch` the reconciler
+  maintains derived index/registry status as part of reconciliation; clients still observe a
+  read-only surface.
 - Tools are unchanged, plus one read-only tool:
 
 | Tool | Input | Result |
@@ -212,19 +218,22 @@ With `--watch`, the server watches the manifest and every active source root. On
 it reconciles without restarting:
 
 1. validate the new manifest;
-2. diff against the persisted registry;
-3. index added sources, then mark them `active`;
-4. mark removed sources `removed` and drop them from resources (retain data unless pruned);
+2. diff against the persisted registry and mark aliases absent from the manifest `removed`;
+3. index added sources, then mark them `active`; a failed first index stays `indexing` and unserved;
+4. drop removed sources from resources (retain data unless pruned);
 5. swap the served source set atomically.
 
-A reconcile failure keeps the previous healthy set and logs to stderr. A source whose watch sync
-fails becomes `degraded`; its last snapshot stays served.
+A change under any active source root syncs that root and updates its status. A failed sync after a
+successful index marks the source `degraded`; its last snapshot stays served. A failed reconcile
+keeps the previous healthy set and logs to stderr.
 
 ### 8.2 Single writer
 
 One process may write the index at a time, enforced by an advisory lock next to the database plus
-SQLite WAL. `weave mcp --watch` acquires the writer role when free; otherwise it opens read-only and
-observes snapshots. Contention is reported as `INDEX_LOCKED`, not as a silent fallback.
+SQLite WAL. `weave mcp --workspace --watch` acquires the writer role at startup and holds it while
+reconciling. If another live writer holds the lock, startup exits `1` with `INDEX_LOCKED`; there is
+no silent read-only fallback for a watch process. Non-watch MCP servers remain readers and are not
+blocked by the writer lock.
 
 ## 9. Validation and errors
 
@@ -236,7 +245,7 @@ observes snapshots. Contention is reported as `INDEX_LOCKED`, not as a silent fa
 | Reserved or malformed alias | `INVALID_REQUEST` | Exit `2` |
 | `--workspace` with `--bundle` | `INVALID_REQUEST` | Exit `2` |
 | `source remove` unknown alias | `SOURCE_NOT_FOUND` | Exit `1` |
-| Writer lock unavailable | `INDEX_LOCKED` | Exit `1`, names the holder |
+| Writer lock unavailable | `INDEX_LOCKED` | Exit `1` for `mcp --watch`, names the lock |
 | Source not yet indexed | `indexing` status | Excluded from serving until the first sync completes |
 | Source sync failed | `SOURCE_DEGRADED` | Warning; last snapshot served |
 | Sync of an unindexed source | `BUNDLE_NOT_INDEXED` | Exit `1`, alias named |
@@ -247,9 +256,12 @@ observes snapshots. Contention is reported as `INDEX_LOCKED`, not as a silent fa
 - `workspace init/show/path` and `source add/remove/list/show` round trips.
 - Schema v7 to v8 migration and alias backfill with collisions.
 - MCP `--workspace` serving a multi-source index with `weave_sources` and registry resources.
-- Re-reconciliation: add, remove, alias change, and failed reconcile keeping the healthy set.
-- Lifecycle transitions and degraded-source snapshots.
-- Single-writer lock: second writer refused, readers unaffected.
+- Re-reconciliation: add, remove, alias change, manifest-removed aliases marked `removed`, and
+  failed reconcile keeping the healthy set.
+- Every active source root is watched and synced on change.
+- Lifecycle transitions: failed first index stays `indexing`/unserved; degraded-source snapshots.
+- Single-writer lock: second writer refused (`INDEX_LOCKED`), readers unaffected; indexing sources
+  excluded from MCP source arguments and resources.
 - Ephemeral `--bundle`/`--source` parity with existing goldens.
 - Race suite and calibration unchanged.
 
