@@ -10,8 +10,9 @@ ingestion, privacy directives, body compression, extension IPC with enrichment/r
 assets, codecs, embeddings, semantic search, pluggable scoring, code knowledge, git sources, release
 automation, the MCP server, the generic extension output boundary, extension conformance checks,
 descriptor requirement enforcement, search field filters, graph export, source snapshot diff and the
-extension role table are shipped. The 0.13 feature set shipped in v0.13.0; work after it is watch
-event delivery, the optimization program and MCP polish, and 1.0 remains the stability target.
+extension role table are shipped. The 0.13 feature set shipped in v0.13.0; watch event delivery and
+the extension scaffold command are implemented on `main` for the next pre-1.0 line, remaining
+optimization budgets and MCP polish follow, and 1.0 remains the stability target.
 
 ## 1. What Weave Is
 
@@ -73,7 +74,7 @@ are internal delivery waves, not product versions.
 | --- | --- | --- |
 | Persistent SQLite storage | 0.7 | Shipped: pure-Go `modernc.org/sqlite`, bundle-scoped, WAL |
 | Incremental sync | 0.7 | Shipped: SHA-256 add/update/remove/skip with cascade |
-| Watch mode | 0.7 | Shipped: SHA-256 polling watcher, MCP live reload; `fsnotify` is a tracked post-1.0 follow-up (#40) |
+| Watch mode | 0.7 | Shipped: watch loop and MCP live reload; `fsnotify` event delivery with polling fallback is implemented on `main` (#40) |
 | Permissive ingestion | 0.7 | Shipped: synthetic Markdown documents with warnings |
 | BM25 lexical ranking | 0.7 | Shipped: SQLite FTS5 `--mode bm25` |
 | BM25 calibration | 0.7 | Shipped: BM25 + fuzzy hybrid corpus and baseline |
@@ -98,7 +99,7 @@ are internal delivery waves, not product versions.
 | Image knowledge extension | 0.7 | Shipped: `weave-image` OCR/EXIF/vision enrichment |
 | AI vision and embeddings | 0.7 | Shipped: `weave-ai` vision and embedding requests |
 | Semantic search | 0.7 | Shipped: durable embeddings and per-space `vec0` KNN |
-| Optimization program | Stretch | Post-GA: O1–O4 slices delivered; remaining time/space budgets, O5 space tuning and blocking O6 regression gate |
+| Optimization program | Stretch | Post-GA: O1–O4 slices and O6 regression gate delivered; remaining time/space budgets and O5 space tuning |
 | Global configuration | 0.7 | Shipped: YAML config, `WEAVE_*` variables and `weave config` |
 | Workspaces and sources | 0.7 | Shipped: manifest, persisted source registry, `--workspace` writes and MCP re-reconciliation |
 
@@ -258,7 +259,7 @@ is the completeness check: no feature is considered planned until it appears her
 | 37 | Embeddings and semantic search | [embeddings.md](specs/embeddings.md) | Tier 7 | AI embeddings, storage, search, contract | 9 / P1 | shipped |
 | 38 | Codec extensions | [codec-extensions.md](specs/codec-extensions.md) | Tier 7 | compression, extension runner, storage | 9 / P1 | shipped |
 | 39 | Workspace and source registry | [workspace.md](specs/workspace.md) | Tier 8 | multi-bundle, storage, MCP, watch | 10 / P1 | shipped |
-| 40 | Watch event delivery (`fsnotify`) | [watch-mode.md](specs/watch-mode.md) | Tier 5 | watch mode, incremental sync | Post-1.0 | planned |
+| 40 | Watch event delivery (`fsnotify`) | [watch-mode.md](specs/watch-mode.md) | Tier 5 | watch mode, incremental sync | Post-1.0 | in progress |
 | 41 | 1.0 stability gate and issue policy | [stability-gate.md](specs/stability-gate.md) | Tier 9 | release readiness, issue tracker | 1.0 / P1 | shipped |
 | 42 | Code knowledge extension | [weave-code.md](specs/weave-code.md) | Tier 10 | blob assets, extension IPC, graph, project analysis | 0.8 / P1 | shipped |
 | 43 | Git source provider | [weave-git.md](specs/weave-git.md) | Tier 11 | workspace, extension IPC, graph, source cache | 0.9 / P1 | shipped |
@@ -393,9 +394,10 @@ privacy directives ──┬── show --decrypt
 - maintainability refactors and analysis gates (shipped),
 - UX optimization (help, errors, safety, config paths/provenance, pinned machine output,
   feedback, onboarding, completion and local-first trust; shipped),
-- benchmarks and budgets (corpus, harness, baseline and advisory CI shipped),
-- time/space hotspots (first time slices shipped; remaining time and space budgets are post-1.0),
-- continuous performance gate (post-1.0).
+- benchmarks and budgets (corpus, harness, baseline and regression-gate CI shipped),
+- time/space hotspots (first time slices, zstd pooling and key-resolution caching shipped;
+  remaining time and space budgets are post-1.0),
+- continuous performance gate (delivered).
 
 **Wave 9 — media and embeddings:**
 
@@ -500,7 +502,7 @@ Specs: [audit](specs/weave-audit.md), [relate](specs/weave-relate.md),
 - Default bundle-scoped database at `~/.weave/index.db`.
 - `weave ingest`, `weave rebuild`, `weave sync` and `--mode bm25` shipped.
 - `sha256` content hashes, cascading graph updates and a polling watch loop shipped; `fsnotify`
-  event delivery is a tracked post-1.0 follow-up (register #40).
+  event delivery with polling fallback is implemented on `main` (register #40).
 - Body compression: text-readable content is raw, binary blobs use zstd by default, and LZ4/other
   codecs are extension-provided in 0.7; `weave sync --watch` and `weave mcp --watch` are wired;
   posting compression is a post-1.0 stretch goal.

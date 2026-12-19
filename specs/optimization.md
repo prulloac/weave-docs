@@ -84,7 +84,8 @@ Measured on the standard CI runner with the 10,000-document corpus unless noted:
 - Budgets are goals for the program; each optimization slice must move at least one budget or remove
   a listed hotspot.
 - A tracked benchmark regressing by more than **10%** fails the performance job once the baseline is
-  committed. Before that, the job is advisory and reports deltas.
+  committed. The committed `benchmarks/baseline/10k.json` gate runs in
+  `.github/workflows/perf.yml` and remains non-blocking because it is not a required PR check.
 
 ### 2.4 Maintainability targets
 
@@ -165,7 +166,7 @@ Runs after the qualitative foundations so corpus, harness and command output are
 
 Delivered: the deterministic 100/1k/10k/dirty-10k corpus and manifest, 40 queries, the registry
 and ID constants, package benchmarks for parser/search/storage, `cmd/bench`, the 10k baseline and
-the advisory `perf.yml` workflow. Results and O4/O5 findings are in
+the `perf.yml` regression-gate workflow. Results and O4/O5 findings are in
 [Performance baseline](../architecture/performance.md).
 
 ### 3.4 O4 — Time
@@ -183,8 +184,10 @@ Candidates, validated by profiles before implementation:
 Delivered slices: keyword search answers from SQLite metadata, graph/search views are lazy, the
 in-memory index dropped dead body/token projections, fuzzy/hybrid use a persistent vocabulary and
 token postings (`search_vocabulary`/`search_tokens`), explain uses persistent BM25 plus fuzzy
-evidence, and sync is incremental. Keyword is 62 ms, hybrid 101 ms, audit 1.0 s, no-op sync 140 ms
-and 1% sync 1.26 s (all pass); fuzzy is 180 ms against 120 ms and explain 422 ms against 150 ms.
+evidence, sync is incremental, zstd encoder/decoder state is pooled (C5), and parsed security key
+files are cached with mtime/size invalidation while environment keys stay authoritative (C8).
+Keyword is 62 ms, hybrid 101 ms, audit 1.0 s, no-op sync 140 ms and 1% sync 1.26 s (all pass);
+fuzzy is 180 ms against 120 ms and explain 422 ms against 150 ms.
 
 Each candidate PR includes `benchstat`-style before/after numbers and is reverted if it regresses a
 tracked budget beyond the 10% gate. Details: [Proposal: time and space](../architecture/optimization/proposal-time-space.md).
@@ -206,6 +209,11 @@ tracked budget beyond the 10% gate. Details: [Proposal: time and space](../archi
 - PRs touching `engine/`, `storage/` or `cmd/` may request the perf label to run the comparison.
 - Release workflow (see [Release Automation](release-automation.md)) runs the functional gate, not
   the full benchmark, to keep release time bounded.
+
+Delivered: `.github/workflows/perf.yml` runs on `main` pushes, manual dispatch and `perf`-labeled
+PRs; the baseline gate fails the job on a >10% blocking regression, uploads artifacts even on
+failure, and keeps its non-blocking required-check status. The release workflow does not run the
+full benchmark.
 
 ## 4. Data Flow
 

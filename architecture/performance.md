@@ -17,9 +17,11 @@ status: draft
 
 ## Status
 
-B0 (local harness) is delivered. B1 (advisory CI) is wired through
-`.github/workflows/perf.yml`; it generates the corpus, runs microbenchmarks, builds `weave`, runs
-`cmd/bench` and uploads artifacts. The gate is advisory until O4/O5 have moved the failing budgets.
+B0 (local harness) and the `.github/workflows/perf.yml` regression gate are delivered; the workflow
+generates the corpus, runs microbenchmarks, builds `weave`, runs `cmd/bench` against the committed
+baseline and uploads artifacts even on failure. The job is non-blocking as a required check and
+fails on a >10% blocking regression; the remaining latency and space budgets stay tracked for later
+slices.
 
 ## Environment
 

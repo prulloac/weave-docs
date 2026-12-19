@@ -104,7 +104,7 @@ binding for the drafts that follow.
 | Persistent SQLite storage | [storage-and-sync.md](specs/storage-and-sync.md) | - | x | x | x | green |
 | Incremental sync | [storage-and-sync.md](specs/storage-and-sync.md) | - | x | x | x | green |
 | Watch mode | [watch-mode.md](specs/watch-mode.md) | - | x | x | x | green |
-| Watch event delivery (`fsnotify`) | [watch-mode.md](specs/watch-mode.md) | - | - | - | - | backlog |
+| Watch event delivery (`fsnotify`) | [watch-mode.md](specs/watch-mode.md) | - | x | x | x | review |
 | Permissive Markdown ingestion | [permissive-ingestion.md](specs/permissive-ingestion.md) | - | x | x | x | green |
 | BM25 lexical ranking | [bm25-ranking.md](specs/bm25-ranking.md) | - | x | x | x | green |
 | BM25 calibration | [bm25-ranking.md](specs/bm25-ranking.md) | - | x | x | x | green |
@@ -150,10 +150,10 @@ binding for the drafts that follow.
 | Embeddings and semantic search | [embeddings.md](specs/embeddings.md) | - | x | x | x | green |
 | Codec extensions | [codec-extensions.md](specs/codec-extensions.md) | - | x | x | x | green |
 
-Optimization program: O1 maintainability, O2 UX, O3 benchmarks and the first O4 time slices are
-delivered in `specs/optimization.md`; the row stays `stretch` for the remaining post-1.0 work
-(closing the fuzzy and explain latency budgets, O5 space tuning and the blocking O6
-performance-regression gate).
+Optimization program: O1 maintainability, O2 UX, O3 benchmarks, O6 continuous performance gate and
+the O4 slices including zstd codec pooling (C5) and security key-file caching (C8) are delivered in
+`specs/optimization.md`; the row stays `stretch` for the remaining post-1.0 work (closing the fuzzy
+and explain latency budgets and O5 space tuning).
 
 User-level installers: `v0.7.0` published for `weave`, `weave-ai`, `weave-codec-lz4`, `weave-image`
 and `weave-skills`; Unix and PowerShell installers verified against the release assets.
@@ -351,7 +351,7 @@ Makes extension authoring and operation practical without core changes to first-
 | Codec conformance check (`weave extensions check codec-<name>`): spec §13, implemented with manifest, requirements, compress, determinism and round-trip checks | [codec-extensions.md](specs/codec-extensions.md) | - | x | x | x | review |
 | Codec selection (`--codec <name>`) refuses unmet `requires` with `EXTENSION_REQUIREMENT_UNMET`. Accepted limitation: development-build warnings are dropped on storage body paths, which have no warning sink. Shipped in `weave` v0.11.0 | [codec-extensions.md](specs/codec-extensions.md) | - | - | - | - | review |
 | `weave extensions check <name>`: validate the manifest and run canned protocol requests (spec §2.8; BDD and implementation green; `roles` covers enrichment, project, source, rerank, scorer, embedder and tokenizer) | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | review |
-| `weave extensions new --role <role> <name>`: scaffold an executable, manifest and fixtures | [extension-ipc.md](specs/extension-ipc.md) | - | - | - | - | backlog |
+| `weave extensions new --role <role> <name>`: scaffold an executable, manifest and fixtures. Implemented in `weave` with embedded canonical fixtures and conformance tests | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | review |
 | Batched request and response envelopes for enrichment, keeping the single-item form. Implemented: generic `batch_request`/`batch_response`, max 128, per-item errors, conformance check | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | review |
 | Bounded parallel extension invocations with deterministic result order (replaces the sequential rule). Implemented: `--extension-parallelism`, 1..8, batch and per-document overlap, ordered merge | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | review |
 | Role descriptor table and descriptor-driven conformance checks in `engine/extensions`. `roles` declarations and all seven role checks share one table; ADR 0013 accepted | [ADR 0013](architecture/adr/0013-role-descriptor-registry.md) | - | x | x | x | review |
@@ -389,8 +389,9 @@ the roadmap. Git-specific capabilities such as snapshot diff belong to `weave-gi
 - [x] Maintainability: shared CLI harness, table-driven dispatch and one error table per boundary
 - [x] Feedback and onboarding: quiet/verbose/progress/ASCII, start screen, empty states, completion
 - [x] Local-first trust: no-telemetry statement, `config paths`, extension search paths
-- [x] Benchmarks: deterministic corpus, registry, package benchmarks, `cmd/bench`, baseline and advisory CI
-- [x] O4 slices: metadata keyword search, lazy/slim index, persistent fuzzy/hybrid/explain evidence, vocabulary prefilter and incremental sync
+- [x] Benchmarks: deterministic corpus, registry, package benchmarks, `cmd/bench`, baseline and regression-gate CI
+- [x] O4 slices: metadata keyword search, lazy/slim index, persistent fuzzy/hybrid/explain evidence, vocabulary prefilter, incremental sync, zstd codec pooling and security key-file caching
+- [x] O6 continuous performance gate: committed baseline comparison with >10% blocking failure and always-uploaded artifacts
 - [x] Documentation integrity: indexes, contiguous numbering, one status source and `cmd/docs-lint` rules
 - [x] Built-binary smoke suite: CLI, sync, export, privacy, multi-source and MCP stdio
 - [x] Regression hardening: shuffled race suite, injected progress timing and parser fuzz targets
@@ -453,7 +454,7 @@ Execution waves:
 9. Release readiness: documentation integrity, regression hardening and the built-binary smoke suite.
 10. 0.7: pluggable scoring extensions with document context and configurable blend weights (done).
 11. Stretch: maintainability and UX follow-ups, benchmarks, time and space.
-12. Post-1.0: `fsnotify` watch event delivery with a polling fallback.
+12. Post-1.0 slice implemented on `main`: `fsnotify` watch event delivery with polling fallback.
 13. 1.0 gate: 30 consecutive days without a declared defect; only `weave` accepts issues.
 14. 0.8 / P1: `weave-code` project analysis, code relations and optional symbol documents.
 
@@ -470,7 +471,7 @@ migration work that the existing contracts already allow.
 
 | Item | Spec | ADR | Notes |
 | --- | --- | --- | --- |
-| Tier 5: watch event delivery (`fsnotify`) | amend [watch-mode.md](specs/watch-mode.md) | none | Post-1.0 |
+| Tier 5: watch event delivery (`fsnotify`) | amend [watch-mode.md](specs/watch-mode.md) | none | Implemented on `main`: fsnotify primary backend, polling fallback and asset-filter watching |
 | Tier 11: snapshot diff in `weave-git` | [source-diff.md](specs/source-diff.md) and amend [weave-git.md](specs/weave-git.md) | [ADR 0017](architecture/adr/0017-generic-source-diff-operation.md) accepted | Implemented: `source_diff_request`/`source_diff_response`, `weave source diff`, `diff` capability |
 | Tier 12: remove hardcoded `_code`/`_sources` writers | none | none | Closed 2026-11-22: no non-test writer literals remain; namespaces are extension-declared |
 | Tier 13: single product version source and lint | none | none | Update [STYLE.md](STYLE.md) |
@@ -486,7 +487,7 @@ migration work that the existing contracts already allow.
 | Tier 13: ADR 0002 wording and typo policy | none | policy decision; new ADR only if adopted as a rule | ADRs are immutable; errata need a rule |
 | Tier 13: extend docs checks | none | none | Tooling and STYLE.md |
 | Tier 14: `weave extensions check` | done: §2.8 in [extension-ipc.md](specs/extension-ipc.md) | none | Shipped in v0.11.0; role checks cover enrichment, project, source and codecs |
-| Tier 14: `weave extensions new --role` | amend [extension-ipc.md](specs/extension-ipc.md) or a new authoring spec | none | New CLI behavior, so BDD scenarios are needed |
+| Tier 14: `weave extensions new --role` | amend [extension-ipc.md](specs/extension-ipc.md) or a new authoring spec | none | Implemented: §2.12, `docs/bdd/extension-scaffold.md` and embedded canonical fixtures |
 | Tier 14: batched envelopes | amend [extension-ipc.md](specs/extension-ipc.md) §2.2.1; additive contract change | none | Implemented for enrichment: generic envelopes, 128-item batches, per-item fallback and conformance |
 | Tier 14: parallel invocations | amend [extension-ipc.md](specs/extension-ipc.md) §2.2.2 | [ADR 0016](architecture/adr/0016-opt-in-parallel-extension-invocation.md) accepted | Implemented: `--extension-parallelism`, default `1`, cap `8`, ordered merge |
 | Tier 14: role descriptor registry | amend [extension-ipc.md](specs/extension-ipc.md) §2.1/§2.8 (additive `roles` key) | [ADR 0013](architecture/adr/0013-role-descriptor-registry.md) accepted | Canonical roles: enrichment, project, source, rerank, scorer, embedder, tokenizer |
@@ -573,7 +574,7 @@ Dependency table:
 | Graph export | none | none |
 | Tokenizer role | role registry, non-goal ADR, field filters (soft) | none |
 | Authoring guide | `extensions check`, scaffold, trust gate | none |
-| fsnotify watch | none (post-1.0) | none |
+| fsnotify watch | none | none |
 
 ### Sequencing
 
@@ -595,7 +596,7 @@ Features follow the docs work:
 4. Next step: cut the 0.13 line. The role registry, field filters, graph export, per-type schemas,
    trust gate, batching, parallel invocations, SARIF, enrichment caching, snapshot diff, tokenizer,
    `weave mv` and the authoring guide are implemented.
-5. fsnotify remains post-1.0.
+5. fsnotify event delivery is implemented on `main` with polling fallback.
 
 ### Release Line
 
@@ -618,7 +619,7 @@ only after 1.0. Breaking changes ship with release notes.
 | SARIF output | Additive output | 0.X |
 | Tokenizer role | New opt-in role; default ranking unchanged | 0.X |
 | Snapshot diff | New capability in `weave-git` | 0.X |
-| fsnotify watch events | New non-breaking behavior | 0.X eligible; the register says post-1.0, so that row needs an edit if confirmed |
+| fsnotify watch events | New non-breaking behavior | 0.X eligible; implemented on `main` ahead of release |
 
 Feature work on `main` does not reset the 1.0 gate by itself, but publishing any new minor or patch
 release does. A confirmed defect fix also restarts the 30-day window, and the earliest 1.0.0 date is

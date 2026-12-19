@@ -17,11 +17,11 @@ Extensions are the main way to add behavior to Weave, but the protocol is spread
 specifications. This specification defines what the authoring guide must contain, so a developer can
 write a working extension from one document. The guide itself is end-user documentation and lives in
 [`weave/docs/guides`](https://github.com/prulloac/weave/blob/main/docs/guides); this specification owns
-its required content, and links to the owning specifications instead of restating them.
+its required content, and links to the owning specifications instead of restating them. Scaffolding
+is specified in [Extension Subprocess IPC §2.12](extension-ipc.md) and the guide links to it.
 
 Non-goals:
 
-- Scaffolding commands. `weave extensions new` is a separate proposal.
 - The codec protocol. It is covered by [Codec Extensions](codec-extensions.md).
 - Installation. Installing extensions is an open proposal in
   [Extension Subprocess IPC §2.10](extension-ipc.md).
