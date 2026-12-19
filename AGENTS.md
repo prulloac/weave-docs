@@ -51,4 +51,8 @@ This repository has no Go build or test target; the product and its tests live i
   for `weave` documents and code, and `https://github.com/prulloac/weave-docs/blob/main/...` only
   when linking from `weave` back here.
 - Update `ROADMAP.md` and `backlog.md` together when a phase changes.
-- Never mark backlog rows `done`; that is the owner's action.
+- A `review` backlog row may be marked `done` after at least 5 different end-to-end tests run
+  against real services and connections with no mocked services or connections (test data may be
+  mocked); the cases must differ meaningfully and be designed to catch bugs, and no bugs may be
+  detected while the feature expectation and use case are met. A PR is not required for `review`
+  or closure.

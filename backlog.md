@@ -12,8 +12,8 @@ Status legend:
 - `in-progress` — actively worked
 - `red` — tests written, failing (BDD/TDD phase)
 - `green` — tests passing
-- `review` — PR submitted, awaiting review/merge
-- `done` — merged
+- `review` — implemented; awaiting closure after >=5 distinct real-service E2E tests, no bugs and the use case met (no PR required)
+- `done` — merged and review closed
 - `stretch` — post-1.0; tracked but not a 0.7 gate
 
 Pipeline phase legend (per SDD -> BDD -> TDD):
@@ -375,7 +375,7 @@ the roadmap. Git-specific capabilities such as snapshot diff belong to `weave-gi
 | SARIF output for `weave audit` to surface gate failures in code-scanning UIs. Implemented with deterministic mapping and `--out` | [sarif-output.md](specs/sarif-output.md) | - | x | x | x | done |
 | Enrichment caching by content hash, with `--force` to bypass and an optional manifest `cache_key`. Implemented with file-producing responses excluded | [enrichment-caching.md](specs/enrichment-caching.md) | - | x | x | x | done |
 | Pluggable tokenizer role for stemming and query expansions; the index records the tokenizer identity. Implemented with `--no-db` fallback | [tokenizer.md](specs/tokenizer.md) | - | x | x | x | done |
-| Stored knowledge writes: direct CLI/MCP writes of structured Markdown knowledge into persistent SQLite without source files, deterministic/explicit IDs, opt-in MCP write tool and OKF export. Implemented in `weave` with schema v12 inline origin, CLI `store`, `weave_store` behind `--allow-write`, and raw/encrypted export | [stored-knowledge.md](specs/stored-knowledge.md) | - | x | x | x | review |
+| Stored knowledge writes: direct CLI/MCP writes of structured Markdown knowledge into persistent SQLite without source files, deterministic/explicit IDs, opt-in MCP write tool and OKF export. Implemented in `weave` with schema v12 inline origin, CLI `store`, `weave_store` behind `--allow-write`, and raw/encrypted export | [stored-knowledge.md](specs/stored-knowledge.md) | - | x | x | x | done |
 
 ## Cross-cutting
 
