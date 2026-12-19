@@ -93,7 +93,7 @@ are internal delivery waves, not product versions.
 | Graph relate | 0.7 | Shipped: bounded depth/direction subgraphs |
 | MCP server | 0.7 | Tools, transport, auth, resources, watch reload and sensitive access shipped |
 | Release automation | 0.7 | Shipped: tag-driven verified builds and draft GitHub Releases |
-| User-level installers | 0.7 | Shipped: checksum-verifying `install.sh`/`install.ps1` for `weave` and `weave-ai`; no admin rights |
+| User-level installers | 0.7 | Shipped: checksum-verifying `install.sh`/`install.ps1` for first-party binaries (`weave`, `weave-ai`, `weave-code`, `weave-codec-lz4`, `weave-git`, `weave-image`, `weave-skills`); no admin rights |
 | Bundle export | 0.7 | Shipped: raw plaintext (confirmed) and encrypted OKF export |
 | Multiple bundle sources | 0.7 | Shipped: repeatable `--source` aliases across CLI and MCP |
 | Generic blob assets | 0.7 | Shipped: native blob documents, `content_metadata`, generic retrieval |

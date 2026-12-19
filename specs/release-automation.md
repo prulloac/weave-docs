@@ -137,8 +137,9 @@ weave_<version>_buildinfo.txt
 
 - Workflow syntax validated with `actionlint` in CI.
 - Installer scripts pass `bash -n`, help invocation and PowerShell parser checks wired into
-  `scripts/verify.sh`; a published release is installed into a temporary HOME with
-  `--bin-dir ... --no-modify-path`.
+  `scripts/verify.sh`; an offline archive/checksum installer smoke test (`release/install_test.go`)
+  installs into a temporary HOME with `--bin-dir ... --no-modify-path`, and a published release is
+  installed the same way.
 - A `workflow_dispatch` dry run builds the full matrix and uploads workflow artifacts.
 - Unit coverage for the version-injection path: `weave version --json` reports the injected value.
 - Archive layout and checksum sorting verified by a packaging script test.
