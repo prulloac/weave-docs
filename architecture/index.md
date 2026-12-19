@@ -135,20 +135,6 @@ enrichment is derived locally from the source URI, not from a hosting API.
 A host that is not written in Go must use the CLI. A Go host may use the package API, but the CLI
 remains the compatibility promise.
 
-## Milestones
-
-| Milestone | Scope |
-| --- | --- |
-| A — Base engine | contract, parser, graph, operations, machine CLI |
-| B — Search v1 | mandatory keywords, weighted fuzzy search, hybrid top-K, calibration, CLI `search` |
-| C — Cleanup | remove UI, old search and TypeScript implementation; finalize v1 docs |
-| D — Introspection | `weave audit`, `weave relate`, `weave explain` |
-| E — Storage & sync | SQLite persistence, incremental sync, watch |
-| F — Privacy & extensions | Explicit privacy directives and subprocess plugins |
-| G — MCP | MCP tools over operations |
-
-Milestone status is tracked in the [roadmap phases](../ROADMAP.md#8-phased-roadmap).
-
 ## Dependency Rules
 
 1. `contract/v1` has no internal dependencies.
@@ -192,7 +178,7 @@ Milestone status is tracked in the [roadmap phases](../ROADMAP.md#8-phased-roadm
 | Privacy | 0.7 explicit encrypt/tokenize/hash directives |
 | Extensions | 0.7 subprocess IPC over `weave.cli/v1` |
 | Blob assets | 0.7 opaque blob documents with `content_metadata`; media semantics stay in extensions |
-| Workspaces | 0.7 manifest plus persisted `sources` registry (schema v8) and one index per workspace |
+| Workspaces | 0.7 manifest plus persisted `sources` registry (created in schema v8; current schema v11) and one index per workspace |
 | Scoring | Opt-in `--scorer` extensions reorder a bounded candidate set with a configurable blend; default ranking unchanged |
 | Integration | CLI first; Go package optional; MCP tools, transport, resources, multi-source and sensitive access shipped |
 | Source providers | Git and future source providers resolve URIs into snapshots before analysis; core stays local-first |

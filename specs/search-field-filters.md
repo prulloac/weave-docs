@@ -6,7 +6,7 @@ tags:
   - "specification"
   - "search"
   - "filters"
-status: draft
+status: stable
 ---
 
 # Specification: Search Field Filters

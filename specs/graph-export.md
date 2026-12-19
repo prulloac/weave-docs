@@ -6,7 +6,7 @@ tags:
   - "specification"
   - "graph"
   - "export"
-status: draft
+status: stable
 ---
 
 # Specification: Graph Export Formats

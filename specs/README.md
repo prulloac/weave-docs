@@ -40,8 +40,8 @@ maturity only.
 | [Generic Blob Assets](blob-assets.md) | stable | [Blob assets](https://github.com/prulloac/weave/blob/main/docs/bdd/blob-assets.md) | 35 |
 | [Weave Image Extension](weave-image.md) | stable | [Weave image](https://github.com/prulloac/weave/blob/main/docs/bdd/weave-image.md) | 36 |
 | [Embeddings](embeddings.md) | stable | [Embeddings](https://github.com/prulloac/weave/blob/main/docs/bdd/embeddings.md) | 37 |
-| [Search Field Filters](search-field-filters.md) | draft | — | 48 |
-| [Graph Export Formats](graph-export.md) | draft | — | 49 |
+| [Search Field Filters](search-field-filters.md) | stable | — | 48 |
+| [Graph Export Formats](graph-export.md) | stable | — | 49 |
 | [SARIF Audit Output](sarif-output.md) | stable | — | 50 |
 | [Enrichment Caching](enrichment-caching.md) | stable | — | 51 |
 | [Extension Authoring Guide](extension-authoring.md) | stable | — | 52 |
