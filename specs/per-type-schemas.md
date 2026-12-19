@@ -49,7 +49,7 @@ both surfaces agree. The decision is
 
 | Command | Behavior |
 | --- | --- |
-| `ingest`, `sync`, `rebuild` | Validate each document before it enters the index |
+| `ingest`, `sync`, `rebuild` | Validate each document before it enters the index, including `--dry-run` |
 | `audit` | Report one finding per violation, severity `error` |
 | `--permissive` ingest | Downgrade violations to warnings and index the document |
 | `--no-db` read commands | Do not validate; they do not write |
@@ -63,8 +63,10 @@ both surfaces agree. The decision is
 - Strict ingest failure is `TYPE_SCHEMA_INVALID`, exit `1`, with the document path and each violation
   (`instancePath`, message).
 - Permissive ingest exits `0` and adds one warning per document that lists its violations.
-- `audit` results keep their existing shape; the finding code is `TYPE_SCHEMA_INVALID` and its message
-  names the document and the first violation. `--fail-on` and exit codes are unchanged.
+- `audit` results keep their existing shape; a frontmatter violation is `TYPE_SCHEMA_INVALID` and
+  its message names the document and the first violation. A schema load failure reports
+  `TYPE_SCHEMA_INVALID`, or `TYPE_SCHEMA_UNSUPPORTED` for an unsupported `$ref`, with the document
+  path when available. `--fail-on` and exit codes are unchanged.
 
 ## 3. Errors
 
@@ -83,6 +85,7 @@ both surfaces agree. The decision is
 - A schema for one type does not affect another type.
 - A local `$ref` across two files works; a remote `$ref` is `TYPE_SCHEMA_UNSUPPORTED`.
 - An invalid schema fails before any document is indexed.
+- `rebuild` and `--dry-run` enforce the same validation and warnings as ingest/sync.
 - `audit` and ingest report the same violation for the same document.
 - Bundles without `.weave/types` produce byte-identical output to today.
 

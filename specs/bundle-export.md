@@ -87,6 +87,19 @@ weave export <path> --out <dir> --format raw|encrypted [--db <file>] [--key-id <
   "source": "/home/user/notes",
   "documents": 42,
   "blobs": 3,
+  "blob_documents": [
+    {
+      "path": "assets/photo.png",
+      "content_kind": "blob",
+      "media_type": "image/png",
+      "body_form": "compressed",
+      "body_codec": "zstd",
+      "content_hash": "...",
+      "size": 1234,
+      "stored_size": 987,
+      "content_metadata": {"v": 1}
+    }
+  ],
   "encrypted": 3,
   "tokenized": 1,
   "hashed": 1,
@@ -97,7 +110,7 @@ weave export <path> --out <dir> --format raw|encrypted [--db <file>] [--key-id <
 - For `raw`, `documents` counts every written document including blobs, and `blobs` is the subset
   with `content_kind=blob`.
 - For `encrypted`, `documents` counts written Markdown documents and `blobs` counts blob documents
-  skipped with warnings.
+  skipped with warnings; `blob_documents` is omitted when empty.
 - `generated_at` is the only nondeterministic field.
 - Export reports use the same counts.
 
