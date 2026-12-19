@@ -60,7 +60,8 @@ External providers are opt-in. Without one, Weave uses the built-in local provid
 - Only `local` is linked into the core binary.
 - Every non-local provider resolves as `weave-crypto-<name>` in `$PATH` or `.weave/bin/`, or via
   `providers.<name>.binary` in `.weave/crypto.yaml`.
-- `age`, `vault` and `kms` are the reference provider names; any stable name works.
+- `age`, `vault` and `kms` are the reference provider names; any stable name works. The core
+  repository ships the subprocess contract and a protocol mock fixture, not those provider binaries.
 - Provider names are stable identifiers recorded in directives and audit output.
 
 ## 4. Provider Contract
@@ -78,8 +79,10 @@ External providers are opt-in. Without one, Weave uses the built-in local provid
 }
 ```
 
-- Core calls `--capabilities` once per process.
-- A directive requiring an unsupported operation or algorithm fails validation before sync.
+- Core calls `--capabilities` once per provider process and caches the reply.
+- Core validates that a directive's operation and algorithm appear in the provider capabilities
+  before invoking encrypt, decrypt, tokenize or hash; missing capabilities fail closed with
+  `PRIVACY_PROVIDER_UNSUPPORTED` (exit `3`) before sync writes.
 - `key_ids` may be omitted when discovery is not supported.
 
 ### 4.2 Encrypt / Decrypt
@@ -141,13 +144,13 @@ default_provider: vault
 providers:
   vault:
     binary: weave-crypto-vault
-    address: https://vault.internal:8200
-    transit_mount: transit
   age:
     binary: weave-crypto-age
-    identity_file: ~/.config/weave/age.key
 ```
 
+- Core interprets only `default_provider` and each provider's `binary`. Provider-specific settings
+  (such as Vault address/mount or Age identity file) live in the provider's own configuration or
+  environment, not in core's `crypto.yaml`.
 - CLI `--provider` overrides the configured default.
 - Directives may pin `provider` and `key_id`; a CLI override that conflicts with a pin fails
   validation.
@@ -174,21 +177,15 @@ providers:
 
 ## 8. Audit Integration
 
-`weave audit --verify-keys` reports for each directive:
+`weave audit --verify-keys` checks each referenced directive against the resolved provider's
+capabilities and emits one `KEY_UNAVAILABLE` warning finding per missing key or unsatisfied
+directive, with concept and key id in the finding.
 
-```json
-{
-  "provider": "vault",
-  "key_id": "ops-prod-key",
-  "key_version": 4,
-  "status": "ok",
-  "algorithm": "aes-256-gcm"
-}
-```
-
-- Status values: `ok`, `key_unavailable`, `unsupported_algorithm`, `provider_missing`.
+- There is no separate structured per-provider status object in the audit contract; the finding
+  code, severity, concept, key id and message are the stable output.
 - Audit never decrypts content; it performs a provider capability/version check only.
-- Key checks are skipped with an explicit warning when no provider is configured.
+- Missing providers or unsupported capabilities also report `KEY_UNAVAILABLE` rather than
+  decrypting or silently skipping the directive.
 
 ## 9. Security Requirements
 
@@ -201,13 +198,13 @@ providers:
 
 ## 10. Testing
 
-- Mock provider implementing all four operations.
-- Encrypt/decrypt round-trip through each provider kind.
-- Capability mismatch and unsupported algorithm.
-- Missing binary, timeout, non-zero exit, invalid JSON.
+- Mock provider implementing all four operations and capabilities (in core tests).
+- Encrypt/decrypt round-trip and capability validation through the mock provider.
+- Capability mismatch and unsupported algorithm rejected before invocation.
+- Missing provider, timeout, non-zero exit, invalid JSON.
 - Wrong key version.
 - Key isolation: no key material in DB, logs or argv.
-- Audit status matrix.
+- Audit `KEY_UNAVAILABLE` finding matrix.
 - Concurrent sync with one provider process.
 - Race suite.
 

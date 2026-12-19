@@ -107,6 +107,14 @@ project-analysis contract is likewise shaped around `weave-code`.
 - The legacy path is removed in the 0.11 line: core requires descriptor-capable `weave-git` and
   `weave-code` builds.
 
+## Amendment (2026-12-19)
+
+Core now sends only `options.provider_options` on source requests and resolves default traversal
+from core defaults plus active extension declarations; export identifies synthetic documents by
+generic symbol kind or declared `_` namespace instead of provider types; MCP workspace provenance is
+`provider` plus `metadata`. Legacy typed `SourceSpec` flags and `weave-git` input fields remain
+accepted during the compatibility window and map into `provider_options`.
+
 ## Related Documents
 
 - Specification:

@@ -132,9 +132,10 @@ Rules:
 
 - Inputs use the same names and semantics as the operations contract.
 - `relations` accepts the same kinds as the CLI `--relation` flag; omitted means the default set.
-  The `weave_relate` and `weave_path` tool schemas currently advertise the original eight-kind enum;
-  extension kinds such as `contains`, `depends_on` and `parent_of` are accepted by the handler but
-  are not yet listed in that advertised enum.
+  The `weave_relate` and `weave_path` tool schemas advertise the core and first-party relation kinds
+  (`link`, `related`, `imports`, `declares`, `references`, `calls`, `inherits`, `implements`,
+  `contains`, `depends_on` and `parent_of`). A custom extension-declared kind is accepted by the
+  handler when supplied, though the static schema cannot enumerate dynamic extension kinds.
 - Every data tool accepts an optional `source` alias; omitted means all sources with the
   multi-bundle merge and ambiguity rules.
 - Results are the same payloads as the CLI JSON envelope `result`.

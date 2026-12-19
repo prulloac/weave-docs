@@ -201,7 +201,8 @@ Rules:
 - Paths are POSIX-relative, may not be absolute, contain `..` or escape the export root.
 - Duplicate artifact paths across active extensions are a protocol error.
 - Core serializes `content` deterministically as JSON.
-- Artifact total count, path length, per-artifact size and total size are bounded.
+- Artifact total count, path length, per-artifact size and total size are bounded (100 artifacts,
+  512-byte paths, 4 MiB per artifact and 8 MiB total).
 - Artifacts replace the stored artifact set on ingest, rebuild or sync; raw export writes them.
 - Artifacts are JSON documents and are omitted from encrypted export.
 - Artifacts replace hardcoded export branches such as `_code/...` and `_sources/...`.
@@ -252,8 +253,8 @@ Rules:
 
 - `source_metadata` is persisted in `sources.metadata_json`.
 - MCP exposes `provider` plus the metadata map; host, owner, name and URLs are not typed fields.
-- Legacy `repository`, `projects` and `commits` fields remain readable through one adapter and are then
-  removed.
+- Legacy `repository`, `projects` and `commits` fields are ignored; a response without generic
+  `documents` is rejected with `EXTENSION_PROTOCOL`.
 
 ### 8.3 Options
 
@@ -333,24 +334,27 @@ fields to descriptors. They must not change user-visible outcomes.
 
 Migration gate:
 
-1. Generic descriptors and legacy adapters coexist.
+1. Generic descriptors are validated by core; legacy response fields are ignored and cannot replace
+   generic documents, relations or artifacts.
 2. Every first-party extension publishes descriptor output and passes its existing conformance suite
    plus boundary fixtures.
-3. Core regression tests prove legacy and descriptor paths produce equivalent graphs, search results,
-   exports, provenance and MCP responses.
-4. Only then is the legacy adapter removed in a later minor release.
+3. Core regression tests cover descriptor graphs, search results, exports, provenance and MCP
+   responses; compatibility sugar remains only for typed CLI/workspace flags mapping into
+   `provider_options` and accepted legacy option names in `weave-git`.
+4. Legacy response wire fields are removed from the contract after the migration window.
 
 ## 11. Compatibility and Migration
 
 1. **Additive release:** protocol fields, manifest declarations and validation were added.
-2. **Dual read:** core translated legacy `repository`/`projects`/`commits` and typed options into
-   generic descriptors inside a deprecated adapter.
-3. **Producer migration:** `weave-git` emits descriptors, namespaces, artifacts, `source_metadata`
-   and provider options; `weave-code` emits typed project documents and artifacts.
-4. **Core simplification:** `engine/operations` no longer interprets source or analyzer domain
-   models; graph defaults and MCP provenance are policy/data.
-5. **Legacy removal:** the adapter and typed source response fields are removed. Core requires
-   descriptor-capable extensions.
+2. **Producer migration:** `weave-git` emits descriptors, namespaces, artifacts, `source_metadata`
+   and provider options; `weave-code` emits typed project documents, relations and artifacts.
+3. **Core simplification:** `engine/operations` no longer interprets source or analyzer domain
+   models; graph defaults, export synthetic detection and MCP provenance are generic
+   policy/data. Legacy response fields are ignored.
+4. **Compatibility sugar:** CLI/workspace source flags still map into `provider_options`, and
+   `weave-git` continues accepting legacy typed option names during the migration window.
+5. **Legacy wire removal:** typed source response fields and legacy option names may be removed
+   after the compatibility window; core requires descriptor-capable extensions.
 
 Minimum extension line for the 0.11.0 core release line:
 
@@ -378,8 +382,8 @@ now the generic descriptors.
 7. MCP source provenance is provider plus metadata, not git-shaped fields.
 8. Legacy responses produce identical graphs and exports during the migration release.
 9. Full gate, race suite and calibration remain unchanged.
-10. Every first-party extension preserves its observable functionality across the migration; the
-    legacy adapter is removed only after all conformance and parity tests pass.
+10. Every first-party extension preserves its observable functionality across the migration; generic
+    descriptor output is required before legacy response fields are removed from the wire.
 
 ## 13. Testing
 
@@ -389,7 +393,8 @@ now the generic descriptors.
 - Explicit ID and path relation targets, missing path warnings and deduplication.
 - Artifact path safety, duplicate paths, size limits and deterministic serialization.
 - Opaque provider options pass-through and provider-side validation.
-- Legacy source response and project response adapters.
+- Descriptor graphs, search, export, provenance and MCP responses preserve behavior; legacy
+  response fields without descriptors are rejected with `EXTENSION_PROTOCOL`.
 - Legacy vs descriptor parity for graph nodes, edges, search, export, provenance and MCP.
 - Enrichment, rerank, scoring, codec, crypto, AI, image, code and extension-data regression suites.
 - MCP provenance metadata and source registry round-trip.

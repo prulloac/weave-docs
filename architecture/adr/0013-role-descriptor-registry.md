@@ -66,6 +66,19 @@ boundary, and it grows with every role.
 - Batching and parallel invocation ([extension IPC](../../specs/extension-ipc.md)) are easier to add
   once invocation is shared. Their own decisions remain separate.
 
+## Amendment (2026-12-19)
+
+Scope clarification for the compiled role registry:
+
+- The descriptor `Timeout` is the default for invocations whose `Runner.Timeout` is zero; protocol,
+  request/response size caps, conformance requests and role declaration checks are enforced through
+  the shared invocation path.
+- `Failure`, `CLI`, `RequestType` and `ResponseType` are review metadata: callers own context-specific
+  fallback or failure handling for their operation, while the registry documents the intended policy.
+- Codec and crypto providers remain outside the role registry. Codecs use the raw-byte
+  `weave-codec-<name>` protocol and crypto uses the separate `weave-crypto-<name>` capability
+  contract, both sharing the same trust and requirement gates.
+
 ## Related Documents
 
 - [Extension Subprocess IPC specification](../../specs/extension-ipc.md)

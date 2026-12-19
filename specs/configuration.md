@@ -167,8 +167,9 @@ weave config init [--force]
 }
 ```
 
-- `source` is `flag`, `env`, `file` or `default`. `weave config show` itself takes no command flags;
-  `flag` appears when a command's effective value was overridden on that invocation.
+- `source` is `flag`, `env`, `file` or `default`. `config show` and `config get` take no command
+  flags, so they report `flag` only when presenting a command's resolved invocation overrides;
+  those standalone inspection commands surface `env`, `file` and `default`.
 - `origin` names the exact file or environment variable, for example
   `file /home/user/.config/weave/config.yaml` or `env WEAVE_TOP_K`. It is additive and optional in
   the schema.

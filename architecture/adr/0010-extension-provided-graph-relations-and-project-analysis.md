@@ -68,6 +68,18 @@ policy and synthetic document types.
 - The 1.0 stability window is unaffected structurally; a confirmed code-extension defect still
   resets it under [ADR 0009](0009-product-versioning-0.7-pre-1.0.md).
 
+## Amendment (2026-12-19)
+
+Implementation errata for the current 0.11+ line:
+
+- Unresolved single external references are dropped during project response application rather than
+  persisted in document metadata, keeping metadata bounded and deterministic.
+- There is no core-owned project analysis cache directory under `WEAVE_CACHE_DIR`; analyzers may
+  maintain extension-owned caches keyed by the request's content hashes.
+- Default traversal is assembled from the core defaults (`link`, `related`, `contains`) plus each
+  active extension's declared default relation kinds; `weave-code` declares `imports`, `declares`,
+  `inherits` and `implements` as defaults, while `calls` and `references` remain opt-in.
+
 ## Related Documents
 
 - [Weave Code Extension spec](../../specs/weave-code.md)

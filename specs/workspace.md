@@ -190,10 +190,11 @@ weave mcp --workspace <dir|file> [--db <file>] [--watch] [--stdio|--listen <addr
 
 | Tool | Input | Result |
 | --- | --- | --- |
-| `weave_sources` | — | Registry entries with `alias`, `path`, `status`, `concepts`, `edges`, `index_entries` and `valid`; git sources add `provider`, `uri`, `ref`, `commit`, `host`, `owner` and `name` |
+| `weave_sources` | — | Registry entries with `alias`, `path`, `status`, `concepts`, `edges`, `index_entries` and `valid`; non-path sources add generic `provider` and `metadata` map (for git: `uri`, `ref_name`, `commit_sha`, `host`, `owner` and `name`) |
 
 - For git sources, `path` is the materialized snapshot root served to the analyzer; `uri` is the
-  original source URI. MCP never fetches.
+  original source URI in `metadata`. MCP tools and resources expose generic provenance (`provider`
+  plus metadata), not typed host/owner/name fields. MCP never fetches.
 - Resources add:
   - `weave://workspace/sources` — registry entries with counts and git provenance;
   - `weave://workspace/concepts` — concept catalog across active sources;

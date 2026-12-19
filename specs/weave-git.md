@@ -104,10 +104,12 @@ Rules:
   "ref": "main",
   "cache_dir": "/home/user/.cache/weave",
   "options": {
-    "worktree": false,
-    "submodules": false,
-    "lfs": false,
-    "depth": 1
+    "provider_options": {
+      "worktree": false,
+      "submodules": false,
+      "lfs": false,
+      "depth": 1
+    }
   }
 }
 ```
@@ -118,13 +120,17 @@ Rules:
 | `uri` | Canonical source URI or local path |
 | `ref` | Branch, tag, symbolic ref or commit; defaults to the remote/default branch |
 | `cache_dir` | Weave cache root from `WEAVE_CACHE_DIR`; never inside the bundle |
-| `options.worktree` | Use a local mutable checkout instead of a commit snapshot |
-| `options.submodules` | Follow submodules; default `false` |
-| `options.lfs` | Fetch Git LFS objects; default `false` |
-| `options.depth` | Fetch depth hint; `0` means provider default |
-| `options.history` | Return recent commit metadata; default `false` |
-| `options.history_limit` | Maximum commits returned when history is enabled; default `20`, max `100` |
+| `options.provider_options.worktree` | Use a local mutable checkout instead of a commit snapshot |
+| `options.provider_options.submodules` | Follow submodules; default `false` |
+| `options.provider_options.lfs` | Fetch Git LFS objects; default `false` |
+| `options.provider_options.depth` | Fetch depth hint; `0` means provider default |
+| `options.provider_options.history` | Return recent commit metadata; default `false` |
+| `options.provider_options.history_limit` | Maximum commits returned when history is enabled; default `20`, max `100` |
 | `options.permissive` | Allow cached-commit reuse when a remote ref cannot be resolved |
+
+Core passes provider-specific choices in `options.provider_options` without interpreting keys. CLI
+and workspace flags populate that map as convenience sugar; legacy typed option names remain
+accepted by `weave-git` during the migration window.
 
 ### 5.2 Response
 
@@ -550,8 +556,8 @@ Rules:
 - Providers must not execute repository code, build tools, package managers or hooks.
 - Providers must disable or ignore hooks, smudge/clean filters and submodule recursion by default.
 - Submodules and Git LFS are opt-in. Submodules are skipped by default and are only materialized
-  with `options.submodules`; LFS pointers are only expanded with `options.lfs` and `git-lfs`
-  installed. Missing `git-lfs` produces a warning, not a partial failure.
+  with `provider_options.submodules`; LFS pointers are only expanded with `provider_options.lfs`
+  and `git-lfs` installed. Missing `git-lfs` produces a warning, not a partial failure.
 - Opt-in checkout mode clones under the provider cache, disables hooks, then removes all git
   metadata before the snapshot becomes visible to core.
 - Credentials come from the operator's git configuration, SSH agent or provider environment; they
