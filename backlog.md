@@ -23,18 +23,18 @@ Pipeline phase legend (per SDD -> BDD -> TDD):
 
 ## Top Priority Gaps (2026-12-18)
 
-Audit findings from 2026-12-18. These are the highest-priority cleanup and verification items; they
-do not close or reopen the tier rows below. Existing tier rows remain owned by their original status
-until the owner reconciles them.
+Audit findings from 2026-12-18. These are the highest-priority cleanup and verification items; the
+owner confirmed closure of merged and shipped tier rows, so the rows below are `done` where complete
+and the two partial gaps are now resolved.
 
 | Pri | Gap | Evidence | Acceptance / next action | Status |
 | --- | --- | --- | --- | --- |
 | P0 | Canonicalize extension-data workspace paths before containment checks | `engine/extensions/data.go` compares unresolved `filesDir` against resolved `realFilesDir`; on macOS `/var/...` vs `/private/var/...` rejects valid workspaces and breaks extension data import, cache file-exclusion, export and MCP data tests | Resolve both compared paths before `filepath.Rel`; add a symlinked temp-root regression test; verify with `TMPDIR=/var/...` on macOS | Resolved in `weave` `cc8e2d0`; full `go test ./...` passes |
-| P1 | Reconcile backlog pipeline states with shipped and merged work | 37 `review` and 49 `green` rows against 58 roadmap `shipped` rows; no open PRs; merged features still use pipeline states instead of `done` | Owner closes merged `review`/`green` rows as `done` or supplies a supported closure rule; keep row text aligned with shipped versions (snapshot-diff checkbox, v0.11 release text and stale pending-review text corrected in this pass) | Partial: row text and contradictions fixed; owner closure remains because AGENTS.md reserves `done` to the owner |
+| P1 | Reconcile backlog pipeline states with shipped and merged work | 37 `review` and 49 `green` rows against 58 roadmap `shipped` rows; no open PRs; merged features still used pipeline states instead of `done` | Owner closes merged `review`/`green` rows as `done` or supplies a supported closure rule; keep row text aligned with shipped versions (snapshot-diff checkbox, v0.11 release text and stale pending-review text corrected in this pass) | Resolved: row text/contradictions fixed and owner closed all merged/shipped rows to `done` on 2026-12-18 |
 | P1 | Correct schema-version documentation to v11 | `storage/sqlite/schema.go:9` has `schemaVersion = 11`; the backlog Drift Analysis says 10 and `specs/storage-and-sync.md:352` says the current schema is 8; `specs/workspace.md` stops at v10 | Document the v10 to v11 tokenizer migration and update backlog, specs and architecture references; add a drift check if feasible | Resolved in `weave-docs` `c9e6a15` and `126cd89`; consistency, link and Markdown checks pass |
 | P1 | Make timeout tests deterministic across platforms | 100ms fixtures fail on this macOS host in `engine/extensions/extensions_test.go:99`, `engine/extensions/check_test.go:189`, `engine/codecs/check_test.go:190` and `cmd/weave/source_diff_bdd_test.go:194`; full `go test ./...` reports 13 failing top-level tests, partly from this and the P0 path bug | Increase or tune the timeout, or synchronize fixture startup so failed and exit paths do not race the timeout; confirm the full suite on macOS and CI | Resolved in `weave` `04e0216`; full `go test ./...` passes |
 | P2 | Align shipped spec maturity statuses | `specs/search-field-filters.md:9` and `specs/graph-export.md:9` remain `status: draft` while roadmap #48/#49 and backlog say shipped or implemented | Update spec frontmatter through the spec workflow and refresh `specs/README.md` if needed | Resolved in `weave-docs` `126cd89` |
-| P2 | Complete architecture and register cleanup | `architecture/index.md:138` still contains `## Milestones` despite the Tier 13 architecture cleanup row; roadmap says #43 and #44 are shipped while their Tier 11 and Tier 12 rows are `review`, and the register/backlog reconciliation row remains open | Remove or link the milestone state and reconcile register and tier statuses with the delivery vocabulary rule | Partial: removed `## Milestones` and updated the schema reference in `126cd89`; owner status closure remains for #43/#44 tier rows |
+| P2 | Complete architecture and register cleanup | `architecture/index.md:138` still contains `## Milestones` despite the Tier 13 architecture cleanup row; roadmap says #43 and #44 are shipped while their Tier 11 and Tier 12 rows are `review`, and the register/backlog reconciliation row remains open | Remove or link the milestone state and reconcile register and tier statuses with the delivery vocabulary rule | Resolved: removed `## Milestones`, updated the schema reference in `126cd89`, and owner closed #43/#44 tier rows to `done` on 2026-12-18 |
 | P3 | Clarify partial optimization-program progress | The Tier 7 optimization row marks the whole program `stretch`, while many optimization cross-cutting items and benchmarks are already complete | Split completed optimization work from remaining stretch items and update the roadmap and backlog wording | Resolved in the Tier 7 note, `ROADMAP.md` Wave 8 and the Stretch capability row |
 
 ## Previous Session Queue (2026-11-23)
@@ -74,21 +74,21 @@ binding for the drafts that follow.
 
 | Feature | Spec | PR | Spec | BDD | TDD | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| Node Graph Engine | [node-graph-engine.md](specs/node-graph-engine.md) | - | x | x | x | green |
-| Keyword + Fuzzy Search (core v1) | [keyword-fuzzy-search.md](specs/keyword-fuzzy-search.md) | - | x | x | x | green |
-| Weave CLI Search & Navigate | [keyword-fuzzy-search.md](specs/keyword-fuzzy-search.md) | - | x | x | x | green |
+| Node Graph Engine | [node-graph-engine.md](specs/node-graph-engine.md) | - | x | x | x | done |
+| Keyword + Fuzzy Search (core v1) | [keyword-fuzzy-search.md](specs/keyword-fuzzy-search.md) | - | x | x | x | done |
+| Weave CLI Search & Navigate | [keyword-fuzzy-search.md](specs/keyword-fuzzy-search.md) | - | x | x | x | done |
 
 ## Tier 3 — Search core
 
 | Feature | Spec | PR | Spec | BDD | TDD | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| Mandatory keywords, fuzzy scoring, hybrid top-K and calibration | [keyword-fuzzy-search.md](specs/keyword-fuzzy-search.md) | - | x | x | x | green |
-| Remove `find`; add `weave search` | [keyword-fuzzy-search.md](specs/keyword-fuzzy-search.md) | - | x | x | x | green |
-| Calibration corpus and ranking baselines | [keyword-fuzzy-search.md](specs/keyword-fuzzy-search.md) | - | x | x | x | green |
-| `weave audit` bundle quality gate | [weave-audit.md](specs/weave-audit.md) | - | x | x | x | green |
-| `weave relate` graph neighborhood | [weave-relate.md](specs/weave-relate.md) | - | x | x | x | green |
-| `weave explain` ranking breakdown | [weave-explain.md](specs/weave-explain.md) | - | x | x | x | green |
-| Introspection contract types (audit/relate/explain) | [weave-audit.md](specs/weave-audit.md) | - | x | x | x | green |
+| Mandatory keywords, fuzzy scoring, hybrid top-K and calibration | [keyword-fuzzy-search.md](specs/keyword-fuzzy-search.md) | - | x | x | x | done |
+| Remove `find`; add `weave search` | [keyword-fuzzy-search.md](specs/keyword-fuzzy-search.md) | - | x | x | x | done |
+| Calibration corpus and ranking baselines | [keyword-fuzzy-search.md](specs/keyword-fuzzy-search.md) | - | x | x | x | done |
+| `weave audit` bundle quality gate | [weave-audit.md](specs/weave-audit.md) | - | x | x | x | done |
+| `weave relate` graph neighborhood | [weave-relate.md](specs/weave-relate.md) | - | x | x | x | done |
+| `weave explain` ranking breakdown | [weave-explain.md](specs/weave-explain.md) | - | x | x | x | done |
+| Introspection contract types (audit/relate/explain) | [weave-audit.md](specs/weave-audit.md) | - | x | x | x | done |
 
 ## Tier 4 — Portability
 
@@ -101,54 +101,54 @@ binding for the drafts that follow.
 
 | Feature | Spec | PR | Spec | BDD | TDD | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| Persistent SQLite storage | [storage-and-sync.md](specs/storage-and-sync.md) | - | x | x | x | green |
-| Incremental sync | [storage-and-sync.md](specs/storage-and-sync.md) | - | x | x | x | green |
-| Watch mode | [watch-mode.md](specs/watch-mode.md) | - | x | x | x | green |
-| Watch event delivery (`fsnotify`) | [watch-mode.md](specs/watch-mode.md) | - | x | x | x | review |
-| Permissive Markdown ingestion | [permissive-ingestion.md](specs/permissive-ingestion.md) | - | x | x | x | green |
-| BM25 lexical ranking | [bm25-ranking.md](specs/bm25-ranking.md) | - | x | x | x | green |
-| BM25 calibration | [bm25-ranking.md](specs/bm25-ranking.md) | - | x | x | x | green |
-| BM25 explain evidence | [bm25-ranking.md](specs/bm25-ranking.md) | - | x | x | x | green |
-| Memory/body compression | [compression.md](specs/compression.md) | - | x | x | x | green |
-| Privacy directives | [privacy-directives.md](specs/privacy-directives.md) | - | x | x | x | green |
-| External crypto providers | [external-crypto-providers.md](specs/external-crypto-providers.md) | - | x | x | x | green |
-| Extension subprocess IPC | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | green |
-| Enrichment extension | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | green |
-| Rerank extension | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | green |
-| Extension list short output | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | green |
-| AI enrichment/reranking plugin | [weave-ai-plugin.md](specs/weave-ai-plugin.md) | - | x | x | x | green |
+| Persistent SQLite storage | [storage-and-sync.md](specs/storage-and-sync.md) | - | x | x | x | done |
+| Incremental sync | [storage-and-sync.md](specs/storage-and-sync.md) | - | x | x | x | done |
+| Watch mode | [watch-mode.md](specs/watch-mode.md) | - | x | x | x | done |
+| Watch event delivery (`fsnotify`) | [watch-mode.md](specs/watch-mode.md) | - | x | x | x | done |
+| Permissive Markdown ingestion | [permissive-ingestion.md](specs/permissive-ingestion.md) | - | x | x | x | done |
+| BM25 lexical ranking | [bm25-ranking.md](specs/bm25-ranking.md) | - | x | x | x | done |
+| BM25 calibration | [bm25-ranking.md](specs/bm25-ranking.md) | - | x | x | x | done |
+| BM25 explain evidence | [bm25-ranking.md](specs/bm25-ranking.md) | - | x | x | x | done |
+| Memory/body compression | [compression.md](specs/compression.md) | - | x | x | x | done |
+| Privacy directives | [privacy-directives.md](specs/privacy-directives.md) | - | x | x | x | done |
+| External crypto providers | [external-crypto-providers.md](specs/external-crypto-providers.md) | - | x | x | x | done |
+| Extension subprocess IPC | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | done |
+| Enrichment extension | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | done |
+| Rerank extension | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | done |
+| Extension list short output | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | done |
+| AI enrichment/reranking plugin | [weave-ai-plugin.md](specs/weave-ai-plugin.md) | - | x | x | x | done |
 
 ## Tier 6 — MCP
 
 | Feature | Spec | PR | Spec | BDD | TDD | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| MCP in-memory over operations | [mcp-server.md](specs/mcp-server.md) | - | x | x | x | green |
-| MCP persistent binding | [mcp-server.md](specs/mcp-server.md) | - | x | x | x | green |
-| MCP watch reload | [watch-mode.md](specs/watch-mode.md), [mcp-server.md](specs/mcp-server.md) | - | x | x | x | green |
-| MCP stdio/TCP transport | [mcp-server.md](specs/mcp-server.md) | - | x | x | x | green |
-| MCP resources | [mcp-server.md](specs/mcp-server.md) | - | x | x | x | green |
-| Sensitive MCP access policies | [mcp-sensitive.md](specs/mcp-sensitive.md) | - | x | x | x | green |
-| MCP multiple sources | [multi-bundle.md](specs/multi-bundle.md) | - | x | x | x | green |
+| MCP in-memory over operations | [mcp-server.md](specs/mcp-server.md) | - | x | x | x | done |
+| MCP persistent binding | [mcp-server.md](specs/mcp-server.md) | - | x | x | x | done |
+| MCP watch reload | [watch-mode.md](specs/watch-mode.md), [mcp-server.md](specs/mcp-server.md) | - | x | x | x | done |
+| MCP stdio/TCP transport | [mcp-server.md](specs/mcp-server.md) | - | x | x | x | done |
+| MCP resources | [mcp-server.md](specs/mcp-server.md) | - | x | x | x | done |
+| Sensitive MCP access policies | [mcp-sensitive.md](specs/mcp-sensitive.md) | - | x | x | x | done |
+| MCP multiple sources | [multi-bundle.md](specs/multi-bundle.md) | - | x | x | x | done |
 
 ## Tier 7 — Delivery, portability and quality
 
 | Feature | Spec | PR | Spec | BDD | TDD | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| Release automation | [release-automation.md](specs/release-automation.md) | - | x | x | x | green |
-| User-level installers | [release-automation.md](specs/release-automation.md) | - | x | - | x | green |
-| Bundle export (raw/encrypted) | [bundle-export.md](specs/bundle-export.md) | - | x | x | x | green |
-| Multiple bundle sources | [multi-bundle.md](specs/multi-bundle.md) | - | x | x | x | green |
+| Release automation | [release-automation.md](specs/release-automation.md) | - | x | x | x | done |
+| User-level installers | [release-automation.md](specs/release-automation.md) | - | x | - | x | done |
+| Bundle export (raw/encrypted) | [bundle-export.md](specs/bundle-export.md) | - | x | x | x | done |
+| Multiple bundle sources | [multi-bundle.md](specs/multi-bundle.md) | - | x | x | x | done |
 | Performance and maintainability | [optimization.md](specs/optimization.md) | - | x | x | x | stretch |
-| Global configuration | [configuration.md](specs/configuration.md) | - | x | x | x | green |
-| Release readiness (regression, smoke, docs) | [release-readiness.md](specs/release-readiness.md) | - | x | x | x | green |
-| Pluggable scoring | [extension-scoring.md](specs/extension-scoring.md) | [#17](https://github.com/prulloac/weave/pull/17) | x | x | x | green |
-| Extension data API | [extension-data.md](specs/extension-data.md) | [#15](https://github.com/prulloac/weave/pull/15) | x | x | x | green |
-| weave-ai extraction and IPC conformance | [ADR 0003](architecture/adr/0003-extension-protocol-ownership-and-weave-ai-extraction.md), [weave-ai-plugin.md](specs/weave-ai-plugin.md) | - | x | x | x | green |
-| AI vision and embeddings | [weave-ai-plugin.md](specs/weave-ai-plugin.md) | - | x | x | x | green |
-| Generic blob assets | [blob-assets.md](specs/blob-assets.md) | - | x | x | x | green |
-| Image knowledge extension | [weave-image.md](specs/weave-image.md) | - | x | x | x | green |
-| Embeddings and semantic search | [embeddings.md](specs/embeddings.md) | - | x | x | x | green |
-| Codec extensions | [codec-extensions.md](specs/codec-extensions.md) | - | x | x | x | green |
+| Global configuration | [configuration.md](specs/configuration.md) | - | x | x | x | done |
+| Release readiness (regression, smoke, docs) | [release-readiness.md](specs/release-readiness.md) | - | x | x | x | done |
+| Pluggable scoring | [extension-scoring.md](specs/extension-scoring.md) | [#17](https://github.com/prulloac/weave/pull/17) | x | x | x | done |
+| Extension data API | [extension-data.md](specs/extension-data.md) | [#15](https://github.com/prulloac/weave/pull/15) | x | x | x | done |
+| weave-ai extraction and IPC conformance | [ADR 0003](architecture/adr/0003-extension-protocol-ownership-and-weave-ai-extraction.md), [weave-ai-plugin.md](specs/weave-ai-plugin.md) | - | x | x | x | done |
+| AI vision and embeddings | [weave-ai-plugin.md](specs/weave-ai-plugin.md) | - | x | x | x | done |
+| Generic blob assets | [blob-assets.md](specs/blob-assets.md) | - | x | x | x | done |
+| Image knowledge extension | [weave-image.md](specs/weave-image.md) | - | x | x | x | done |
+| Embeddings and semantic search | [embeddings.md](specs/embeddings.md) | - | x | x | x | done |
+| Codec extensions | [codec-extensions.md](specs/codec-extensions.md) | - | x | x | x | done |
 
 Optimization program: O1 maintainability, O2 UX, O3 benchmarks, O6 continuous performance gate and
 the O4 slices including zstd codec pooling (C5) and security key-file caching (C8) are delivered in
@@ -182,7 +182,7 @@ v0.7.0.
 
 | Feature | Spec | PR | Spec | BDD | TDD | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| Workspace and source registry | [workspace.md](specs/workspace.md) | - | x | x | x | green |
+| Workspace and source registry | [workspace.md](specs/workspace.md) | - | x | x | x | done |
 
 Workspace and sources: ADR 0007 and the
 [Workspace and Source Registry specification](specs/workspace.md) are accepted (2026-11-06). The
@@ -194,7 +194,7 @@ single-writer index lock are implemented, merged on `main` and released in v0.7.
 
 | Feature | Spec | PR | Spec | BDD | TDD | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1.0 stability gate and issue policy | [stability-gate.md](specs/stability-gate.md) | - | x | - | - | green |
+| 1.0 stability gate and issue policy | [stability-gate.md](specs/stability-gate.md) | - | x | - | - | done |
 
 Gate: 1.0.0 opens after 30 consecutive days without a declared defect and without a new minor or
 patch release, with no open `confirmed-defect` issue in `prulloac/weave`. The current window started
@@ -205,7 +205,7 @@ on 2026-11-25, the date `v0.13.0` was published; the earliest 1.0.0 date is 2026
 
 | Feature | Spec | PR | Spec | BDD | TDD | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| Code knowledge extension | [weave-code.md](specs/weave-code.md) | - | x | x | x | green |
+| Code knowledge extension | [weave-code.md](specs/weave-code.md) | - | x | x | x | done |
 
 Specification is stable. Slices C1-C5 are implemented and released in v0.8.0: core protocol and
 graph relations, eleven-language parsing, cross-file relations, optional symbols and external
@@ -215,8 +215,8 @@ documents, traversal, raw export manifests, ignore rules and resource limits. Ta
 
 | Feature | Spec | PR | Spec | BDD | TDD | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| Git source provider | [weave-git.md](specs/weave-git.md) | - | x | x | x | review |
-| Source snapshot diff | [source-diff.md](specs/source-diff.md) | - | x | x | x | review |
+| Git source provider | [weave-git.md](specs/weave-git.md) | - | x | x | x | done |
+| Source snapshot diff | [source-diff.md](specs/source-diff.md) | - | x | x | x | done |
 
 Stable specification. G1–G6 and the G2b/G2c/G5a/G6a follow-ups are implemented: `weave.source/v1`,
 manifest source-provider role, schema v9 provenance, stable worktrees, remote fetch with bare
@@ -227,8 +227,7 @@ deterministic host URLs. The P2 release, integration CI, BDD coverage and schema
 documentation items are also complete. Released in `weave v0.9.0` and `weave-git v0.9.0`.
 
 Register #43 is shipped in `weave-git` v0.9.0. Snapshot diff (register #57) is implemented and
-shipped in `weave` v0.12.0 and `weave-git` v0.12.0; the tier remains `review` until the owner closes
-the merged rows.
+shipped in `weave` v0.12.0 and `weave-git` v0.12.0; the owner closed the merged rows to `done`.
 
 ### Git source follow-ups
 
@@ -283,7 +282,7 @@ and re-prioritize them when needed.
 
 | Feature | Spec | PR | Spec | BDD | TDD | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| Generic extension output boundary | [extension-output-boundary.md](specs/extension-output-boundary.md) | - | x | x | x | review |
+| Generic extension output boundary | [extension-output-boundary.md](specs/extension-output-boundary.md) | - | x | x | x | done |
 
 ADR 0012 is accepted and the spec is stable. The generic boundary is implemented end to end;
 descriptor-capable `weave-git` and `weave-code` are required. Minimum supported line:
@@ -325,19 +324,19 @@ spec or an accepted ADR need the usual approval before any `weave` work starts.
 
 | Feature | Spec | PR | Spec | BDD | TDD | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| Product version source and cross-document version lint: the git tag is the source (`release.yml` injects it into `weave version`); code stores no version | [ROADMAP.md](ROADMAP.md) | - | - | - | - | review |
-| Reconcile the version narrative (ROADMAP headings, backlog "0.7 includes every tier", architecture key decisions); ADR 0009 title stays, since ADRs are immutable | [ROADMAP.md](ROADMAP.md) | - | - | - | - | review |
-| Workspace registry schema version: code has v8 (registry), v9 (provider columns), v10 (extension tables) and v11 (tokenizer metadata); corrected in the specs and architecture index | [storage-and-sync.md](specs/storage-and-sync.md) | - | - | - | - | review |
-| Remove delivery status, milestones and "work after" text from the architecture index; link the roadmap | [architecture/index.md](architecture/index.md) | - | - | - | - | review |
-| Reconcile Feature Register and backlog status for #42, #43 and #44 and their tier rows | [ROADMAP.md](ROADMAP.md) | - | - | - | - | review |
-| Add a Feature Register row for keyword and fuzzy search, or record the foundation exception in one place | [keyword-fuzzy-search.md](specs/keyword-fuzzy-search.md) | - | - | - | - | review |
-| Fix the contradiction in the git follow-ups: the hardcoded `_code`/`_sources` writer item is unchecked while the branch-removal item is checked | [backlog.md](backlog.md) | - | - | - | - | review |
-| Replace the duplicated enrichment payloads in the privacy and extensions architecture with a link to the IPC spec | [privacy-and-extensions.md](architecture/privacy-and-extensions.md) | - | - | - | - | review |
-| Remove phase-history wording from the extension IPC spec ("This slice", description) | [extension-ipc.md](specs/extension-ipc.md) | - | - | - | - | review |
-| Correct the ROADMAP §2 hybrid row to BM25 + fuzzy for persistent search | [ROADMAP.md](ROADMAP.md) | - | - | - | - | review |
-| Confirm the ADR 0002 "v1.0 database location" wording and the policy for fixing typos in accepted ADRs | [ADR 0002](architecture/adr/0002-config-paths-and-db-location.md) | - | - | - | - | review |
-| Extend docs checks to cross-validate spec frontmatter, the specs index, the register and the backlog, not only reachability | [STYLE.md](STYLE.md) | - | - | - | - | review |
-| Release the 0.11.0 extension line: `weave`, `weave-git` and `weave-code` are tagged and published at `v0.11.0`; manifests declare `version` and `requires weave >= 0.11.0`, recorded in [release-checklist.md](release-checklist.md) | [extension-output-boundary.md](specs/extension-output-boundary.md) | - | - | - | - | review |
+| Product version source and cross-document version lint: the git tag is the source (`release.yml` injects it into `weave version`); code stores no version | [ROADMAP.md](ROADMAP.md) | - | - | - | - | done |
+| Reconcile the version narrative (ROADMAP headings, backlog "0.7 includes every tier", architecture key decisions); ADR 0009 title stays, since ADRs are immutable | [ROADMAP.md](ROADMAP.md) | - | - | - | - | done |
+| Workspace registry schema version: code has v8 (registry), v9 (provider columns), v10 (extension tables) and v11 (tokenizer metadata); corrected in the specs and architecture index | [storage-and-sync.md](specs/storage-and-sync.md) | - | - | - | - | done |
+| Remove delivery status, milestones and "work after" text from the architecture index; link the roadmap | [architecture/index.md](architecture/index.md) | - | - | - | - | done |
+| Reconcile Feature Register and backlog status for #42, #43 and #44 and their tier rows | [ROADMAP.md](ROADMAP.md) | - | - | - | - | done |
+| Add a Feature Register row for keyword and fuzzy search, or record the foundation exception in one place | [keyword-fuzzy-search.md](specs/keyword-fuzzy-search.md) | - | - | - | - | done |
+| Fix the contradiction in the git follow-ups: the hardcoded `_code`/`_sources` writer item is unchecked while the branch-removal item is checked | [backlog.md](backlog.md) | - | - | - | - | done |
+| Replace the duplicated enrichment payloads in the privacy and extensions architecture with a link to the IPC spec | [privacy-and-extensions.md](architecture/privacy-and-extensions.md) | - | - | - | - | done |
+| Remove phase-history wording from the extension IPC spec ("This slice", description) | [extension-ipc.md](specs/extension-ipc.md) | - | - | - | - | done |
+| Correct the ROADMAP §2 hybrid row to BM25 + fuzzy for persistent search | [ROADMAP.md](ROADMAP.md) | - | - | - | - | done |
+| Confirm the ADR 0002 "v1.0 database location" wording and the policy for fixing typos in accepted ADRs | [ADR 0002](architecture/adr/0002-config-paths-and-db-location.md) | - | - | - | - | done |
+| Extend docs checks to cross-validate spec frontmatter, the specs index, the register and the backlog, not only reachability | [STYLE.md](STYLE.md) | - | - | - | - | done |
+| Release the 0.11.0 extension line: `weave`, `weave-git` and `weave-code` are tagged and published at `v0.11.0`; manifests declare `version` and `requires weave >= 0.11.0`, recorded in [release-checklist.md](release-checklist.md) | [extension-output-boundary.md](specs/extension-output-boundary.md) | - | - | - | - | done |
 
 ## Tier 14 — Extension ergonomics
 
@@ -345,22 +344,22 @@ Makes extension authoring and operation practical without core changes to first-
 
 | Feature | Spec | PR | Spec | BDD | TDD | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| **URGENT, resolve ASAP:** selection refusal for `requires` (extension IPC §2.9, ADR 0014). Implemented in `weave` for enrichment, embedding, semantic search, reranking, scoring, project analysis, the `git` source provider and `embed --with-embedder`: manifest fields, `EXTENSION_REQUIREMENT_UNMET` (exit `1`), and BDD tests (`docs/bdd/extension-requirements.md`). Shipped in `weave` v0.11.0 | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | review |
-| **URGENT, resolve ASAP:** crypto provider selection (`crypto-<name>`) refuses unmet `requires` and never falls back to the local provider. Implemented in `weave` with a unit test; BDD approved in `docs/bdd/extension-requirements.md`. Shipped in `weave` v0.11.0 | [external-crypto-providers.md](specs/external-crypto-providers.md) | - | x | x | x | review |
-| Canonical goldens for scorer, embedder, project analysis and source request and response envelopes, with schema definitions and an additive baseline (`weave` repo, `contract/v1`). The `weave-ai` mirror is synced with `scripts/sync-fixtures.sh` | [extension-ipc.md](specs/extension-ipc.md) | - | - | - | - | review |
-| Codec conformance check (`weave extensions check codec-<name>`): spec §13, implemented with manifest, requirements, compress, determinism and round-trip checks | [codec-extensions.md](specs/codec-extensions.md) | - | x | x | x | review |
-| Codec selection (`--codec <name>`) refuses unmet `requires` with `EXTENSION_REQUIREMENT_UNMET`. Accepted limitation: development-build warnings are dropped on storage body paths, which have no warning sink. Shipped in `weave` v0.11.0 | [codec-extensions.md](specs/codec-extensions.md) | - | - | - | - | review |
-| `weave extensions check <name>`: validate the manifest and run canned protocol requests (spec §2.8; BDD and implementation green; `roles` covers enrichment, project, source, rerank, scorer, embedder and tokenizer) | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | review |
-| `weave extensions new --role <role> <name>`: scaffold an executable, manifest and fixtures. Implemented in `weave` with embedded canonical fixtures and conformance tests | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | review |
-| Batched request and response envelopes for enrichment, keeping the single-item form. Implemented: generic `batch_request`/`batch_response`, max 128, per-item errors, conformance check | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | review |
-| Bounded parallel extension invocations with deterministic result order (replaces the sequential rule). Implemented: `--extension-parallelism`, 1..8, batch and per-document overlap, ordered merge | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | review |
-| Role descriptor table and descriptor-driven conformance checks in `engine/extensions`. `roles` declarations and all seven role checks share one table; ADR 0013 accepted | [ADR 0013](architecture/adr/0013-role-descriptor-registry.md) | - | x | x | x | review |
-| Runtime extension invocation behind the role descriptors, one role at a time, with identical observable output. All seven roles share `invokeRole`; ADR 0013 accepted | [ADR 0013](architecture/adr/0013-role-descriptor-registry.md) | - | - | x | x | review |
-| Trust gate for bundle-local `.weave/bin` extensions: per-user, hash-pinned allowlist; skip unless explicit. ADR 0015 accepted, spec §2.11 implemented with BDD and unit tests | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | review |
-| Protocol version negotiation: refuse extensions with unmet `requires` at selection (explicit error, no silent fallback). Implemented in `weave` for every role; spec §2.9 stable and ADR 0014 accepted. A declared per-extension protocol range remains a future addition | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | review |
-| Descriptor-role minimum version: core refuses a source provider or project analyzer whose manifest has no `version` or is below the 0.11.0 line, closing the gap where `weave-git` v0.9.0 and `weave-code` v0.8.0 could still run. Spec §2.9 and ADR 0014 carry the dated amendment | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | review |
+| **URGENT, resolve ASAP:** selection refusal for `requires` (extension IPC §2.9, ADR 0014). Implemented in `weave` for enrichment, embedding, semantic search, reranking, scoring, project analysis, the `git` source provider and `embed --with-embedder`: manifest fields, `EXTENSION_REQUIREMENT_UNMET` (exit `1`), and BDD tests (`docs/bdd/extension-requirements.md`). Shipped in `weave` v0.11.0 | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | done |
+| **URGENT, resolve ASAP:** crypto provider selection (`crypto-<name>`) refuses unmet `requires` and never falls back to the local provider. Implemented in `weave` with a unit test; BDD approved in `docs/bdd/extension-requirements.md`. Shipped in `weave` v0.11.0 | [external-crypto-providers.md](specs/external-crypto-providers.md) | - | x | x | x | done |
+| Canonical goldens for scorer, embedder, project analysis and source request and response envelopes, with schema definitions and an additive baseline (`weave` repo, `contract/v1`). The `weave-ai` mirror is synced with `scripts/sync-fixtures.sh` | [extension-ipc.md](specs/extension-ipc.md) | - | - | - | - | done |
+| Codec conformance check (`weave extensions check codec-<name>`): spec §13, implemented with manifest, requirements, compress, determinism and round-trip checks | [codec-extensions.md](specs/codec-extensions.md) | - | x | x | x | done |
+| Codec selection (`--codec <name>`) refuses unmet `requires` with `EXTENSION_REQUIREMENT_UNMET`. Accepted limitation: development-build warnings are dropped on storage body paths, which have no warning sink. Shipped in `weave` v0.11.0 | [codec-extensions.md](specs/codec-extensions.md) | - | - | - | - | done |
+| `weave extensions check <name>`: validate the manifest and run canned protocol requests (spec §2.8; BDD and implementation green; `roles` covers enrichment, project, source, rerank, scorer, embedder and tokenizer) | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | done |
+| `weave extensions new --role <role> <name>`: scaffold an executable, manifest and fixtures. Implemented in `weave` with embedded canonical fixtures and conformance tests | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | done |
+| Batched request and response envelopes for enrichment, keeping the single-item form. Implemented: generic `batch_request`/`batch_response`, max 128, per-item errors, conformance check | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | done |
+| Bounded parallel extension invocations with deterministic result order (replaces the sequential rule). Implemented: `--extension-parallelism`, 1..8, batch and per-document overlap, ordered merge | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | done |
+| Role descriptor table and descriptor-driven conformance checks in `engine/extensions`. `roles` declarations and all seven role checks share one table; ADR 0013 accepted | [ADR 0013](architecture/adr/0013-role-descriptor-registry.md) | - | x | x | x | done |
+| Runtime extension invocation behind the role descriptors, one role at a time, with identical observable output. All seven roles share `invokeRole`; ADR 0013 accepted | [ADR 0013](architecture/adr/0013-role-descriptor-registry.md) | - | - | x | x | done |
+| Trust gate for bundle-local `.weave/bin` extensions: per-user, hash-pinned allowlist; skip unless explicit. ADR 0015 accepted, spec §2.11 implemented with BDD and unit tests | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | done |
+| Protocol version negotiation: refuse extensions with unmet `requires` at selection (explicit error, no silent fallback). Implemented in `weave` for every role; spec §2.9 stable and ADR 0014 accepted. A declared per-extension protocol range remains a future addition | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | done |
+| Descriptor-role minimum version: core refuses a source provider or project analyzer whose manifest has no `version` or is below the 0.11.0 line, closing the gap where `weave-git` v0.9.0 and `weave-code` v0.8.0 could still run. Spec §2.9 and ADR 0014 carry the dated amendment | [extension-ipc.md](specs/extension-ipc.md) | - | x | x | x | done |
 | Proposal: `weave extensions install <name>` with the staging and requirement checks in §2.10; not scheduled, and whether refusal applies at install is an open decision | [extension-ipc.md](specs/extension-ipc.md) | - | - | - | - | backlog |
-| Extension authoring guide for third-party developers in `docs/guides/extension-authoring.md`. Covers the manifest, transport, roles, requirements, conformance, a worked shell enricher, testing and release | [extension-authoring.md](specs/extension-authoring.md) | - | x | - | - | review |
+| Extension authoring guide for third-party developers in `docs/guides/extension-authoring.md`. Covers the manifest, transport, roles, requirements, conformance, a worked shell enricher, testing and release | [extension-authoring.md](specs/extension-authoring.md) | - | x | - | - | done |
 
 ## Tier 15 — Core features
 
@@ -369,13 +368,13 @@ the roadmap. Git-specific capabilities such as snapshot diff belong to `weave-gi
 
 | Feature | Spec | PR | Spec | BDD | TDD | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| Per-type frontmatter schemas in `.weave/types/<type>.schema.json`, checked by ingest and `weave audit`. Implemented with strict/permissive parity and local refs | [per-type-schemas.md](specs/per-type-schemas.md) | - | x | x | x | review |
-| `weave mv` with inbound link rewriting and `--dry-run`. Implemented with index rollback | [document-move.md](specs/document-move.md) | - | x | x | x | review |
-| Field filters in `weave search` (for example `--where type:adr`), applied before top-K in every mode | [search-field-filters.md](specs/search-field-filters.md) | - | x | x | x | review |
-| Graph export formats: `graph --format dot`, `mermaid` and `graphml` | [graph-export.md](specs/graph-export.md) | - | x | x | x | review |
-| SARIF output for `weave audit` to surface gate failures in code-scanning UIs. Implemented with deterministic mapping and `--out` | [sarif-output.md](specs/sarif-output.md) | - | x | x | x | review |
-| Enrichment caching by content hash, with `--force` to bypass and an optional manifest `cache_key`. Implemented with file-producing responses excluded | [enrichment-caching.md](specs/enrichment-caching.md) | - | x | x | x | review |
-| Pluggable tokenizer role for stemming and query expansions; the index records the tokenizer identity. Implemented with `--no-db` fallback | [tokenizer.md](specs/tokenizer.md) | - | x | x | x | review |
+| Per-type frontmatter schemas in `.weave/types/<type>.schema.json`, checked by ingest and `weave audit`. Implemented with strict/permissive parity and local refs | [per-type-schemas.md](specs/per-type-schemas.md) | - | x | x | x | done |
+| `weave mv` with inbound link rewriting and `--dry-run`. Implemented with index rollback | [document-move.md](specs/document-move.md) | - | x | x | x | done |
+| Field filters in `weave search` (for example `--where type:adr`), applied before top-K in every mode | [search-field-filters.md](specs/search-field-filters.md) | - | x | x | x | done |
+| Graph export formats: `graph --format dot`, `mermaid` and `graphml` | [graph-export.md](specs/graph-export.md) | - | x | x | x | done |
+| SARIF output for `weave audit` to surface gate failures in code-scanning UIs. Implemented with deterministic mapping and `--out` | [sarif-output.md](specs/sarif-output.md) | - | x | x | x | done |
+| Enrichment caching by content hash, with `--force` to bypass and an optional manifest `cache_key`. Implemented with file-producing responses excluded | [enrichment-caching.md](specs/enrichment-caching.md) | - | x | x | x | done |
+| Pluggable tokenizer role for stemming and query expansions; the index records the tokenizer identity. Implemented with `--no-db` fallback | [tokenizer.md](specs/tokenizer.md) | - | x | x | x | done |
 
 ## Cross-cutting
 
