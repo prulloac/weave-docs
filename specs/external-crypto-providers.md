@@ -25,7 +25,7 @@ operators keep keys in a dedicated secret store.
 ```sh
 weave show <path> --decrypt --provider age --key-id docs-key
 weave audit <path> --verify-keys --provider vault
-weave sync <path> --crypto-provider kms --json
+weave sync <path> --provider kms --json
 ```
 
 External providers are opt-in. Without one, Weave uses the built-in local provider.
