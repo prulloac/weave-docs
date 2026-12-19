@@ -23,8 +23,12 @@ specs/                  behavioral contracts, one per feature
 architecture/           current design and boundaries
 architecture/adr/       immutable decisions
 knowledge/              vision and concepts
+html/                   generated offline HTML manual (entry: index.html)
+html-src/               HTML manual content fragments and authoring kit
 scripts/check-links.py  local link checker
 scripts/check-consistency.py  release status, register, backlog and spec index checker
+scripts/build_html_docs.py    build html/ from html-src/ fragments and assets
+scripts/check_html_docs.py    validate HTML pages, links, anchors, assets and search index
 ```
 
 ## Commands
@@ -32,7 +36,8 @@ scripts/check-consistency.py  release status, register, backlog and spec index c
 - Markdown lint: `npx --yes markdownlint-cli2 "**/*.md"`
 - Link and reachability check: `python3 scripts/check-links.py`
 - Consistency (release status, Feature Register, backlog statuses, spec index): `python3 scripts/check-consistency.py`
-- Both: `python3 scripts/check-links.py && python3 scripts/check-consistency.py && npx --yes markdownlint-cli2 "**/*.md"`
+- HTML manual: `python3 scripts/build_html_docs.py && python3 scripts/check_html_docs.py && node --check html/assets/docs.js`
+- Both Markdown and HTML docs: `python3 scripts/check-links.py && python3 scripts/check-consistency.py && npx --yes markdownlint-cli2 "**/*.md" && python3 scripts/check_html_docs.py`
 
 This repository has no Go build or test target; the product and its tests live in `weave`.
 
@@ -51,6 +56,7 @@ This repository has no Go build or test target; the product and its tests live i
   for `weave` documents and code, and `https://github.com/prulloac/weave-docs/blob/main/...` only
   when linking from `weave` back here.
 - Update `ROADMAP.md` and `backlog.md` together when a phase changes.
+- Keep the HTML manual accurate: edit fragments in `html-src/` (never hand-edit generated `html/*.html`), then run the build/check commands. Generated pages, assets and `html/assets/search-index.js` are committed.
 - A `review` backlog row may be marked `done` after at least 5 different end-to-end tests run
   against real services and connections with no mocked services or connections (test data may be
   mocked); the cases must differ meaningfully and be designed to catch bugs, and no bugs may be

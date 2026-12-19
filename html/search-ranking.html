@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Search, ranking and explanations · Weave Documentation</title>
+  <meta name="description" content="Keyword, weighted fuzzy, BM25, hybrid and semantic search are separate, inspectable signals. Here is exactly how each score is computed and how to debug it.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      document.documentElement.classList.add("js");
+      try {
+        var stored = localStorage.getItem("weave-docs-theme");
+        var theme = stored === "light" || stored === "dark" ? stored :
+          (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="site-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
+    <a class="brand" href="index.html" aria-label="Weave documentation home">
+      <span class="brand-mark"><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
+  <g fill="none" stroke-linecap="round" stroke-width="4.6">
+    <path d="M15 18c8 5 10 23 4 30" stroke="#6ac7b6"/>
+    <path d="M29 14c-5 9-4 26 4 36" stroke="#e8b27f"/>
+    <path d="M44 17c7 8 5 22-3 30" stroke="#6ac7b6"/>
+    <path d="M15 38c9 5 21 5 31-1" stroke="#e8b27f" opacity=".9"/>
+    <path d="M18 25c8 6 18 8 29 3" stroke="#d6e5de" opacity=".85"/>
+  </g>
+</svg></span>
+      <span class="brand-text">
+        <span class="brand-name">Weave</span>
+        <span class="brand-sub">Documentation</span>
+      </span>
+    </a>
+    <nav class="nav-tree" aria-label="Documentation pages">
+      <div class="nav-group"><p class="nav-group-label">Start</p><div class="nav-links"><a class="nav-link" href="index.html"><span class="nav-num">01</span><span>Overview</span></a><a class="nav-link" href="getting-started.html"><span class="nav-num">02</span><span>Getting started</span></a><a class="nav-link" href="capabilities.html"><span class="nav-num">03</span><span>Capabilities</span></a></div></div><div class="nav-group"><p class="nav-group-label">Understand</p><div class="nav-links"><a class="nav-link" href="architecture.html"><span class="nav-num">04</span><span>Architecture</span></a><a class="nav-link" href="data-schema.html"><span class="nav-num">05</span><span>Data &amp; schema</span></a><a class="nav-link" href="search-ranking.html" aria-current="page"><span class="nav-num">06</span><span>Search &amp; ranking</span></a></div></div><div class="nav-group"><p class="nav-group-label">Extend &amp; integrate</p><div class="nav-links"><a class="nav-link" href="extensions.html"><span class="nav-num">07</span><span>Extensions</span></a><a class="nav-link" href="mcp.html"><span class="nav-num">08</span><span>MCP server</span></a><a class="nav-link" href="guides.html"><span class="nav-num">09</span><span>Workflows &amp; recipes</span></a></div></div><div class="nav-group"><p class="nav-group-label">Reference</p><div class="nav-links"><a class="nav-link" href="reference.html"><span class="nav-num">10</span><span>CLI &amp; API reference</span></a></div></div>
+    </nav>
+    <div class="sidebar-footer">
+      <p><strong>Local-first by design.</strong> Offline docs with no telemetry, external fonts or CDN assets.</p>
+      <p>Snapshot: <code>weave dd51591 · docs 4760e21</code><br>Updated 19 December 2026</p>
+    </div>
+  </aside>
+  <div class="page-shell">
+    <header class="topbar">
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">☰ Menu</button>
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="index.html">Docs</a>
+        <span class="sep crumb-group">/</span>
+        <span class="crumb-group">Understand</span>
+        <span class="sep sep-group">/</span>
+        <span class="current" aria-current="page">Search &amp; ranking</span>
+      </nav>
+      <div class="topbar-actions">
+        <button class="search-trigger" id="search-open" type="button" aria-label="Search documentation" title="Search documentation" aria-haspopup="dialog" aria-controls="search-modal">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search documentation…</span><kbd>/</kbd>
+        </button>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle color theme" title="Toggle color theme">
+          <svg class="theme-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg><svg class="theme-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+        </button>
+      </div>
+    </header>
+    <main class="content" id="main" tabindex="-1">
+      <header class="page-header">
+        <p class="eyebrow">Understand · 06 / 10</p>
+        <h1>Search, ranking and explanations</h1>
+        <p class="lede">Keyword, weighted fuzzy, BM25, hybrid and semantic search are separate, inspectable signals. Here is exactly how each score is computed and how to debug it.</p>
+        <div class="page-meta">
+          <span class="meta-pill">weave dd51591 · docs 4760e21</span>
+          <span class="meta-pill">Updated 19 December 2026</span>
+          <span class="meta-pill">Static · accessible · offline</span>
+        </div>
+      </header>
+      <div class="content-grid">
+        <article class="prose" id="article">
+<section id="modes">
+  <h2 id="modes-heading">Search modes at a glance<a class="anchor" href="#modes-heading" aria-label="Permalink to Search modes at a glance">#</a></h2>
+  <p>Weave has five retrieval modes, each asking a different question. <strong>Keyword</strong> matches curated frontmatter keywords exactly or by prefix. <strong>Fuzzy</strong> tolerates typos in title, description and body. <strong>BM25</strong> ranks multi-term lexical matches through SQLite FTS5. <strong>Hybrid</strong> blends two signals, and <strong>semantic</strong> runs cosine nearest-neighbor search over optional embeddings. Every response is a deterministic <code>weave.cli/v1</code> envelope.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Search modes at a glance # table">
+    <table class="table-compact">
+      <caption>Retrieval modes, score, storage needs and primary list</caption>
+      <th scope="col"ead><tr><th scope="col">Mode</th><th scope="col">Signal and score</th><th scope="col"><code>--no-db</code></th><th scope="col">Primary list</th></tr></thead>
+      <tbody>
+        <tr><td><code>keyword</code></td><td>Keywords only: exact <code>1.0</code>, prefix <code>0.75</code>, AND across query token groups, group average</td><td>Yes</td><td><code>keyword</code></td></tr>
+        <tr><td><code>fuzzy</code></td><td>Weighted token similarity over title (<code>1.00</code>), description (<code>0.60</code>), body (<code>0.30</code>), divided by <code>1.90</code></td><td>Yes</td><td><code>fuzzy</code></td></tr>
+        <tr><td><code>hybrid</code></td><td>Persistent: <code>0.50 × normalized BM25 + 0.50 × fuzzy</code>. Legacy (<code>--no-db</code>): <code>0.50 × keyword + 0.50 × fuzzy</code></td><td>Legacy formula</td><td><code>hybrid</code> plus components</td></tr>
+        <tr><td><code>bm25</code></td><td>FTS5 BM25 with weights <code>10 / 8 / 4 / 1</code>, normalized against the best returned raw score</td><td>No: <code>INVALID_REQUEST</code>, exit <code>2</code></td><td><code>lexical</code></td></tr>
+        <tr><td><code>semantic</code></td><td>Cosine KNN: <code>1 − cosine distance</code>, rounded to four decimals</td><td>No: <code>INVALID_REQUEST</code>, exit <code>2</code>; needs <code>--embedder</code></td><td><code>semantic</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><code>--top-k</code> defaults to <code>10</code> and accepts <code>1..100</code>; anything else is <code>INVALID_REQUEST</code> (usage exit <code>2</code>). Lists are capped independently, and hybrid candidate sets come from the component lists, not the whole corpus. A search with no hits still returns a valid result envelope in JSON mode, but exits <code>1</code> with <code>no matches</code> on stderr. The contract always includes <code>keyword</code>, <code>fuzzy</code> and <code>hybrid</code> arrays (empty when unused). <code>lexical</code> is added for BM25 and persistent hybrid; <code>semantic</code> for semantic search; <code>filters</code> only with <code>--where</code>; <code>scorer</code> and per-hit <code>scorer_score</code> only after a successful scorer call.</p>
+  <p>Hit fields are compact: keyword hits carry <code>score</code>, original <code>keywords</code> and <code>matched_keywords</code>; fuzzy hits carry <code>score</code>, <code>matched_fields</code> and an optional <code>snippet</code>; hybrid hits carry <code>keyword_score</code>, <code>lexical_score</code> (omitted when zero), <code>fuzzy_score</code>, <code>total_score</code>, <code>matched_keywords</code>, <code>matched_fields</code> and optional <code>snippet</code>; lexical hits carry <code>raw_score</code> and <code>score</code>; semantic hits carry <code>semantic_score</code>, <code>embedding_model</code>, <code>embedding_dim</code>, optional <code>keywords</code> and <code>media_type</code>.</p>
+  <p>Two boundaries apply everywhere. Encrypted documents are skipped before any scorer sees them; they remain reachable through <code>list</code>, <code>show</code> (redacted) and graph operations, but never through search. Metadata filters remove hits before the top-K cut, so filtering never changes a surviving hit's score or relative order. See <a href="data-schema.html">Data &amp; schema</a> for tables and <a href="architecture.html">Architecture</a> for module boundaries.</p>
+</section>
+
+<section id="pipeline">
+  <h2 id="pipeline-heading">The query pipeline: from text to envelope<a class="anchor" href="#pipeline-heading" aria-label="Permalink to The query pipeline: from text to envelope">#</a></h2>
+  <p>A request validates parameters, tokenizes the query, builds the filter set, runs only the needed component scorers, combines where required, applies optional rerank/scorer stages, sorts deterministically, truncates and wraps the result.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 840 390" role="img" aria-labelledby="pipeline-title pipeline-desc">
+      <title id="pipeline-title">Weave search pipeline</title>
+      <desc id="pipeline-desc">A query enters validation and tokenization, fans out to keyword, fuzzy, BM25 and semantic scorers, then converges on combination, optional rerank or scorer, sorting, top-K truncation and the JSON envelope.</desc>
+      <defs>
+        <marker id="arrow-pipeline" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--muted)"/>
+        </marker>
+        <marker id="arrow-pipeline-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--accent)"/>
+        </marker>
+      </defs>
+      <rect class="dg-box-soft" x="18" y="22" width="176" height="72" rx="10"/>
+      <text class="dg-strong" x="106" y="50" text-anchor="middle">search request</text>
+      <text class="dg-small" x="106" y="68" text-anchor="middle">query · mode · top_k</text>
+      <text class="dg-small" x="106" y="83" text-anchor="middle">--where · extensions</text>
+      <line class="dg-line" x1="194" y1="58" x2="236" y2="58" marker-end="url(#arrow-pipeline)"/>
+      <rect class="dg-box-accent" x="242" y="22" width="184" height="72" rx="10"/>
+      <text class="dg-strong" x="334" y="49" text-anchor="middle">validate + route</text>
+      <text class="dg-small" x="334" y="67" text-anchor="middle">filters · top_k 1..100</text>
+      <text class="dg-small" x="334" y="82" text-anchor="middle">mode availability</text>
+      <line class="dg-line-accent" x1="426" y1="58" x2="468" y2="58" marker-end="url(#arrow-pipeline-accent)"/>
+      <rect class="dg-box-accent" x="474" y="22" width="344" height="72" rx="10"/>
+      <text class="dg-strong" x="646" y="46" text-anchor="middle">tokenize + shape candidates</text>
+      <text class="dg-small" x="646" y="64" text-anchor="middle">built-in or --tokenizer · query groups</text>
+      <text class="dg-small" x="646" y="80" text-anchor="middle">filter set · privacy exclusions</text>
+      <line class="dg-line" x1="646" y1="94" x2="646" y2="118"/>
+      <line class="dg-line" x1="110" y1="118" x2="734" y2="118"/>
+      <line class="dg-line" x1="110" y1="118" x2="110" y2="142" marker-end="url(#arrow-pipeline)"/>
+      <line class="dg-line" x1="318" y1="118" x2="318" y2="142" marker-end="url(#arrow-pipeline)"/>
+      <line class="dg-line" x1="526" y1="118" x2="526" y2="142" marker-end="url(#arrow-pipeline)"/>
+      <line class="dg-line" x1="734" y1="118" x2="734" y2="142" marker-end="url(#arrow-pipeline)"/>
+      <rect class="dg-box" x="18" y="150" width="184" height="96" rx="10"/>
+      <text class="dg-strong" x="110" y="177" text-anchor="middle">keyword scorer</text>
+      <text class="dg-small dg-muted" x="110" y="196" text-anchor="middle">frontmatter keywords</text>
+      <text class="dg-small dg-muted" x="110" y="212" text-anchor="middle">exact 1.0 · prefix 0.75</text>
+      <text class="dg-small dg-muted" x="110" y="228" text-anchor="middle">AND groups · average</text>
+      <rect class="dg-box" x="222" y="150" width="192" height="96" rx="10"/>
+      <text class="dg-strong" x="318" y="177" text-anchor="middle">fuzzy scorer</text>
+      <text class="dg-small dg-muted" x="318" y="196" text-anchor="middle">title · description · body</text>
+      <text class="dg-small dg-muted" x="318" y="212" text-anchor="middle">Levenshtein / trigram Dice</text>
+      <text class="dg-small dg-muted" x="318" y="228" text-anchor="middle">weighted / 1.90</text>
+      <rect class="dg-box-warm" x="430" y="150" width="176" height="96" rx="10"/>
+      <text class="dg-strong" x="518" y="177" text-anchor="middle">BM25 scorer</text>
+      <text class="dg-small" x="518" y="196" text-anchor="middle">SQLite FTS5</text>
+      <text class="dg-small" x="518" y="212" text-anchor="middle">OR terms · phrases · -term</text>
+      <text class="dg-small" x="518" y="228" text-anchor="middle">weights 10 / 8 / 4 / 1</text>
+      <rect class="dg-box-warm" x="624" y="150" width="198" height="96" rx="10"/>
+      <text class="dg-strong" x="723" y="177" text-anchor="middle">semantic scorer</text>
+      <text class="dg-small" x="723" y="196" text-anchor="middle">vec0 KNN · cosine</text>
+      <text class="dg-small" x="723" y="212" text-anchor="middle">requires DB + embedder</text>
+      <text class="dg-small" x="723" y="228" text-anchor="middle">score = 1 − distance</text>
+      <line class="dg-line" x1="110" y1="246" x2="110" y2="270"/>
+      <line class="dg-line" x1="318" y1="246" x2="318" y2="270"/>
+      <line class="dg-line" x1="518" y1="246" x2="518" y2="270"/>
+      <line class="dg-line" x1="723" y1="246" x2="723" y2="270"/>
+      <line class="dg-line" x1="110" y1="270" x2="723" y2="270"/>
+      <line class="dg-line" x1="420" y1="270" x2="420" y2="294" marker-end="url(#arrow-pipeline)"/>
+      <rect class="dg-box-accent" x="236" y="300" width="348" height="72" rx="10"/>
+      <text class="dg-strong" x="410" y="327" text-anchor="middle">combine · optional rerank/scorer · sort</text>
+      <text class="dg-small" x="410" y="345" text-anchor="middle">50/50 hybrid · candidate limit · tie-break by id</text>
+      <text class="dg-small" x="410" y="361" text-anchor="middle">truncate to top_k</text>
+      <line class="dg-line-accent" x1="584" y1="336" x2="650" y2="336" marker-end="url(#arrow-pipeline-accent)"/>
+      <rect class="dg-box-soft" x="658" y="300" width="166" height="72" rx="10"/>
+      <text class="dg-strong" x="741" y="326" text-anchor="middle">envelope</text>
+      <text class="dg-small dg-muted" x="741" y="344" text-anchor="middle">component lists · scores</text>
+      <text class="dg-small dg-muted" x="741" y="360" text-anchor="middle">weave.cli/v1</text>
+    </svg>
+    <figcaption>Component scorers are independent; hybrid combines only the relevant pair, and rerank/scorer stages act on the bounded candidate set before final truncation.</figcaption>
+  </figure>
+  <p>In-memory search reads lazily built keyword and token postings; the trigram map is only built when <code>BuildOptions.Trigrams</code> is enabled (the default engine leaves it empty, so fuzzy candidate selection scans vocabulary tokens). Persistent search reads FTS5 rows, <code>search_tokens</code> postings and metadata, with encrypted rows absent. With a scorer active, the candidate limit is <code>--candidate-k</code> (default <code>100</code>, max <code>100</code>) instead of <code>--top-k</code>, then the response is truncated back to <code>--top-k</code> when the scorer has weight &gt; 0 (weight 0 returns the candidate set at this snapshot). Persistent hybrid explain is a shared pass: it computes the lexical and fuzzy top-K once and reuses that data for the target instead of rerunning both searches.</p>
+</section>
+
+<section id="filters-tokenizers">
+  <h2 id="filters-tokenizers-heading">Tokenization, field model and filters<a class="anchor" href="#filters-tokenizers-heading" aria-label="Permalink to Tokenization, field model and filters">#</a></h2>
+  <h3 id="builtin-tokenizer">Built-in tokenizer and indexed fields<a class="anchor" href="#builtin-tokenizer" aria-label="Permalink to Built-in tokenizer and indexed fields">#</a></h3>
+  <p>Without a tokenizer extension, every field uses the same tokenizer: lowercase each Unicode letter or number, split on any Unicode non-letter/non-number run, and drop empty tokens. Bodies pass through <code>StripMarkdown</code> first: code-fence markers are removed while code text stays, link labels are kept and destinations dropped, autolinks are skipped, heading markers are stripped, and emphasis/code/underline punctuation is removed. A missing title falls back to the concept ID.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Built-in tokenizer and indexed fields # table">
+    <table class="table-compact">
+      <caption>What each scorer indexes</caption>
+      <th scope="col"ead><tr><th scope="col">Scorer</th><th scope="col">Fields</th><th scope="col">Notes</th></tr></thead>
+      <tbody>
+        <tr><td><code>keyword</code></td><td>Frontmatter <code>keywords</code> only</td><td>Tokens deduplicated per document; original strings retained for <code>keywords</code>/<code>matched_keywords</code>. Missing or empty keywords make the document invalid for keyword search while it stays in the graph and fuzzy index.</td></tr>
+        <tr><td><code>fuzzy</code></td><td><code>title</code>, <code>description</code>, <code>body</code></td><td>Per-field unique tokens; body is stripped Markdown; keywords are not fuzzy fields.</td></tr>
+        <tr><td><code>bm25</code></td><td><code>title</code>, <code>keywords</code>, <code>description</code>, <code>body</code></td><td>FTS5 columns with weights <code>10, 8, 4, 1</code>; keywords joined into one field; body stripped. Blob bodies without <code>body_raw</code> use metadata <code>text</code>.</td></tr>
+        <tr><td><code>semantic</code></td><td>Embedding text: title, description, body</td><td>Truncated to <code>8 KiB</code> per document request; binary blobs without body text use metadata <code>text</code>. Vectors are model-defined, not token-based.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="tokenizer-extensions">Tokenizer extensions and index identity<a class="anchor" href="#tokenizer-extensions" aria-label="Permalink to Tokenizer extensions and index identity">#</a></h3>
+  <p>Keyword and BM25 paths can delegate to a <code>weave-&lt;name&gt;</code> executable whose manifest declares the <code>tokenizer</code> role, selected with <code>--tokenizer &lt;name&gt;</code> on <code>ingest</code>, <code>rebuild</code>, <code>sync</code> or <code>search</code>. The built-in path stays byte-identical; fuzzy and semantic are unchanged. In <code>index</code> mode the extension returns indexed terms; in <code>query</code> mode it may add query-only <code>expansions</code> as OR alternatives inside the same keyword AND group, never changing scores of documents that already matched. Core omits the optional BCP 47 <code>language</code> hint today (extensions must accept its absence) and does not recase terms.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Tokenizer extensions and index identity # table">
+    <table class="table-compact">
+      <caption>Tokenizer bounds and failures</caption>
+      <th scope="col"ead><tr><th scope="col">Rule</th><th scope="col">Value or outcome</th></tr></thead>
+      <tbody>
+        <tr><td>Input text per request</td><td><code>1 MiB</code>; oversized input (including over <code>1 MiB</code>) is <code>TOKENIZER_PROTOCOL</code> (exit <code>1</code>), never truncated</td></tr>
+        <tr><td>Terms / term length</td><td><code>4096</code> terms per response / <code>128</code> bytes per term</td></tr>
+        <tr><td>Expansions</td><td><code>32</code> per term, <code>4096</code> total; query mode only</td></tr>
+        <tr><td>Timeout</td><td><code>5 s</code> default, overridden by <code>--timeout</code>; failures commit no partial write</td></tr>
+        <tr><td>Error codes</td><td><code>TOKENIZER_NOT_FOUND</code> exit <code>2</code>; <code>TOKENIZER_CHANGED</code> exit <code>1</code>; <code>TOKENIZER_PROTOCOL</code> exit <code>1</code>; <code>TOKENIZER_TIMEOUT</code> exit <code>1</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The bundle row records <code>tokenizer_name</code>, <code>tokenizer_version</code>, optional <code>tokenizer_cache_key</code> and a SHA-256 identity over name/version/cache key; built-in indexing records <code>builtin</code> and contract version <code>weave.contract/v1</code>. Persistent search uses the recorded tokenizer regardless of flags; a different flag or installed identity fails with <code>TOKENIZER_CHANGED</code> (exit <code>1</code>) and hints at <code>weave rebuild &lt;path&gt; --tokenizer &lt;name&gt;</code>. <code>ingest</code> resets to built-in unless flagged; <code>rebuild</code> and <code>sync</code> keep the recorded tokenizer when absent. <code>--no-db</code> skips identity checks and falls back to built-in with one warning on failure. Privacy handling runs before tokenization, so extensions never see encrypted ciphertext.</p>
+
+  <h3 id="metadata-filters">Metadata filters with <code>--where</code><a class="anchor" href="#metadata-filters" aria-label="Permalink to Metadata filters with --where">#</a></h3>
+  <p>Repeatable <code>--where field:value</code> filters combine with AND; values are trimmed and matched as follows. Unknown fields, a missing colon or an empty value fail with <code>INVALID_REQUEST</code> (exit <code>2</code>) before search, database or extension work.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Metadata filters with --where # table">
+    <table class="table-compact">
+      <caption>Filter fields</caption>
+      <th scope="col"ead><tr><th scope="col">Field</th><th scope="col">Matches</th><th scope="col">Case</th></tr></thead>
+      <tbody>
+        <tr><td><code>type</code></td><td>Document <code>type</code></td><td>Case-sensitive exact</td></tr>
+        <tr><td><code>status</code></td><td>Document <code>status</code></td><td>Case-sensitive exact</td></tr>
+        <tr><td><code>tag</code></td><td>Any value in <code>tags</code></td><td>Case-sensitive exact</td></tr>
+        <tr><td><code>keyword</code></td><td>Any value in declared <code>keywords</code></td><td>Case-insensitive</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Filters apply before the top-K cut in every mode, so up to K matching hits are returned while surviving scores and order are unchanged. The response gains a <code>filters</code> array in the order given; it is omitted without <code>--where</code>. Filters work with and without a database and are rejected on <code>explain</code> (usage exit <code>2</code>). Persistent keyword search reads metadata only and may run a conservative SQL <code>LIKE</code> prefilter over <code>keywords_json</code> and <code>search_keywords_json</code> for all-ASCII-alphanumeric tokens up to 400 patterns, followed by an allocation-free matcher with the same exact/prefix rules. BM25 renders parameterised SQL predicates on the joined <code>documents</code> row before <code>LIMIT</code>. Filtered semantic search raises vec0 <code>k</code> to the bundle's row count in that space (capped at <code>10,000</code>), then filters hits in Go until top-K remains.</p>
+  <div class="callout note">
+    <p class="callout-title">Privacy policies across modes</p>
+    <p>Encrypted documents are skipped during indexing, search and embedding generation. Protected-content <strong>alias expansion currently happens only in the BM25/FTS query path</strong>: keyword mode never expands privacy aliases and matches only frontmatter keywords. Protected spans never produce plaintext fuzzy matches. Persistent fuzzy postings are a snapshot limitation for privacy-bearing bundles: frontmatter directives clear the bundle's <code>search_tokens</code> (persistent fuzzy then falls back in-memory), but inline-only directives leave <code>concept.Privacy</code> nil, so <code>search_tokens</code> is populated from parsed prose (including protected spans) while fuzzy IDs filter to <code>privacy_policy='none'</code>; this can leak protected tokens into the index and misalign or false-match persistent fuzzy/hybrid/explain results. Avoid persistent fuzzy/hybrid/explain on bundles with inline privacy directives until this is fixed; use BM25 with keys for protected-text lookup.</p>
+  </div>
+</section>
+
+<section id="keyword">
+  <h2 id="keyword-heading">Keyword search: exact and prefix over curated keywords<a class="anchor" href="#keyword-heading" aria-label="Permalink to Keyword search: exact and prefix over curated keywords">#</a></h2>
+  <p>Keyword search scores only frontmatter <code>keywords</code> (after any enrichment merge) and ignores title, description and body, making it deterministic and facet-like. Documents with missing or invalid keywords cannot be returned by keyword search, though they remain in the graph and fuzzy results.</p>
+  <pre data-lang="text"><code class="language-text">exact token match                     = 1.00
+keyword token starts with query token = 0.75   (only when keyword token is longer in runes)
+otherwise                             = 0.00
+
+keyword_score = (sum of best per-group scores) / (number of query groups)</code></pre>
+  <ul>
+    <li><strong>Strict AND:</strong> the query is tokenized into ordered tokens, or into tokenizer groups (one AND position each). Every group must match at least one keyword token; alternatives inside a tokenizer group are OR-ed and the best score wins.</li>
+    <li><strong>Prefix rule:</strong> the keyword token must start with the query token and be strictly longer. <code>sec</code> matches <code>security</code> at <code>0.75</code>; <code>auth</code> does not match <code>oauth</code> (not a prefix) but matches <code>authorization</code>.</li>
+    <li><strong>Evidence and order:</strong> <code>matched_keywords</code> holds the original keyword values behind the winning token per group, deduplicated and sorted. Scores round to four decimals and sort descending, then concept ID ascending; filters apply before top-K.</li>
+  </ul>
+  <p>For keywords <code>oauth</code> and <code>security</code>, query <code>oauth sec</code> scores <code>(1.00 + 0.75) / 2 = 0.875</code>; <code>oauth missing</code> returns nothing because of AND semantics. Keyword mode returns hits in <code>keyword</code>; <code>fuzzy</code> is empty and <code>hybrid</code> is a convenience view of <code>0.5 × keyword_score</code> with zero fuzzy contribution.</p>
+</section>
+
+<section id="fuzzy">
+  <h2 id="fuzzy-heading">Fuzzy search: weighted typo-tolerant similarity<a class="anchor" href="#fuzzy-heading" aria-label="Permalink to Fuzzy search: weighted typo-tolerant similarity">#</a></h2>
+  <p>Fuzzy search compares built-in query tokens against <code>title</code>, <code>description</code> and <code>body</code> tokens of every non-encrypted document, including documents without valid keywords. It is probabilistic and heuristically tuned: weights and thresholds are calibration constants, with no stemming or synonyms in the core fuzzy scorer.</p>
+  <h3 id="fuzzy-similarity">Token similarity and field scoring<a class="anchor" href="#fuzzy-similarity" aria-label="Permalink to Token similarity and field scoring">#</a></h3>
+  <p>Candidates are narrowed before comparison. A query token shorter than three runes considers exact tokens and prefix matches only. Longer tokens consider the exact token plus vocabulary tokens sharing a trigram; if no trigram index exists, all tokens in the field are scanned. Trigrams are taken over <code>#token#</code> so boundaries matter. Below <code>0.55</code> a similarity contributes zero.</p>
+  <pre data-lang="text"><code class="language-text">if a == b:  similarity = 1.00
+if either token is shorter than 3 units:
+    similarity = 0.75 if one starts with the other, else 0
+otherwise:
+    lev = 1 - levenshtein(a, b) / max(len(a), len(b))
+    tri = 2 * |trigrams(a) ∩ trigrams(b)| / (|trigrams(a)| + |trigrams(b)|)
+    similarity = max(lev, tri)     accept only if similarity >= 0.55
+
+field_score = (sum over query tokens of best similarity in that field) / (query token count)
+fuzzy_score = (1.00 * title_score + 0.60 * description_score + 0.30 * body_score) / 1.90</code></pre>
+  <p>The fast path uses byte-based Levenshtein and trigram Dice when both tokens are ASCII; non-ASCII tokens use rune-based comparisons, including a rune-length short-token check. A missing query token contributes <code>0</code> to the field numerator but still counts in the denominator, so a field scores well only when every query token has a reasonable match.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Token similarity and field scoring # table">
+    <table class="table-compact">
+      <caption>Fuzzy field weights and constants</caption>
+      <th scope="col"ead><tr><th scope="col">Constant</th><th scope="col">Value</th><th scope="col">Role</th></tr></thead>
+      <tbody>
+        <tr><td>Title / description / body weight</td><td><code>1.00 / 0.60 / 0.30</code></td><td>Field importance</td></tr>
+        <tr><td>Weight sum</td><td><code>1.90</code></td><td>Normaliser keeps <code>fuzzy_score</code> in <code>[0,1]</code></td></tr>
+        <tr><td>Similarity threshold</td><td><code>0.55</code></td><td>Minimum accepted token similarity</td></tr>
+        <tr><td>Field threshold</td><td><code>0.05</code></td><td><code>matched_fields</code> lists a field only when its weighted contribution is strictly greater</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><code>matched_fields</code> is sorted lexicographically (<code>body</code>, <code>description</code>, <code>title</code>). A snippet is produced when the body field score is greater than zero, using the earliest body match and a window starting 40 characters before the match with a 120-character span, adding ellipses where truncated. Because snippet generation tests <code>body_score &gt; 0</code> while <code>matched_fields</code> tests the contribution threshold, a hit can carry a snippet without listing <code>body</code> as a matched field. Hits sort by rounded score descending, then ID ascending, and truncate to top-K after filters.</p>
+  <h3 id="fuzzy-example">Worked example on the calibration bundle<a class="anchor" href="#fuzzy-example" aria-label="Permalink to Worked example on the calibration bundle">#</a></h3>
+  <p>Query <code>oauth tokn</code> against <code>oauth-token-rotation</code> in <code>engine/search/testdata/bundle</code> has two query tokens. In the title, <code>oauth</code> matches exactly (<code>1.0</code>) and <code>tokn</code> best matches <code>token</code> with Levenshtein similarity <code>1 − 1/5 = 0.8</code> (trigram Dice is lower), giving average <code>0.9</code>. In the description, <code>tokn</code> matches <code>tokens</code> with <code>1 − 2/6 = 0.6667</code>, giving average <code>(1 + 0.6667) / 2 = 0.8333</code>. The body matches <code>token</code> and averages <code>0.9</code>.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Worked example on the calibration bundle # table">
+    <table class="table-compact">
+      <caption>Derivation of fuzzy score 0.8789</caption>
+      <th scope="col"ead><tr><th scope="col">Field</th><th scope="col"><code>oauth</code></th><th scope="col"><code>tokn</code></th><th scope="col">Average</th><th scope="col">Weight</th><th scope="col">Contribution</th></tr></thead>
+      <tbody>
+        <tr><td><code>title</code></td><td><code>oauth</code> 1.0</td><td><code>token</code> 0.8</td><td><code>0.9000</code></td><td><code>1.00</code></td><td><code>0.4737</code></td></tr>
+        <tr><td><code>description</code></td><td><code>oauth</code> 1.0</td><td><code>tokens</code> 0.6667</td><td><code>0.8333</code></td><td><code>0.60</code></td><td><code>0.2632</code></td></tr>
+        <tr><td><code>body</code></td><td><code>oauth</code> 1.0</td><td><code>token</code> 0.8</td><td><code>0.9000</code></td><td><code>0.30</code></td><td><code>0.1421</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The unrounded sum is <code>(0.9 + 0.5 + 0.27) / 1.9 = 1.67 / 1.9 = 0.878947…</code>, rounded to <code>0.8789</code>. All contributions exceed <code>0.05</code>, so <code>matched_fields</code> is <code>["body","description","title"]</code>. Rounded contributions sum to <code>0.8790</code>; always combine unrounded field scores before rounding. Explain confirms title <code>0.9000</code>, description <code>0.8333</code> and body <code>0.9000</code>.</p>
+</section>
+
+<section id="bm25">
+  <h2 id="bm25-heading">BM25 lexical ranking with SQLite FTS5<a class="anchor" href="#bm25-heading" aria-label="Permalink to BM25 lexical ranking with SQLite FTS5">#</a></h2>
+  <p>BM25 runs inside SQLite through the <code>fts_documents</code> FTS5 table. Unlike keyword search it does not require every term to match, so partial multi-term matches rank. It requires persistent storage: with <code>--no-db</code>, <code>--mode bm25</code> and BM25 explain fail with <code>INVALID_REQUEST</code> and exit <code>2</code>; an unindexed bundle fails with <code>BUNDLE_NOT_INDEXED</code> (exit <code>1</code>).</p>
+  <pre data-lang="sql"><code class="language-sql">CREATE VIRTUAL TABLE fts_documents USING fts5 (
+    bundle_root UNINDEXED, id UNINDEXED,
+    title, keywords, description, body,
+    tokenize = 'porter unicode61'
+);</code></pre>
+  <p>One row is written per document per bundle during ingest and sync; encrypted documents are skipped. Keywords are joined into one field, body uses stripped Markdown, and permissive synthetic documents index their synthesized fields. FTS tokenization is FTS5 <code>porter unicode61</code>, separate from the built-in keyword/fuzzy tokenizer. A selected tokenizer extension replaces each field's indexed terms and renders query groups for the FTS match expression.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="BM25 lexical ranking with SQLite FTS5 # table">
+    <table class="table-compact">
+      <caption>FTS5 column weights passed to <code>bm25()</code></caption>
+      <th scope="col"ead><tr><th scope="col">Column</th><th scope="col"><code>bundle_root</code></th><th scope="col"><code>id</code></th><th scope="col"><code>title</code></th><th scope="col"><code>keywords</code></th><th scope="col"><code>description</code></th><th scope="col"><code>body</code></th></tr></thead>
+      <tbody><tr><td>Weight</td><td><code>0.0</code></td><td><code>0.0</code></td><td><code>10.0</code></td><td><code>8.0</code></td><td><code>4.0</code></td><td><code>1.0</code></td></tr></tbody>
+    </table>
+  </div>
+  <h3 id="bm25-queries">Query syntax and normalization<a class="anchor" href="#bm25-queries" aria-label="Permalink to Query syntax and normalization">#</a></h3>
+  <p>The query parser splits on spaces and tabs. Unquoted terms and quoted phrases are positive terms joined with OR; <code>-term</code> is a negative term and renders as FTS5 <code>NOT</code>. Positive terms are quoted so hyphens match literally as phrases; quoted phrases are preserved for exact phrase matching. For example <code>alpha beta</code> becomes <code>("alpha" OR "beta")</code> and <code>alpha -beta</code> becomes <code>("alpha") NOT ("beta")</code>. Empty or whitespace-only queries return no rows.</p>
+  <pre data-lang="text"><code class="language-text">raw_score = -bm25(fts_documents, 0.0, 0.0, 10.0, 8.0, 4.0, 1.0)   (positive, higher is better)
+score     = raw_score / max(raw_score among returned hits)        (0 when max <= 0)
+            rounded to 4 decimals</code></pre>
+  <ul>
+    <li><strong>Normalization scope:</strong> the denominator is the maximum raw score among hits returned for this query (up to the candidate limit), not a corpus-wide maximum. Ties break by ID ascending.</li>
+    <li><strong>Top-K before join:</strong> the unfiltered fast path selects ranked top-K rowids from FTS5, then fetches metadata by rowid and restores rank order. With filters, SQL joins <code>documents</code> and applies predicates before <code>LIMIT</code>.</li>
+    <li><strong>Explain:</strong> <code>explain --mode bm25</code> reports <code>raw_score</code>, normalized <code>score</code>, <code>matched_fields</code> (tested per field with the same positive/negative expression), and per-positive-term single-term raw BM25 <code>contribution</code>. Field frequencies are not exposed.</li>
+    <li><strong>Corpus coverage:</strong> calibration includes subset multi-token matching, phrase queries, title-versus-body weighting (<code>zephyr</code>), a permissive synthetic document, and an exact-keyword order parity test for <code>oauth</code>.</li>
+  </ul>
+</section>
+
+<section id="hybrid">
+  <h2 id="hybrid-heading">Hybrid ranking: blending lexical and fuzzy signals<a class="anchor" href="#hybrid-heading" aria-label="Permalink to Hybrid ranking: blending lexical and fuzzy signals">#</a></h2>
+  <p>Hybrid search has two implementations with different component signals.</p>
+  <div class="compare">
+    <div>
+      <h3 id="hybrid-persistent">Persistent BM25 + fuzzy<a class="anchor" href="#hybrid-persistent" aria-label="Permalink to Persistent BM25 + fuzzy">#</a></h3>
+      <pre data-lang="text"><code class="language-text">total = 0.50 * normalized_bm25 + 0.50 * fuzzy_score
+
+inputs: BM25 top-limit list + fuzzy top-limit list
+output: fuzzy, hybrid and lexical lists; keyword empty</code></pre>
+      <ul>
+        <li>Explicit <code>--mode hybrid</code> against an indexed bundle.</li>
+        <li><code>HybridBM25</code> merges hits by ID from both filtered, limited lists.</li>
+        <li>Hits carry <code>keyword_score = 0</code>, <code>lexical_score</code> (normalized BM25, omitted when zero), <code>fuzzy_score</code>, <code>total_score</code>, fuzzy <code>matched_fields</code>/<code>snippet</code>, and empty <code>matched_keywords</code>.</li>
+        <li>Sort: <code>total_score</code> desc, <code>lexical_score</code> desc, <code>fuzzy_score</code> desc, ID asc.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 id="hybrid-legacy">Legacy keyword + fuzzy<a class="anchor" href="#hybrid-legacy" aria-label="Permalink to Legacy keyword + fuzzy">#</a></h3>
+      <pre data-lang="text"><code class="language-text">total = 0.50 * keyword_score + 0.50 * fuzzy_score
+
+inputs: keyword top-limit list + fuzzy top-limit list
+output: keyword, fuzzy and hybrid lists; no lexical list</code></pre>
+      <ul>
+        <li>Used with <code>--no-db --mode hybrid</code>, and at this snapshot by an unqualified search when neither <code>--mode</code> nor an explicit config/env <code>search_mode</code> is set (see note).</li>
+        <li>Merges hits by ID; absence from a component contributes <code>0</code>.</li>
+        <li>Hits carry <code>keyword_score</code>, <code>fuzzy_score</code>, <code>total_score</code>, <code>matched_keywords</code>, <code>matched_fields</code> and <code>snippet</code>.</li>
+        <li>Sort: <code>total_score</code> desc, <code>fuzzy_score</code> desc, <code>keyword_score</code> desc, ID asc.</li>
+      </ul>
+    </div>
+  </div>
+  <p>Both forms build hybrid candidates as the union of the two component top-limit lists; a document outside both lists is never considered, even if its blended score would be high. With a scorer, the limit becomes <code>--candidate-k</code> (up to 100) before final truncation. Component scores round to four decimals individually, then <code>total_score</code> is computed from those rounded values and rounded to four decimals.</p>
+  <aside class="callout warn">
+    <p class="callout-title">Snapshot nuance: pass <code>--mode hybrid</code> explicitly</p>
+    <p>At weave <code>dd51591</code>, omitting <code>--mode</code> leaves the CLI mode unset unless a config file or environment explicitly sets <code>search_mode</code>/<code>WEAVE_SEARCH_MODE</code>. The persistent fast path treats an unset mode as legacy keyword + fuzzy hybrid, while explicit <code>--mode hybrid</code> (or explicitly configuring <code>search_mode: hybrid</code>) selects normalized BM25 + fuzzy. <code>weave explain</code> with no <code>--mode</code> resolves to hybrid and uses BM25 + fuzzy with a database. Pass <code>--mode hybrid</code> explicitly when comparing search and explain or expecting the documented persistent blend; calibration and behavior tests do.</p>
+  </aside>
+  <p>With explicit modes and the built-in tokenizer (or an un-tokenized bundle), search and explain share production scoring. Persistent explain computes the lexical and fuzzy top-K once, builds the ranking with <code>HybridBM25</code>, and reuses the precomputed evidence for the target, so explain component scores match the search hit fields exactly. <code>rank</code> is 1-based in the selected mode's top-K, or <code>0</code> for a known document outside it. Tokenizer-backed parity is not guaranteed at this snapshot: explain does not select a tokenizer or use stored <code>search_keywords_json</code>/query expansions, and <code>--tokenizer</code> is not accepted by explain. <code>--mode hybrid</code> with a DB is required for BM25+fuzzy; an unqualified search uses keyword+fuzzy unless the config/env explicitly sets <code>search_mode</code>/<code>WEAVE_SEARCH_MODE</code>.</p>
+</section>
+
+<section id="semantic">
+  <h2 id="semantic-heading">Semantic search and embeddings<a class="anchor" href="#semantic-heading" aria-label="Permalink to Semantic search and embeddings">#</a></h2>
+  <p>Semantic search is opt-in and never runs by default. Core stores and indexes vectors but has no built-in embedding model: an embedder extension such as <code>weave-ai</code> must be installed and named. Ingest with <code>--with-embedder &lt;name&gt;</code> generates vectors; <code>--mode semantic --embedder &lt;name&gt;</code> embeds the query and requires persistent storage. Missing storage or missing <code>--embedder</code> is <code>INVALID_REQUEST</code>; a missing or failing embedder fails only semantic mode, leaving other modes unchanged.</p>
+  <pre data-lang="sh"><code class="language-sh">weave ingest ~/notes --with-embedder ai --db ~/.weave/index.db
+weave search ~/notes "token rotation" --mode semantic --embedder ai --db ~/.weave/index.db
+weave embeddings list ~/notes --json</code></pre>
+  <h3 id="semantic-schema">Durable vectors, spaces and vec0<a class="anchor" href="#semantic-schema" aria-label="Permalink to Durable vectors, spaces and vec0">#</a></h3>
+  <p>Schema v7 introduced the embedding tables and schema v13 retains them. <code>document_embeddings</code> is the source of truth, keyed by <code>(bundle_root, doc_id, model, dim)</code>, storing normalized float32 little-endian vectors and the document <code>content_hash</code> at embedding time. <code>embedding_indexes</code> registers spaces keyed by <code>(model, dim, metric, element_type)</code>; the first slice supports <code>cosine</code> and <code>float32</code> only. A different model or dimension is a separate space and <code>vec0</code> table, and model scores are not comparable.</p>
+  <pre data-lang="sql"><code class="language-sql">CREATE VIRTUAL TABLE vec_embeddings_&lt;modelhash&gt;_&lt;dim&gt; USING vec0(
+    bundle_root TEXT PARTITION KEY,
+    doc_key TEXT PRIMARY KEY,      -- bundle_root + '/' + doc_id
+    doc_id TEXT, content_hash TEXT,
+    embedding float[&lt;dim&gt;] distance_metric=cosine
+);</code></pre>
+  <p>Core owns DDL and creates a table lazily on first embed after validating <code>{model, dim, metric, element_type}</code>; search never creates a table. The same transaction writes the document, source row and <code>vec0</code> row, so a failed index write rolls back the write. Embedding input is title, description and body (or metadata text for binary blobs), truncated to <code>8 KiB</code>. The embedder returns base64 float32 bytes; core rejects non-finite values, length mismatches and zero norm, normalizes the vector and stores it. Subprocess/protocol, non-finite and length failures increment a warning and leave the document stored without a vector; a zero-norm vector passes protocol parsing, then fails normalization with <code>invalid embedding vector</code> and rolls back the write (<code>INVALID_REQUEST</code>, exit <code>2</code>) at this snapshot.</p>
+  <h3 id="semantic-search">KNN search, scores and maintenance<a class="anchor" href="#semantic-search" aria-label="Permalink to KNN search, scores and maintenance">#</a></h3>
+  <p>Semantic search embeds the query with the named embedder, looks up the active space matching returned model and dimension, and runs a bundle-scoped KNN query:</p>
+  <pre data-lang="sql"><code class="language-sql">SELECT doc_id, content_hash, distance
+FROM vec_embeddings_&lt;modelhash&gt;_&lt;dim&gt;
+WHERE embedding MATCH vec_f32(?) AND bundle_root = ? AND k = ?;</code></pre>
+  <p>Hits join the bundle's documents for title, path, type, media type and keywords. <code>semantic_score = 1 − distance</code>, rounded to four decimals; hits carry <code>embedding_model</code> and <code>embedding_dim</code> in the optional <code>semantic</code> list, while keyword/fuzzy/hybrid are empty. A missing space or failing embedder fails semantic mode with an actionable error, with no core fallback to lexical search. Encrypted documents are skipped before embedding and never receive vectors or semantic hits. Tokenized, hashed and mixed documents embed their post-privacy stored representation; vectors are local derived data excluded from raw or encrypted export.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="KNN search, scores and maintenance # table">
+    <table class="table-compact">
+      <caption><code>weave embeddings</code> lifecycle commands</caption>
+      <th scope="col"ead><tr><th scope="col">Command</th><th scope="col">Behavior</th></tr></thead>
+      <tbody>
+        <tr><td><code>embeddings list &lt;path&gt; --json</code></td><td>Lists spaces with model, dim, metric, element_type, table, active flag and the bundle's row count.</td></tr>
+        <tr><td><code>embeddings rebuild &lt;path&gt; --model &lt;m&gt;</code></td><td>Re-inserts the bundle partition from durable sources; fails if sources are absent. <code>--with-embedder &lt;name&gt;</code> re-embeds into that model and clears stale rows for removed or empty documents.</td></tr>
+        <tr><td><code>embeddings drop &lt;path&gt; --model &lt;m&gt;</code></td><td>Deletes the bundle's <code>vec0</code> partition and sources; drops table and registry row only when no bundle has source rows. <code>--keep-source</code> removes only index rows, keeping sources and the space registered.</td></tr>
+        <tr><td><code>weave audit &lt;path&gt;</code></td><td>Reports <code>EMBEDDING_STALE</code> on content hash mismatch and <code>EMBEDDING_INDEX_MISMATCH</code> for missing tables or row-count divergence.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="rerank-scorer">
+  <h2 id="rerank-scorer-heading">Rerankers, scorers and blend weights<a class="anchor" href="#rerank-scorer-heading" aria-label="Permalink to Rerankers, scorers and blend weights">#</a></h2>
+  <p>Two optional extension hooks can reorder an existing search result. Both are trusted local discoverable <code>weave-&lt;name&gt;</code> executables in the bundle's <code>.weave/bin</code> or on <code>PATH</code>; neither can add candidates outside the core result set or change the index.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Rerankers, scorers and blend weights # table">
+    <table class="table-compact">
+      <caption>Reranker versus scorer</caption>
+      <th scope="col"ead><tr><th scope="col"></th><th scope="col"><code>--rerank &lt;name&gt;</code></th><th scope="col"><code>--scorer &lt;name&gt;</code></th></tr></thead>
+      <tbody>
+        <tr><td>Candidate set</td><td>Selected mode's current result list (top-K)</td><td>First <code>--candidate-k</code> results (default <code>100</code>, range <code>1..100</code>, at least <code>--top-k</code>)</td></tr>
+        <tr><td>Context sent</td><td>Query and candidate IDs with keyword/lexical/fuzzy scores</td><td>Safe document context: ID, path, title, description, type, status, up to 64 keywords, bounded masked snippet, normalized scores</td></tr>
+        <tr><td>Blend</td><td>Fixed <code>0.5 × core + 0.5 × rerank</code></td><td><code>(1 - w) × core + w × scorer</code>; <code>--scorer-weight</code> default <code>0.5</code>, range <code>0..1</code></td></tr>
+        <tr><td>Response additions</td><td><code>rerank_score</code>; selected-mode score becomes blended score</td><td><code>scorer_score</code>; response <code>scorer: {name, weight, candidate_k}</code>; selected-mode score becomes blended score</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3 id="rerank-details">Rerank behavior<a class="anchor" href="#rerank-details" aria-label="Permalink to Rerank behavior">#</a></h3>
+  <p><code>--rerank</code> sends the query and current selected list to the reranker. The response must give exactly one finite numeric score per candidate ID; finite scores outside <code>[0,1]</code> are clamped, while NaN/Inf, missing/wrong/duplicate IDs and malformed JSON are protocol errors. Core blends at fixed 0.5/0.5, re-sorts by blended score descending then ID ascending, and records <code>rerank_score</code>. It is valid only on search; explain rejects it. A missing extension fails with its extension error code; a runtime failure or timeout keeps core results unchanged, emits one stderr warning and exits <code>0</code>.</p>
+  <h3 id="scorer-details">Scorer behavior<a class="anchor" href="#scorer-details" aria-label="Permalink to Scorer behavior">#</a></h3>
+  <pre data-lang="sh"><code class="language-sh">weave search ~/notes "zero cgo database" --scorer semantic \
+  --scorer-weight 0.8 --candidate-k 100 --timeout 10s --json
+weave explain ~/notes "zero cgo database" --scorer semantic --id docs/adr-004 --json</code></pre>
+  <p>Retrieval runs first with <code>--candidate-k</code> as the selected mode's limit (<code>keyword</code>, <code>fuzzy</code>, <code>hybrid</code> or <code>bm25</code>; semantic is rejected). The <code>scorer_request</code> carries protocol version, query, mode, <code>candidate_k</code> and exactly that many candidates ordered by core rank. Raw frontmatter, file bodies, keys and encrypted content are never sent; only searchable, non-encrypted candidates are included. The scorer must return exactly one finite numeric score per candidate ID; finite values outside <code>[0,1]</code> are clamped, while additions, omissions, duplicates, NaN/Inf, invalid JSON, wrong protocol version or oversized frames are protocol errors. The request frame cap is <code>8 MiB</code>, response cap <code>1 MiB</code>, and timeout default <code>10 s</code> (<code>--timeout</code> overrides). The spec caps snippets at <code>2 KiB</code>; the core generator emits a shorter masked window around a match.</p>
+  <ul class="checks">
+    <li><code>--scorer-weight 0</code> skips the extension invocation and omits <code>scorer_score</code>/<code>scorer</code> metadata, but retrieval still uses <code>--candidate-k</code> and this snapshot does not truncate the response back to <code>--top-k</code>; set <code>--candidate-k</code> equal to <code>--top-k</code> when you need the exact core top-K. Weight <code>1</code> ranks the candidate set solely by scorer score, then ID ascending.</li>
+    <li>Between <code>0</code> and <code>1</code>, final score is <code>(1 - w) × core + w × scorer</code>, rounded to four decimals, with ties broken by ID ascending.</li>
+    <li><code>--scorer</code> and <code>--rerank</code> are mutually exclusive; <code>--scorer-weight</code> and <code>--candidate-k</code> require <code>--scorer</code>; invalid ranges are usage errors (exit <code>2</code>).</li>
+    <li>A missing scorer executable fails before search output with <code>EXTENSION_NOT_FOUND</code> (exit <code>2</code>); an unmet manifest requirement is <code>EXTENSION_REQUIREMENT_UNMET</code> (exit <code>1</code>).</li>
+    <li>Runtime failures, timeouts and protocol violations keep core results unchanged, emit one warning on stderr and exit <code>0</code>; failed scorers are not retried.</li>
+    <li>Scorer explain adds <code>explain_scorer</code> and updates <code>rank</code> to the blended order while leaving core evidence intact; failure returns core evidence with a warning and exit <code>0</code>.</li>
+  </ul>
+  <p>Scorer flags are wired into CLI search and explain; MCP scorer arguments are deferred to a separate additive tool-schema change. Rerank and scorer extensions inherit environment and working directory, so operators are responsible for what a trusted extension reads.</p>
+</section>
+
+<section id="explain">
+  <h2 id="explain-heading">Explaining a result with <code>weave explain</code><a class="anchor" href="#explain-heading" aria-label="Permalink to Explaining a result with weave explain">#</a></h2>
+  <p><code>weave explain</code> answers why one document matched and where it ranked, reusing production scoring logic. It accepts <code>--mode hybrid|keyword|fuzzy|bm25</code> (default hybrid), <code>--top-k</code> <code>1..100</code> (default 10), <code>--id &lt;concept-id&gt;</code> and the same <code>--scorer</code> flags as search. It rejects <code>--where</code> and <code>--rerank</code>, and semantic mode is not explainable in this slice.</p>
+  <pre data-lang="sh"><code class="language-sh">weave explain ~/notes "oauth tokn" --mode hybrid --top-k 5 --json
+weave explain ~/notes "alpha beta" --mode bm25 --id both --json
+weave explain ~/notes "oauth sec" --mode keyword --json</code></pre>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Explaining a result with weave explain # table">
+    <table class="table-compact">
+      <caption><code>ExplainResult</code> structure</caption>
+      <th scope="col"ead><tr><th scope="col">Field</th><th scope="col">Contents</th></tr></thead>
+      <tbody>
+        <tr><td><code>query</code>, <code>mode</code>, <code>top_k</code>, <code>id</code>, <code>rank</code>, <code>found</code></td><td>Echoed request and resolved target. <code>rank</code> is 1-based inside the selected mode's top-K, or <code>0</code> for a known document outside top-K. <code>found</code> is true for any existing target.</td></tr>
+        <tr><td><code>keyword</code></td><td><code>score</code>, <code>matched_keywords</code>, <code>tokens[]</code> with <code>query_token</code>, <code>matched_keyword</code>, <code>match</code> (<code>exact</code>/<code>prefix</code>/<code>none</code>), <code>score</code>.</td></tr>
+        <tr><td><code>fuzzy</code></td><td><code>score</code>, <code>matched_fields</code>, <code>fields[]</code> (<code>field</code>, <code>score</code>, <code>weight</code>, <code>contribution</code>), <code>tokens[]</code> (<code>query_token</code>, <code>matched_token</code>, <code>field</code>, <code>similarity</code>), optional <code>snippet</code>.</td></tr>
+        <tr><td><code>hybrid</code></td><td><code>keyword_weight</code>, optional <code>lexical_weight</code>, <code>fuzzy_weight</code>, <code>total</code>. Persistent hybrid reports <code>keyword_weight: 0</code>, <code>lexical_weight: 0.50</code>, <code>fuzzy_weight: 0.50</code>; legacy uses keyword <code>0.50</code> and fuzzy <code>0.50</code>.</td></tr>
+        <tr><td><code>lexical</code></td><td>For <code>--mode bm25</code> and persistent hybrid: <code>raw_score</code>, normalized <code>score</code>, <code>matched_fields</code>, per-positive-term <code>tokens[]</code> (<code>query_token</code>, <code>matched</code>, <code>contribution</code>).</td></tr>
+        <tr><td><code>explain_scorer</code></td><td>When a scorer is active: <code>name</code>, <code>weight</code>, <code>candidate_k</code>, <code>core_score</code>, <code>scorer_score</code>, <code>final_score</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Without <code>--id</code>, explain targets the rank-1 result in the selected mode. A known target outside top-K still has component scores computed directly and reports <code>rank: 0</code>. An unknown ID, empty query, or query with no result to explain returns <code>CONCEPT_NOT_FOUND</code> with exit <code>1</code>. Invalid parameters return <code>INVALID_REQUEST</code> with exit <code>2</code>; <code>--mode bm25 --no-db</code> is also <code>INVALID_REQUEST</code> with exit <code>2</code>. Scores round to four decimals like search; token/field evidence sorts deterministically, and repeated explanations are identical.</p>
+  <h3 id="explain-example">Worked example and search consistency<a class="anchor" href="#explain-example" aria-label="Permalink to Worked example and search consistency">#</a></h3>
+  <p>Query <code>oauth tokn</code> with <code>--mode hybrid</code> against <code>oauth-token-rotation</code> produces this human explanation (JSON carries the same values plus arrays):</p>
+  <pre data-lang="text"><code class="language-text">query: oauth tokn
+mode: hybrid (top 10)
+result: oauth-token-rotation  rank 1
+
+keyword  0.000
+
+fuzzy    0.879
+  title        0.900  weight 1.00  contribution 0.474
+  description  0.833  weight 0.60  contribution 0.263
+  body         0.900  weight 0.30  contribution 0.142
+
+lexical  raw 2.523  normalized 0.993
+  title / keywords / description / body matched
+  oauth  contribution 2.523
+  tokn  contribution 0.000
+
+hybrid   0.936
+  0.50 * 0.993 (lexical) + 0.50 * 0.879 (fuzzy)</code></pre>
+  <p>The JSON breakdown includes <code>"hybrid":{"keyword_weight":0,"lexical_weight":0.5,"fuzzy_weight":0.5,"total":0.9361}</code>, <code>"fuzzy":{"score":0.8789,...}</code> and <code>"lexical":{"raw_score":2.5232786310165825,"score":0.9933,"matched_fields":["title","keywords","description","body"],"tokens":[{"query_token":"oauth","matched":true,"contribution":2.5232786310165825},{"query_token":"tokn","matched":false,"contribution":0}]}</code>. Fuzzy evidence records six matches: <code>oauth</code> in all three fields at <code>1</code>; <code>tokn</code> to <code>token</code> in title and body at <code>0.8</code>, and to <code>tokens</code> in description at <code>0.6667</code>. Hybrid total <code>0.5 × 0.9933 + 0.5 × 0.8789 = 0.9361</code> matches the search hit. Raw BM25 scores and lexical contributions stay full precision; normalized scores, components and token evidence round to four decimals.</p>
+  <div class="callout tip">
+    <p class="callout-title">Debugging workflow</p>
+    <p>Reproduce search with the same explicit <code>--mode</code>, <code>--top-k</code> and scorer flags, then explain the candidate with <code>--id</code>. Inspect keyword token matches, fuzzy field contributions/similarities, lexical raw score/matched fields/term contributions, and hybrid weights. Remember the snapshot default-mode caveat when comparing unqualified search and explain.</p>
+  </div>
+</section>
+
+<section id="calibration">
+  <h2 id="calibration-heading">Calibration, quality gates and performance context<a class="anchor" href="#calibration-heading" aria-label="Permalink to Calibration, quality gates and performance context">#</a></h2>
+  <p>Ranking changes are guarded by a compact labeled corpus at <code>engine/search/testdata/calibration.json</code> and its fixture bundle. Relevance uses integer grades per expected concept; each case declares a query, mode, top-K and expected hits. It is a regression gate, not a statistical benchmark.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Calibration, quality gates and performance context # table">
+    <table class="table-compact">
+      <caption>Calibration suites at this snapshot</caption>
+      <th scope="col"ead><tr><th scope="col">Suite</th><th scope="col">Cases</th><th scope="col">Floor (NDCG@10 / MRR@10)</th><th scope="col">Measured (dd51591)</th></tr></thead>
+      <tbody>
+        <tr><td>Core keyword/fuzzy/hybrid</td><td>10 cases: exact keyword, prefix, multi-keyword AND, typo, title/description weighting, missing-keywords exclusion and fuzzy inclusion, graph hybrid, empty query</td><td><code>0.75 / 0.70</code></td><td><code>0.9737 / 1.0000</code></td></tr>
+        <tr><td>BM25</td><td>6 cases: multi-token subset, title weighting, phrase, permissive synthetic document, exact parity, title-versus-body</td><td><code>0.70 / 0.60</code></td><td><code>1.0000 / 1.0000</code></td></tr>
+        <tr><td>Persistent hybrid</td><td>2 cases: hybrid typo and graph traversal</td><td><code>0.70 / 0.60</code></td><td><code>0.9779 / 1.0000</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>NDCG@K uses graded gain <code>(2^grade − 1) / log2(rank + 1)</code> normalized by ideal ordering; MRR@K is the reciprocal rank of the first expected hit with grade above zero. The spec also names precision@K and recall@K, but the Go tests assert NDCG@K and MRR@K averages against committed floors. Empty expected lists pass only when ranked lists are empty. The BM25 suite also asserts exact-order parity between keyword search and BM25 for <code>oauth</code>, and persistent hybrid asserts the 50/50 formula and determinism.</p>
+  <ul>
+    <li>Changes to fuzzy threshold <code>0.55</code>, field threshold <code>0.05</code>, field weights <code>1.00/0.60/0.30</code>, hybrid weights <code>0.50/0.50</code> or BM25 weights <code>10/8/4/1</code> require a reviewed calibration diff; baselines cannot be lowered without explicit review.</li>
+    <li>Optimization preserves ranking formulas, scores, response bytes and calibration; Wave 5 changed performance, not ranking.</li>
+    <li>On the pinned 10k corpus (<code>b1e3aaf4…338fe</code>, darwin/arm64 Apple M1 Pro, 10 cores, Go 1.27.5, 2026-12-19) Wave 5 met all CLI budgets:</li>
+  </ul>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Calibration, quality gates and performance context # table">
+    <table class="table-compact">
+      <caption>Wave 5 10k-corpus CLI measurements</caption>
+      <th scope="col"ead><tr><th scope="col">Scenario</th><th scope="col">Measured</th><th scope="col">Budget</th></tr></thead>
+      <tbody>
+        <tr><td>Keyword / fuzzy</td><td><code>52.112 ms</code> / <code>71.545 ms</code></td><td><code>80 ms</code> / <code>120 ms</code></td></tr>
+        <tr><td>BM25 / hybrid</td><td><code>60.575 ms</code> / <code>67.709 ms</code></td><td><code>150 ms</code> / <code>180 ms</code></td></tr>
+        <tr><td>Explain</td><td><code>116.489 ms</code></td><td><code>150 ms</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Wave 5 also recorded store-level BM25 <code>47.645 ms</code>, store-level explain <code>52.596 ms</code>, SQLite size falling from <code>115.172 MB</code> to <code>107.051 MB</code> after schema v13 dropped duplicate <code>search_vocabulary</code>, and index/body ratio from <code>3.411×</code> to <code>0.867×</code>. The earlier Linux reference baseline had failing fuzzy (<code>180 ms</code>) and explain (<code>422 ms</code>) budgets; Wave 5 closed them on the re-measured environment. These are corpus-, machine- and date-specific measurements, not universal guarantees.</p>
+</section>
+
+<section id="limits">
+  <h2 id="limits-heading">Limitations and non-goals<a class="anchor" href="#limits-heading" aria-label="Permalink to Limitations and non-goals">#</a></h2>
+  <div class="split">
+    <div>
+      <h3 id="limits-search">Search and ranking boundaries<a class="anchor" href="#limits-search" aria-label="Permalink to Search and ranking boundaries">#</a></h3>
+      <ul class="crosses">
+        <li><strong>Encrypted documents are unsearchable</strong> in every mode, including semantic, explain, snippets and scorer candidates.</li>
+        <li><strong>Keyword search is not full-text:</strong> strict AND over frontmatter keywords; documents without valid keywords are excluded from keyword mode.</li>
+        <li><strong>Fuzzy is heuristic and fixed:</strong> weights and thresholds are code/calibration constants with no per-query CLI tuning, no stemming or synonyms, and short-token prefix-only matching. A fuzzy score is not a calibrated probability.</li>
+        <li><strong>BM25 requires persistent storage;</strong> <code>--no-db</code> cannot run BM25 or BM25 explain, and field frequencies are not exposed in explain.</li>
+        <li><strong>No cross-space or semantic fusion:</strong> different model or dimension spaces are incomparable; there is no semantic+BM25 hybrid blend or cross-space rank fusion, and the query embedder must match an active stored space.</li>
+        <li><strong>Semantic KNN is brute-force</strong> <code>vec0</code>, not HNSW/IVF; no ANN index or default embedding model exists in core.</li>
+        <li><strong>Filters are narrow:</strong> only <code>type</code>, <code>status</code>, <code>tag</code> and <code>keyword</code> exact matches; no ranges, negation, boolean expressions or filters on explain.</li>
+        <li><strong>Snapshot default-mode caveat:</strong> unqualified persistent search reaches legacy keyword+fuzzy hybrid unless an explicit <code>search_mode</code>/<code>WEAVE_SEARCH_MODE</code> config/env is set, while default explain uses BM25+fuzzy; pass <code>--mode</code> explicitly when comparing.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 id="limits-extensions">Extensions, privacy and scope<a class="anchor" href="#limits-extensions" aria-label="Permalink to Extensions, privacy and scope">#</a></h3>
+      <ul class="crosses">
+        <li><strong>Scorer and rerank trust:</strong> extensions are local executables inheriting environment and working directory; scorer context is bounded and masked, but a trusted extension can read the bundle itself and is not sandboxed.</li>
+        <li><strong>Bounded candidates only:</strong> a scorer reorders at most <code>candidate_k</code> (max <code>100</code>) core candidates and cannot broaden retrieval; rerank uses top-K and a fixed 0.5 blend.</li>
+        <li><strong>Fail-open extensions:</strong> runtime scorer failure returns core results with a warning, masking a broken extension unless stderr is monitored.</li>
+        <li><strong>Tokenizer lock-in:</strong> tokenizers add a subprocess call and identity lock requiring rebuild on change; core does not supply <code>language</code> today.</li>
+        <li><strong>Explain coverage:</strong> keyword, fuzzy, BM25 and hybrid (plus scorer evidence) only; no semantic KNN explanation, filters or LLM prose.</li>
+        <li><strong>No UI or daemon:</strong> CLI-first local index with optional MCP transport; no browser UI, HTTP API or mounted filesystem.</li>
+        <li><strong>Calibration scale:</strong> the small hand-graded corpus protects known behaviors and ordering, not broad real-world ranking quality.</li>
+      </ul>
+    </div>
+  </div>
+  <p>For command and flag lookups see <a href="reference.html">CLI &amp; API reference</a>; for extension discovery and trust see <a href="extensions.html">Extensions</a>; for practical query recipes see <a href="guides.html">Workflows and recipes</a>.</p>
+</section>
+
+        </article>
+        <aside class="toc" aria-label="On this page">
+          <p class="toc-title">On this page</p>
+          <nav id="toc-nav" aria-label="Section navigation">
+<a class="level-2" href="#modes-heading">Search modes at a glance</a>
+<a class="level-2" href="#pipeline-heading">The query pipeline: from text to envelope</a>
+<a class="level-2" href="#filters-tokenizers-heading">Tokenization, field model and filters</a>
+<a class="level-3" href="#builtin-tokenizer">Built-in tokenizer and indexed fields</a>
+<a class="level-3" href="#tokenizer-extensions">Tokenizer extensions and index identity</a>
+<a class="level-3" href="#metadata-filters">Metadata filters with --where</a>
+<a class="level-2" href="#keyword-heading">Keyword search: exact and prefix over curated keywords</a>
+<a class="level-2" href="#fuzzy-heading">Fuzzy search: weighted typo-tolerant similarity</a>
+<a class="level-3" href="#fuzzy-similarity">Token similarity and field scoring</a>
+<a class="level-3" href="#fuzzy-example">Worked example on the calibration bundle</a>
+<a class="level-2" href="#bm25-heading">BM25 lexical ranking with SQLite FTS5</a>
+<a class="level-3" href="#bm25-queries">Query syntax and normalization</a>
+<a class="level-2" href="#hybrid-heading">Hybrid ranking: blending lexical and fuzzy signals</a>
+<a class="level-3" href="#hybrid-persistent">Persistent BM25 + fuzzy</a>
+<a class="level-3" href="#hybrid-legacy">Legacy keyword + fuzzy</a>
+<a class="level-2" href="#semantic-heading">Semantic search and embeddings</a>
+<a class="level-3" href="#semantic-schema">Durable vectors, spaces and vec0</a>
+<a class="level-3" href="#semantic-search">KNN search, scores and maintenance</a>
+<a class="level-2" href="#rerank-scorer-heading">Rerankers, scorers and blend weights</a>
+<a class="level-3" href="#rerank-details">Rerank behavior</a>
+<a class="level-3" href="#scorer-details">Scorer behavior</a>
+<a class="level-2" href="#explain-heading">Explaining a result with weave explain</a>
+<a class="level-3" href="#explain-example">Worked example and search consistency</a>
+<a class="level-2" href="#calibration-heading">Calibration, quality gates and performance context</a>
+<a class="level-2" href="#limits-heading">Limitations and non-goals</a>
+<a class="level-3" href="#limits-search">Search and ranking boundaries</a>
+<a class="level-3" href="#limits-extensions">Extensions, privacy and scope</a>
+          </nav>
+        </aside>
+      </div>
+      <nav class="page-nav" aria-label="Previous and next pages">
+        <a class="prev" href="data-schema.html"><span class="dir">← Previous</span><span class="title">Data &amp; schema</span></a>
+        <a class="next" href="extensions.html"><span class="dir">Next →</span><span class="title">Extensions</span></a>
+      </nav>
+      <footer class="site-footer">
+        <p><strong>Weave documentation</strong> · Snapshot weave dd51591 · docs 4760e21 · Updated 19 December 2026. This site runs entirely offline.</p>
+        <p>Behavioral contracts live in <a href="https://github.com/prulloac/weave-docs/tree/main/specs">weave-docs/specs</a>; implementation and tests live in <a href="https://github.com/prulloac/weave">prulloac/weave</a>. Report documentation issues in the Weave issue tracker.</p>
+      </footer>
+    </main>
+  </div>
+</div>
+<div class="nav-scrim" id="nav-scrim" hidden></div>
+<div class="search-modal" id="search-modal" hidden>
+  <div class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-title">
+    <div class="search-head">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <h2 class="sr-only" id="search-title">Search documentation</h2>
+      <input id="search-input" type="search" placeholder="Search features, commands, tables, concepts…" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search documentation" aria-autocomplete="list" aria-expanded="true" aria-controls="search-results" aria-activedescendant="">
+      <button class="search-close" id="search-close" type="button" aria-label="Close search">Esc</button>
+    </div>
+    <div class="search-results" id="search-results" role="listbox" aria-label="Search results"></div>
+    <p class="sr-only" id="search-status" role="status" aria-live="polite"></p>
+    <div class="search-foot">
+      <span>↑ ↓ navigate</span><span>Enter open</span><span>Esc close</span><span>Works offline</span>
+    </div>
+  </div>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/docs.js" defer></script>
+</body>
+</html>

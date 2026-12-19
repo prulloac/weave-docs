@@ -1,0 +1,607 @@
+<section id="principles">
+  <h2 id="principles-heading">Design principles and invariants</h2>
+  <p class="lead-in">Weave is a single static Go binary wrapped around a transport-neutral operations core, an in-memory engine, an optional pure-Go SQLite index and optional subprocess extensions. This snapshot describes <code>weave</code> at <code>0.13.0-29-gdd51591</code> with SQLite schema v13 after the Wave 5 optimization pass.</p>
+  <p>These invariants explain the boundaries, envelopes and failure modes below.</p>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <caption>Architectural invariants and enforcement</caption>
+      <thead><tr><th>Invariant</th><th>Consequence</th><th>Enforced by</th></tr></thead>
+      <tbody>
+        <tr><td><strong>CLI-first, one contract</strong></td><td><code>cmd/weave</code> owns argv, config, output and exit codes; MCP is a second transport over the same operations.</td><td><code>internal/archcheck</code>, contract goldens</td></tr>
+        <tr><td><strong>Local-first, no telemetry</strong></td><td>Core parsing, indexing, search, export and MCP stay local; network needs an explicitly invoked extension or an operator-started TCP listener.</td><td>README guarantees, trust and redaction rules</td></tr>
+        <tr><td><strong>Files source; SQLite index</strong></td><td>Source rows are bundle-scoped and rebuildable; <code>--no-db</code> runs the same engine transiently.</td><td>Bundle-root scoping, transactional writes</td></tr>
+        <tr><td><strong>Deterministic envelopes</strong></td><td>One sorted <code>weave.cli/v1</code> envelope, POSIX paths, four-decimal scores; additive v1 changes until 1.0.0.</td><td>Schemas, goldens, <code>schema-diff</code></td></tr>
+        <tr><td><strong>Calibrated ranking</strong></td><td><code>top_k</code> default 10 (max 100); explicit persistent hybrid is 50/50 normalized BM25 + fuzzy, while <code>--no-db</code> uses keyword + fuzzy. At this snapshot an unqualified persistent search (no <code>--mode</code> and no explicit config/env <code>search_mode</code>) uses keyword + fuzzy and still reports <code>mode: "hybrid"</code>; pass <code>--mode hybrid</code> or explicitly set <code>search_mode: hybrid</code>. Persistent <code>explain</code> with omitted <code>--mode</code> defaults to BM25+fuzzy.</td><td>Calibration and BM25 tests</td></tr>
+        <tr><td><strong>Extension boundary</strong></td><td>Optional capabilities are standalone executables with versioned JSON over stdio; no core Go internals linked.</td><td>Manifests, bounds, trust gate</td></tr>
+        <tr><td><strong>One writer per workspace index</strong></td><td>Advisory lock; SQLite WAL, one connection, immediate transactions, busy timeout.</td><td><code>internal/lockfile</code>, <code>INDEX_LOCKED</code></td></tr>
+        <tr><td><strong>Pure-Go static build</strong></td><td>No CGO; YAML, JSON Schema, zstd, fsnotify, pure-Go SQLite plus <code>vec</code>.</td><td><code>go.mod</code>, release workflow</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="callout note">
+    <p class="callout-title">Deliberately absent</p>
+    <p>No HTTP API, daemon, mount, browser UI (ADR 0001) or telemetry. Federated search, cross-source graph traversal and multi-tenant MCP hosting are non-goals.</p>
+  </aside>
+</section>
+
+<section id="system-context">
+  <h2 id="system-context-heading">System context and components</h2>
+  <p>Weave parses OKF bundles into an immutable engine, optionally persists a bundle-scoped SQLite index, and exposes the same operations to CLI and MCP.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 880 500" role="img" aria-labelledby="arch-sys-title arch-sys-desc">
+      <title id="arch-sys-title">Weave system context and components</title>
+      <desc id="arch-sys-desc">A Markdown OKF bundle flows through the parser into the engine core. CLI and MCP transports send requests to the transport-neutral operations layer, which reads from the engine and uses the SQLite storage adapter. Watch syncs changes into SQLite; optional weave-name subprocess extensions sit beside the engine.</desc>
+      <defs>
+        <marker id="arrow-arch-sys" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--muted)"/>
+        </marker>
+        <marker id="arrow-arch-sys-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--accent)"/>
+        </marker>
+      </defs>
+
+      <rect class="dg-box-soft" x="20" y="28" width="150" height="96" rx="10"/>
+      <text class="dg-strong" x="95" y="58" text-anchor="middle">Markdown / OKF bundle</text>
+      <text class="dg-small dg-muted" x="95" y="78" text-anchor="middle">frontmatter · links</text>
+      <text class="dg-small dg-muted" x="95" y="96" text-anchor="middle">blob assets</text>
+      <text class="dg-small dg-muted" x="95" y="114" text-anchor="middle">.weave/types · .weave/bin</text>
+
+      <rect class="dg-box" x="204" y="28" width="170" height="96" rx="10"/>
+      <text class="dg-strong" x="289" y="58" text-anchor="middle">Parser + validator</text>
+      <text class="dg-small dg-muted" x="289" y="78" text-anchor="middle">engine/okf</text>
+      <text class="dg-small dg-muted" x="289" y="96" text-anchor="middle">OKF profile + per-type</text>
+      <text class="dg-small dg-muted" x="289" y="114" text-anchor="middle">links · privacy spans</text>
+
+      <rect class="dg-box-accent" x="426" y="20" width="234" height="116" rx="10"/>
+      <text class="dg-strong" x="543" y="46" text-anchor="middle">Engine core</text>
+      <text class="dg-small" x="543" y="66" text-anchor="middle">graph · nav · search</text>
+      <text class="dg-small" x="543" y="84" text-anchor="middle">audit · relate · privacy</text>
+      <text class="dg-small" x="543" y="102" text-anchor="middle">compression · codecs</text>
+      <text class="dg-small" x="543" y="120" text-anchor="middle">assets · move</text>
+
+      <rect class="dg-box-soft" x="700" y="20" width="160" height="116" rx="10" stroke-dasharray="5 4"/>
+      <text class="dg-strong" x="780" y="46" text-anchor="middle">weave-&lt;name&gt;</text>
+      <text class="dg-small dg-muted" x="780" y="66" text-anchor="middle">subprocess extensions</text>
+      <text class="dg-small dg-muted" x="780" y="84" text-anchor="middle">enrich · rerank · scorer</text>
+      <text class="dg-small dg-muted" x="780" y="102" text-anchor="middle">embed · tokenize · project</text>
+      <text class="dg-small dg-muted" x="780" y="120" text-anchor="middle">source · codec · crypto</text>
+
+      <line class="dg-line" x1="170" y1="76" x2="204" y2="76" marker-end="url(#arrow-arch-sys)"/>
+      <line class="dg-line" x1="374" y1="76" x2="426" y2="76" marker-end="url(#arrow-arch-sys)"/>
+      <line class="dg-line dg-dash" x1="660" y1="78" x2="700" y2="78" marker-end="url(#arrow-arch-sys)"/>
+
+      <rect class="dg-box" x="32" y="200" width="170" height="96" rx="10"/>
+      <text class="dg-strong" x="117" y="230" text-anchor="middle">CLI · cmd/weave</text>
+      <text class="dg-small dg-muted" x="117" y="250" text-anchor="middle">argv · config · output</text>
+      <text class="dg-small dg-muted" x="117" y="268" text-anchor="middle">envelopes · exit codes</text>
+      <text class="dg-small dg-muted" x="117" y="286" text-anchor="middle">watch · workspace lock</text>
+
+      <rect class="dg-box-accent" x="322" y="192" width="232" height="112" rx="10"/>
+      <text class="dg-strong" x="438" y="220" text-anchor="middle">Operations · engine/operations</text>
+      <text class="dg-small" x="438" y="240" text-anchor="middle">OperationRequest → envelope</text>
+      <text class="dg-small" x="438" y="258" text-anchor="middle">dispatch tables + error map</text>
+      <text class="dg-small" x="438" y="276" text-anchor="middle">reads · writes · extensions</text>
+      <text class="dg-small" x="438" y="294" text-anchor="middle">search · ingest · sync · audit</text>
+
+      <rect class="dg-box" x="684" y="200" width="172" height="96" rx="10"/>
+      <text class="dg-strong" x="770" y="230" text-anchor="middle">MCP server</text>
+      <text class="dg-small dg-muted" x="770" y="250" text-anchor="middle">JSON-RPC transport</text>
+      <text class="dg-small dg-muted" x="770" y="268" text-anchor="middle">stdio / TCP · auth</text>
+      <text class="dg-small dg-muted" x="770" y="286" text-anchor="middle">tools · resources</text>
+
+      <line class="dg-line" x1="202" y1="246" x2="322" y2="246" marker-end="url(#arrow-arch-sys)"/>
+      <text class="dg-small dg-muted" x="262" y="238" text-anchor="middle">request</text>
+      <line class="dg-line" x1="684" y1="246" x2="554" y2="246" marker-end="url(#arrow-arch-sys)"/>
+      <text class="dg-small dg-muted" x="619" y="238" text-anchor="middle">request</text>
+      <line class="dg-line-accent" x1="438" y1="192" x2="438" y2="136" marker-end="url(#arrow-arch-sys-accent)"/>
+      <text class="dg-small dg-muted" x="446" y="170">reads via engine</text>
+      <line class="dg-line-accent" x1="438" y1="304" x2="438" y2="350" marker-end="url(#arrow-arch-sys-accent)"/>
+      <text class="dg-small dg-muted" x="446" y="332">persistent ops</text>
+
+      <rect class="dg-box-warm" x="220" y="350" width="266" height="120" rx="10"/>
+      <text class="dg-strong" x="353" y="378" text-anchor="middle">SQLite storage adapter</text>
+      <text class="dg-small" x="353" y="398" text-anchor="middle">modernc.org/sqlite · schema v13</text>
+      <text class="dg-small" x="353" y="416" text-anchor="middle">bundles · documents · edges</text>
+      <text class="dg-small" x="353" y="434" text-anchor="middle">FTS5 · search_tokens · vec0</text>
+      <text class="dg-small" x="353" y="452" text-anchor="middle">embeddings · extension data · sources</text>
+
+      <rect class="dg-box" x="540" y="350" width="160" height="120" rx="10"/>
+      <text class="dg-strong" x="620" y="378" text-anchor="middle">Watch</text>
+      <text class="dg-small dg-muted" x="620" y="398" text-anchor="middle">watch/</text>
+      <text class="dg-small dg-muted" x="620" y="416" text-anchor="middle">fsnotify + 500 ms</text>
+      <text class="dg-small dg-muted" x="620" y="434" text-anchor="middle">snapshot fallback</text>
+      <text class="dg-small dg-muted" x="620" y="452" text-anchor="middle">coalesced reconcile</text>
+      <line class="dg-line" x1="540" y1="410" x2="486" y2="410" marker-end="url(#arrow-arch-sys)"/>
+      <text class="dg-small dg-muted" x="513" y="402" text-anchor="middle">Sync</text>
+
+      <text class="dg-small dg-muted" x="32" y="382">Files are authoritative;</text>
+      <text class="dg-small dg-muted" x="32" y="398">SQLite is a bundle-scoped,</text>
+      <text class="dg-small dg-muted" x="32" y="414">rebuildable index.</text>
+      <text class="dg-small dg-muted" x="32" y="438">--no-db proves the core</text>
+      <text class="dg-small dg-muted" x="32" y="454">runs without persistence.</text>
+    </svg>
+    <figcaption>CLI and MCP are transports over one operations layer. The engine needs only the contract and parsed bundle; SQLite, watch and extensions sit at the edges.</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <caption>Components and responsibilities</caption>
+      <thead><tr><th>Component</th><th>Package / location</th><th>Responsibility</th></tr></thead>
+      <tbody>
+        <tr><td>Parser and validator</td><td><code>engine/okf</code>, <code>engine/typeschema</code></td><td>Parse, frontmatter, links, validation, privacy spans, per-type schemas, cache.</td></tr>
+        <tr><td>Engine core</td><td><code>engine/</code> subpackages</td><td>Bundle, graph, search, nav, audit, relate, privacy, compression, codecs, assets, moves.</td></tr>
+        <tr><td>Operations</td><td><code>engine/operations</code></td><td>Dispatch, multi-source merging, error mapping, extensions, envelopes.</td></tr>
+        <tr><td>CLI</td><td><code>cmd/weave</code></td><td>Flags/config, workspace lock, watch/MCP startup, rendering, exit codes.</td></tr>
+        <tr><td>MCP server</td><td><code>mcp/</code></td><td>In-process tools/resources; JSON-RPC over stdio/TCP with token auth.</td></tr>
+        <tr><td>SQLite adapter</td><td><code>storage/sqlite</code></td><td>Schema v13, transactions, FTS5, postings, embeddings/<code>vec0</code>, registry, extension data.</td></tr>
+        <tr><td>Watch</td><td><code>watch/</code></td><td>fsnotify with 500 ms polling fallback; coalesced sync reconciliation.</td></tr>
+        <tr><td>Extensions</td><td><code>engine/extensions</code>, <code>codecs</code>, <code>privacy</code></td><td>Discovery, manifests, requirements, trust gate, bounded runner, role registry, batching.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>First-party repositories: <code>weave-ai</code>, <code>weave-code</code>, <code>weave-git</code>, <code>weave-image</code> and <code>weave-codec-lz4</code>; see the <a href="extensions.html">extensions page</a>.</p>
+</section>
+
+<section id="packages">
+  <h2 id="packages-heading">Packages, layers and dependency direction</h2>
+  <p><code>contract/v1</code> is the shared vocabulary; <code>engine/*</code> holds parsing, graph, search and domain transforms; <code>engine/operations</code> is the only engine package allowed to coordinate storage; <code>storage/sqlite</code>, <code>watch</code> and <code>mcp</code> are adapters; <code>cmd/weave</code> is the composition root.</p>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <caption>Layer roles</caption>
+      <thead><tr><th>Layer</th><th>Packages</th><th>Owns</th></tr></thead>
+      <tbody>
+        <tr><td>Contract</td><td><code>contract/v1</code></td><td>Schema, types, envelopes, goldens; imports no internal package.</td></tr>
+        <tr><td>Engine computation</td><td><code>engine/okf</code>, <code>assets</code>, <code>graph</code>, <code>audit</code>, <code>relate</code>, <code>search</code>, <code>nav</code>, <code>privacy</code>, <code>compression</code>, <code>codecs</code>, <code>extensions</code>, <code>typeschema</code>, <code>move</code></td><td>Parsing, graph, retrieval, audit, privacy, compression, extension protocol.</td></tr>
+        <tr><td>Operations</td><td><code>engine/operations</code></td><td>Routing, error codes, envelopes; bridges engine, contract and SQLite.</td></tr>
+        <tr><td>Storage adapter</td><td><code>storage/sqlite</code></td><td>Schema, queries, transactions, FTS, postings, embeddings, registry.</td></tr>
+        <tr><td>Transports / background</td><td><code>mcp</code>, <code>watch</code></td><td>MCP JSON-RPC tools/resources; filesystem watch and sync loop.</td></tr>
+        <tr><td>Composition / tools</td><td><code>cmd/weave</code>, <code>internal/archcheck</code>, <code>internal/lockfile</code>, <code>cmd/bench</code>, contract/doc tools</td><td>Process boundary and wiring; import checker, advisory lock, benchmark and release tooling.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3 id="dependency-rules">Forbidden dependency directions</h3>
+  <p><code>weave/internal/archcheck/archcheck.go</code> encodes these rules; <code>go test ./internal/archcheck -run TestDependencyDirection -v</code> checks the real import graph.</p>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <caption>Import-direction rules enforced by archcheck</caption>
+      <thead><tr><th>Source</th><th>Must not import</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td><code>contract/...</code></td><td>Any Weave internal package</td><td>Dependency-free leaf shared by all layers and hosts.</td></tr>
+        <tr><td><code>engine/...</code> except <code>engine/operations</code></td><td><code>storage/...</code>, <code>cmd/...</code>, <code>mcp</code>, <code>watch</code>, <code>internal/...</code></td><td>Core runs on a parsed bundle with no database, transport or process state, keeping <code>--no-db</code> and persistent reads identical.</td></tr>
+        <tr><td><code>engine/operations</code></td><td><code>mcp</code>, <code>cmd/...</code>, <code>watch</code></td><td>Operations sits below both transports.</td></tr>
+        <tr><td><code>storage/...</code></td><td><code>cmd/...</code>, <code>mcp</code>, <code>watch</code>, <code>engine/operations</code></td><td>Persistence never calls up into orchestration or lifecycle.</td></tr>
+        <tr><td><code>mcp</code></td><td><code>cmd/...</code>, <code>watch</code>, <code>storage/...</code></td><td>MCP adapts the executor only; composition stays in <code>cmd/weave</code>.</td></tr>
+        <tr><td><code>watch</code></td><td><code>cmd/...</code>, <code>mcp</code></td><td>Watcher calls store sync and callbacks, not output or sessions.</td></tr>
+        <tr><td><code>cmd/weave</code></td><td>—</td><td>Composition root; only owner of args, env, output and exit codes.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="callout tip">
+    <p class="callout-title">Why the rules matter</p>
+    <p>They keep the graph acyclic and boundaries testable in isolation: the engine runs without SQLite, storage without a CLI, MCP without sockets. Fast paths stay out of the core — persistent shortcuts live in <code>engine/operations</code> plus <code>storage/sqlite</code>, never by making <code>engine/search</code> import SQLite.</p>
+  </aside>
+</section>
+
+<section id="request-lifecycle">
+  <h2 id="request-lifecycle-heading">Request lifecycle: from argv to envelope</h2>
+  <p>Example: <code>weave search ~/notes "oauth token" --json --mode hybrid --top-k 5</code>. The CLI builds one <code>contractv1.OperationRequest</code>, the executor routes it, and the result becomes an envelope. MCP builds the same request shape.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 960 430" role="img" aria-labelledby="arch-req-title arch-req-desc">
+      <title id="arch-req-title">Request lifecycle from CLI to envelope</title>
+      <desc id="arch-req-desc">CLI flags and config build an OperationRequest. Executor dispatch selects a persistent SQLite fast path for search, keyword, BM25, hybrid or semantic requests, or opens an engine through engine.Open or LoadBundle for no-db and bundle reads. Both paths return a result or error to the CLI or MCP renderer.</desc>
+      <defs>
+        <marker id="arrow-arch-req" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--muted)"/>
+        </marker>
+        <marker id="arrow-arch-req-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--accent)"/>
+        </marker>
+      </defs>
+
+      <rect class="dg-box" x="14" y="60" width="150" height="160" rx="10"/>
+      <text class="dg-strong" x="89" y="86" text-anchor="middle">1 · CLI entry</text>
+      <text class="dg-small dg-muted" x="89" y="108" text-anchor="middle">argv + flags</text>
+      <text class="dg-small dg-muted" x="89" y="126" text-anchor="middle">config file + env</text>
+      <text class="dg-small dg-muted" x="89" y="144" text-anchor="middle">flag validation</text>
+      <text class="dg-small dg-muted" x="89" y="162" text-anchor="middle">workspace / sources</text>
+      <text class="dg-small dg-muted" x="89" y="180" text-anchor="middle">JSON vs human mode</text>
+
+      <rect class="dg-box" x="196" y="60" width="158" height="160" rx="10"/>
+      <text class="dg-strong" x="275" y="86" text-anchor="middle">2 · Request</text>
+      <text class="dg-small dg-muted" x="275" y="108" text-anchor="middle">contract/v1</text>
+      <text class="dg-mono" x="275" y="130" text-anchor="middle">OperationRequest</text>
+      <text class="dg-small" x="275" y="150" text-anchor="middle">Op = search</text>
+      <text class="dg-small" x="275" y="168" text-anchor="middle">Path · Query · Mode</text>
+      <text class="dg-small" x="275" y="186" text-anchor="middle">TopK · Filters · Scorer</text>
+      <text class="dg-small" x="275" y="204" text-anchor="middle">DB · NoDB · Sources</text>
+
+      <rect class="dg-box-accent" x="386" y="60" width="184" height="160" rx="10"/>
+      <text class="dg-strong" x="478" y="86" text-anchor="middle">3 · Executor</text>
+      <text class="dg-small" x="478" y="108" text-anchor="middle">Execute(ctx, request)</text>
+      <text class="dg-small" x="478" y="127" text-anchor="middle">preflight / multi-source</text>
+      <text class="dg-small" x="478" y="145" text-anchor="middle">write handlers</text>
+      <text class="dg-small" x="478" y="163" text-anchor="middle">resolve read path</text>
+      <text class="dg-small" x="478" y="181" text-anchor="middle">persistent fast path</text>
+      <text class="dg-small" x="478" y="199" text-anchor="middle">engine fallback</text>
+
+      <rect class="dg-box-warm" x="604" y="26" width="170" height="120" rx="10"/>
+      <text class="dg-strong" x="689" y="52" text-anchor="middle">Persistent SQLite path</text>
+      <text class="dg-small" x="689" y="72" text-anchor="middle">OpenExisting + HasBundle</text>
+      <text class="dg-small" x="689" y="90" text-anchor="middle">BM25 / keyword / fuzzy</text>
+      <text class="dg-small" x="689" y="108" text-anchor="middle">hybrid / semantic / explain</text>
+      <text class="dg-small" x="689" y="126" text-anchor="middle">direct store query</text>
+
+      <rect class="dg-box" x="604" y="198" width="170" height="120" rx="10"/>
+      <text class="dg-strong" x="689" y="224" text-anchor="middle">Engine path</text>
+      <text class="dg-small" x="689" y="244" text-anchor="middle">engine.Open for --no-db</text>
+      <text class="dg-small" x="689" y="262" text-anchor="middle">LoadBundle → FromBundle</text>
+      <text class="dg-small" x="689" y="280" text-anchor="middle">graph · nav · search</text>
+      <text class="dg-small" x="689" y="298" text-anchor="middle">audit · relate · show · export</text>
+
+      <rect class="dg-box-accent" x="806" y="60" width="140" height="160" rx="10"/>
+      <text class="dg-strong" x="876" y="86" text-anchor="middle">4 · Envelope</text>
+      <text class="dg-small" x="876" y="108" text-anchor="middle">success / failure</text>
+      <text class="dg-small" x="876" y="126" text-anchor="middle">result or error</text>
+      <text class="dg-small" x="876" y="144" text-anchor="middle">weave.cli/v1</text>
+      <text class="dg-small" x="876" y="162" text-anchor="middle">CLI JSON / human</text>
+      <text class="dg-small" x="876" y="180" text-anchor="middle">MCP structuredContent</text>
+      <text class="dg-small" x="876" y="198" text-anchor="middle">exit code 0–3</text>
+
+      <line class="dg-line" x1="164" y1="140" x2="196" y2="140" marker-end="url(#arrow-arch-req)"/>
+      <line class="dg-line" x1="354" y1="140" x2="386" y2="140" marker-end="url(#arrow-arch-req)"/>
+      <path class="dg-line-accent" d="M570 130 H588 V86 H604" fill="none" marker-end="url(#arrow-arch-req-accent)"/>
+      <text class="dg-small dg-muted" x="594" y="78" text-anchor="middle">persistent</text>
+      <path class="dg-line" d="M570 190 H588 V258 H604" fill="none" marker-end="url(#arrow-arch-req)"/>
+      <text class="dg-small dg-muted" x="594" y="250" text-anchor="middle">engine</text>
+      <line class="dg-line-accent" x1="774" y1="86" x2="806" y2="140" marker-end="url(#arrow-arch-req-accent)"/>
+      <line class="dg-line" x1="774" y1="258" x2="806" y2="140" marker-end="url(#arrow-arch-req)"/>
+      <line class="dg-line dg-dash" x1="689" y1="146" x2="689" y2="198" marker-end="url(#arrow-arch-req)"/>
+      <text class="dg-small dg-muted" x="697" y="176">postings unavailable</text>
+
+      <text class="dg-small dg-muted" x="14" y="350">CLI renders one JSON envelope on stdout (diagnostics on stderr), or human text.</text>
+      <text class="dg-small dg-muted" x="14" y="370">MCP reuses the same Executor: tool results carry the same payload; failures map to stable codes.</text>
+      <text class="dg-small dg-muted" x="14" y="390">Exit codes: 0 success · 1 runtime / no match · 2 usage / invalid request · 3 permission or privacy key.</text>
+    </svg>
+    <figcaption>The executor chooses a persistent SQLite fast path or the engine, then wraps the outcome in an envelope. CLI and MCP differ only in presentation.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>
+      <h3 id="step-config-flags">Resolve config and flags</h3>
+      <p>Precedence is flag → env → file → default; <code>--no-db</code> and <code>--db</code> conflict; <code>--workspace</code> builds a multi-source request.</p>
+    </li>
+    <li>
+      <h3 id="step-build-request">Build the request</h3>
+      <p><code>buildRequest</code> sets <code>Op</code>, <code>Path</code>, <code>Query</code>, <code>Mode</code>, <code>TopK</code> and <code>--where</code> filters; shared flags add <code>DB</code>, <code>NoDB</code>, ingest mode, <code>Codec</code>, extension names, <code>Sources</code>, <code>TimeoutMS</code> and export/move fields.</p>
+    </li>
+    <li>
+      <h3 id="step-execute-dispatch">Dispatch in <code>Execute</code></h3>
+      <p>Preflight covers <code>contract</code>, <code>version</code>, <code>extensions</code>, <code>codecs</code>, <code>export</code>, <code>store</code>; multi-source uses <code>executeMulti</code>; write handlers cover <code>ingest</code>, <code>rebuild</code>, <code>sync</code>, <code>mv</code>.</p>
+    </li>
+    <li>
+      <h3 id="step-query-path">Choose the query path</h3>
+      <p><code>resolveReadPath</code> maps path or source identity to a stored root. Persistent fast paths query SQLite for fuzzy/hybrid, keyword, BM25, semantic and explain; other reads open an engine (<code>engine.Open</code> for <code>--no-db</code>, or <code>OpenExisting</code> + <code>HasBundle</code> + <code>LoadBundle</code> + <code>FromBundle</code>).</p>
+    </li>
+    <li>
+      <h3 id="step-wrap-render">Wrap and render</h3>
+      <p>The CLI prints one envelope in JSON mode or human text; MCP returns the same payload as tool content and maps failures to <code>isError: true</code>.</p>
+    </li>
+  </ol>
+  <h3 id="envelopes-errors">Envelopes, errors and exit codes</h3>
+  <pre data-lang="json"><code class="language-json">{
+  "contract": "weave.contract/v1",
+  "cli": "weave.cli/v1",
+  "ok": false,
+  "error": {"code": "BUNDLE_NOT_INDEXED", "message": "..."}
+}</code></pre>
+  <p><code>engine/operations/errors.go</code> maps storage, open and extension errors to one table shared by CLI and MCP; <code>weave contract --json</code> lists every operation and code. Examples: <code>INVALID_REQUEST</code>, <code>BUNDLE_NOT_INDEXED</code>, <code>PRIVACY_KEY_UNAVAILABLE</code>, <code>EXTENSION_UNTRUSTED</code>, <code>TOKENIZER_CHANGED</code>, <code>INTERNAL</code>. Exit codes: 0 success, 1 runtime/no match, 2 usage, 3 permission or privacy. Empty JSON results still emit a success envelope with exit 1.</p>
+</section>
+
+<section id="memory-and-storage">
+  <h2 id="memory-and-storage-heading">In-memory and persistent modes</h2>
+  <p><code>engine.Open</code> calls <code>okf.ParseBundle</code> then <code>FromBundle(bundle)</code>. <code>FromBundle</code> builds the graph eagerly and search lazily: <code>SearchIndex()</code> builds keyword and token/fuzzy postings on first use under <code>sync.Once</code>; the trigram map is only populated when <code>BuildOptions.Trigrams</code> is enabled, so the default engine leaves it empty and fuzzy candidate lookup scans the field vocabulary. Keyword mode uses a lighter <code>keywordOnce</code> index. The immutable bundle makes queries concurrent-safe and <code>Close</code> a no-op. The best-effort parse cache is a per-bundle manifest keyed by absolute path, mtime, size and cache version; enabled by default, disabled by <code>--no-cache</code>, bypassed in permissive mode, and never fatal.</p>
+  <h3 id="mode-comparison">Modes and paths</h3>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <caption>How requests obtain a bundle and search it</caption>
+      <thead><tr><th>Mode</th><th>How the bundle is obtained</th><th>Search and write behavior</th></tr></thead>
+      <tbody>
+        <tr><td>Default persistent</td><td>DB at <code>~/.weave/index.db</code>; overridden by <code>--db</code>, <code>WEAVE_DB</code>, config <code>db</code> or workspace <code>index</code>. Reads map source identity to a stored <code>bundle_root</code>.</td><td>Fuzzy, hybrid, keyword, BM25, semantic and explain use SQLite fast paths; other reads load the stored bundle into <code>FromBundle</code>. Missing bundle returns <code>BUNDLE_NOT_INDEXED</code> with an ingest hint.</td></tr>
+        <tr><td><code>--no-db</code></td><td><code>engine.Open</code> parses transiently; no database touched.</td><td>Keyword, fuzzy and hybrid run in memory (hybrid = 0.5 keyword + 0.5 fuzzy). BM25 and semantic return <code>INVALID_REQUEST</code>; ingest/rebuild reject <code>--no-db</code>; exclusive with <code>--db</code>.</td></tr>
+        <tr><td><code>--db &lt;file&gt;</code></td><td>Explicit path; one file holds many bundles keyed by normalized absolute <code>bundle_root</code>.</td><td>Persistent behavior; workspace writes default to the manifest index unless <code>--db</code> is explicit.</td></tr>
+        <tr><td><code>--source</code> / workspace</td><td><code>SourceSpec</code> aliases resolve bundle roots; workspaces persist aliases in the <code>sources</code> table from <code>weave.workspace.yaml</code>.</td><td>Search/list/audit merge by score, source and ID; edges stay per bundle; targets may use <code>alias:id</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3 id="stored-vs-computed">Stored versus computed</h3>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <caption>SQLite stores derived state; queries compute ranking evidence</caption>
+      <thead><tr><th>Persisted (schema v13)</th><th>Computed at query time</th></tr></thead>
+      <tbody>
+        <tr><td><code>bundles</code> (mode, validation, index, asset types, tokenizer identity), <code>sources</code> registry</td><td>Degrees, backlinks, shortest path, bounded <code>relate</code>, audit findings</td></tr>
+        <tr><td><code>documents</code> (metadata, frontmatter, keywords, links, hashes, raw/compressed body, codec, privacy state), <code>edges</code></td><td>Fuzzy similarity (Levenshtein, trigram Dice), field weights, normalization, tie-breaking, top-K cuts</td></tr>
+        <tr><td><code>fts_documents</code>, <code>fts_trigrams</code>, <code>search_tokens</code> delta-varint postings</td><td>Keyword evidence, prefix boosts, BM25 normalization, snippets, hybrid blends, <code>explain</code> breakdowns</td></tr>
+        <tr><td><code>enrichments</code>, <code>document_embeddings</code>, <code>embedding_indexes</code>/<code>vec0</code>, <code>extension_data</code>, <code>extension_artifacts</code>, <code>extension_relations</code></td><td>Extension data listing/GC, export rendering (raw/encrypted, SARIF), confirmation handling</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3 id="sqlite-runtime">SQLite runtime</h3>
+  <ul>
+    <li><strong>No CGO.</strong> <code>modernc.org/sqlite</code> plus <code>vec</code>. <code>PRAGMA user_version</code> tracks schema 13; older files migrate on <code>Open</code>, newer are refused.</li>
+    <li><strong>Connections.</strong> WAL, <code>foreign_keys=ON</code>, <code>busy_timeout=5000</code>, one connection, <code>_txlock=immediate</code> for files, busy retries up to five seconds; <code>~/.weave</code> is created <code>0700</code>.</li>
+    <li><strong>Scoping.</strong> Rows carry <code>bundle_root</code>; syncing one bundle never touches another.</li>
+  </ul>
+  <aside class="callout note">
+    <p class="callout-title">The database is an index, not an archive</p>
+    <p>Delete or ignore the database and run <code>weave rebuild</code> any time; Markdown remains authoritative. If persistent fuzzy postings are unavailable, <code>ErrSearchIndexUnavailable</code> falls back to the in-memory engine.</p>
+  </aside>
+</section>
+
+<section id="write-sync-lifecycle">
+  <h2 id="write-sync-lifecycle-heading">Write, sync and watch lifecycle</h2>
+  <p>Ingest, rebuild and sync all write through bundle-scoped SQLite transactions. Parsing and preparation happen before the transaction; a deferred rollback leaves the previous snapshot intact on any error.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 900 420" role="img" aria-labelledby="arch-write-title arch-write-desc">
+      <title id="arch-write-title">Write and sync transaction lifecycle</title>
+      <desc id="arch-write-desc">A watch event or explicit write takes a SHA-256 snapshot and diffs files. One SQLite transaction prepares concepts, replaces documents and the bundle row, rebuilds edges, refreshes search indexes and extension rows, then commits. Any error rolls back and leaves the previous snapshot served.</desc>
+      <defs>
+        <marker id="arrow-arch-write" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--muted)"/>
+        </marker>
+        <marker id="arrow-arch-write-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--accent)"/>
+        </marker>
+      </defs>
+
+      <rect class="dg-box-soft" x="16" y="104" width="154" height="140" rx="10"/>
+      <text class="dg-strong" x="93" y="132" text-anchor="middle">Trigger + snapshot</text>
+      <text class="dg-small dg-muted" x="93" y="154" text-anchor="middle">fsnotify events or</text>
+      <text class="dg-small dg-muted" x="93" y="172" text-anchor="middle">500 ms polling snapshot</text>
+      <text class="dg-small dg-muted" x="93" y="192" text-anchor="middle">SHA-256 eligible files</text>
+      <text class="dg-small dg-muted" x="93" y="210" text-anchor="middle">diff added / updated /</text>
+      <text class="dg-small dg-muted" x="93" y="228" text-anchor="middle">removed / skipped</text>
+
+      <line class="dg-line" x1="170" y1="174" x2="196" y2="174" marker-end="url(#arrow-arch-write)"/>
+
+      <rect class="dg-box-soft" x="196" y="22" width="520" height="356" rx="14"/>
+      <text class="dg-strong" x="214" y="48">Single SQLite transaction · scoped by bundle_root</text>
+
+      <rect class="dg-box" x="216" y="64" width="480" height="62" rx="8"/>
+      <text class="dg-strong" x="230" y="88">1 · Prepare changed concepts</text>
+      <text class="dg-small dg-muted" x="230" y="108">parse output · privacy directives · codec policy · enrichment · embeddings</text>
+
+      <rect class="dg-box" x="216" y="140" width="480" height="62" rx="8"/>
+      <text class="dg-strong" x="230" y="164">2 · Replace documents and bundles row</text>
+      <text class="dg-small dg-muted" x="230" y="184">file-origin rows replaced for bundle_root; inline documents preserved</text>
+
+      <rect class="dg-box" x="216" y="216" width="480" height="62" rx="8"/>
+      <text class="dg-strong" x="230" y="240">3 · Rebuild edges and dangling links</text>
+      <text class="dg-small dg-muted" x="230" y="260">edges from file, inline and synthetic concepts; FK cascades on deletes</text>
+
+      <rect class="dg-box" x="216" y="292" width="480" height="66" rx="8"/>
+      <text class="dg-strong" x="230" y="316">4 · Refresh search indexes and extension rows</text>
+      <text class="dg-small dg-muted" x="230" y="334">FTS5 rows · search_tokens postings · vec0 embeddings · artifacts</text>
+      <text class="dg-small dg-muted" x="230" y="350">tokenizer identity · relation defaults · extension_data garbage collection</text>
+
+      <rect class="dg-box-accent" x="748" y="80" width="136" height="84" rx="10"/>
+      <text class="dg-strong" x="816" y="108" text-anchor="middle">COMMIT</text>
+      <text class="dg-small" x="816" y="128" text-anchor="middle">next read or MCP</text>
+      <text class="dg-small" x="816" y="144" text-anchor="middle">call sees new snapshot</text>
+
+      <rect class="dg-box-warm" x="748" y="228" width="136" height="84" rx="10"/>
+      <text class="dg-strong" x="816" y="256" text-anchor="middle">ROLLBACK</text>
+      <text class="dg-small" x="816" y="276" text-anchor="middle">previous snapshot</text>
+      <text class="dg-small" x="816" y="292" text-anchor="middle">stays served</text>
+
+      <line class="dg-line-accent" x1="716" y1="122" x2="748" y2="122" marker-end="url(#arrow-arch-write-accent)"/>
+      <line class="dg-line dg-dash" x1="716" y1="270" x2="748" y2="270" marker-end="url(#arrow-arch-write)"/>
+      <text class="dg-small dg-muted" x="16" y="402">Events are hints; both backends reconcile the same snapshot; parse errors keep the last committed version.</text>
+    </svg>
+    <figcaption>Writes are one transaction per <code>bundle_root</code>. Readers see the previous committed snapshot or the complete new one, never a partial graph.</figcaption>
+  </figure>
+  <h3 id="write-path">Ingest and rebuild</h3>
+  <p><code>ingest</code> and <code>rebuild</code> share <code>Store.writeBundle</code>. They parse (permissive by default; <code>--strict</code> rejects invalid OKF), apply privacy and codec policy, optionally enrich and embed, then start one transaction: check inline conflicts; delete old <code>origin = 'file'</code> rows (FK cascades remove outgoing edges, enrichments and embeddings) keeping inline docs; extension data is deleted explicitly when no enricher is used and orphan sidecar blobs are GC'd later; upsert <code>bundles</code>; insert documents and bodies; rebuild <code>edges</code> from file, inline and synthetic concepts with dangling flags; repopulate FTS5 and <code>search_tokens</code>; replace artifacts and relation defaults; commit. Extension-data GC follows; <code>rebuild</code> also migrates codecs.</p>
+  <h3 id="sync-path">Incremental sync and hashing</h3>
+  <p><code>sync</code> scans eligible files (Markdown plus stored asset filter) and compares SHA-256 hashes with <code>documents.content_hash</code>; synthetic docs hash ID, separator and body. With no changes it returns immediately with all docs skipped. Otherwise it parses and starts one transaction: delete FTS rows for updated/removed paths; insert new docs, replace changed ones (restoring applicable embeddings/enrichments), delete removed docs and their embedding/extension data; rebuild bundle edges; refresh changed FTS rows; update <code>search_tokens</code> incrementally for updates only, or fully after additions/removals or privacy changes; commit. Strict failures abort untouched; permissive mode skips docs with unavailable keys and warns, never storing plaintext.</p>
+  <h3 id="move-and-watch">Move atomicity and watch</h3>
+  <p><code>weave mv</code> plans renames and link/related-ID rewrites; <code>--dry-run</code> reports the plan. Apply rewrites files then syncs in one transaction; if syncing fails, every touched file is restored. Inline docs cannot move. Errors map to <code>DESTINATION_EXISTS</code>, <code>CONCEPT_NOT_FOUND</code>, <code>PRIVACY_DIRECTIVE_INVALID</code>, <code>INVALID_REQUEST</code> or <code>MOVE_FAILED</code>.</p>
+  <p><strong>Bundle watch</strong> (<code>weave sync --watch</code>, bundle-mode <code>weave mcp --watch</code>) uses recursive fsnotify, takes a baseline snapshot before initial sync, and reconciles full SHA-256 snapshot differences. Events are hints: bursts coalesce, a post-sync snapshot catches concurrent changes, and backend errors or overflow fall back to 500 ms polling with a warning. Both backends yield the same index; parse errors keep the last committed version. Bundle <code>--watch</code> requires explicit <code>--db</code> and an indexed bundle; <code>--json</code> emits one initial envelope and <code>--events</code> adds JSONL.</p>
+  <p><strong>Workspace watch</strong> (<code>weave mcp --workspace ... --watch</code>) is different: it holds the workspace writer lock, polls the manifest hash and source fingerprints every 2 seconds, and reconciles changes without requiring an explicit <code>--db</code> (the workspace manifest index is used). It does not use fsnotify or SHA-256 snapshots.</p>
+  <aside class="callout warn">
+    <p class="callout-title">Atomicity and locking</p>
+    <p>Workspace CLI writes and workspace MCP watch take an advisory lock at <code>&lt;index&gt;.lock</code>; a second writer gets <code>INDEX_LOCKED</code> (exit 1). Other writes rely on SQLite WAL, one connection and immediate transactions. Readers see the last committed snapshot; failed writes never commit partial state.</p>
+  </aside>
+</section>
+
+<section id="extensions-architecture">
+  <h2 id="extensions-architecture-heading">Extension architecture</h2>
+  <p>Optional capabilities live in <code>weave-&lt;name&gt;</code> executables (<code>weave-codec-&lt;name&gt;</code> for raw-byte codecs, <code>weave-crypto-&lt;name&gt;</code> for crypto providers). Core never links extension code; see the <a href="extensions.html">extensions page</a>.</p>
+  <h3 id="roles-transport">Roles, transport and bounds</h3>
+  <p>Roles are declared once in a compiled-in registry (<code>engine/extensions/registry.go</code>) that drives discovery, validation, limits and conformance checks. JSON roles speak <code>weave.cli/v1</code> over stdin/stdout: one request in, one response out, stderr captured as diagnostics only, bounded frames (1 MiB default, larger role limits) and a 5-second default timeout overridable by <code>--timeout</code>.</p>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <caption>Registered roles and failure policy</caption>
+      <thead><tr><th>Role</th><th>Flag</th><th>Protocol</th><th>Timeout</th><th>On failure</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td><code>enrichment</code></td><td><code>--with-enricher</code></td><td><code>weave.cli/v1</code></td><td>5 s</td><td>Fallback</td><td>Keywords/title/description/text inference; caching, batch.</td></tr>
+        <tr><td><code>project</code></td><td><code>--with-enricher</code></td><td><code>weave.cli/v1</code></td><td>120 s</td><td>Fail op; explicit permissive warns</td><td>Project analysis, 64 MiB, synthetic docs/relations/artifacts; protocol and strict/implicit-default failures abort, explicit <code>--permissive</code> warns without project output.</td></tr>
+        <tr><td><code>source</code></td><td><code>--git</code></td><td><code>weave.source/v1</code></td><td>120 s</td><td>Fail op; explicit permissive may skip/degrade</td><td>Commit-pinned snapshot materialization; source response 1 MiB, diff response 16 MiB; workspace <code>source add</code> reports <code>SOURCE_DEGRADED</code>.</td></tr>
+        <tr><td><code>rerank</code></td><td><code>--rerank</code></td><td><code>weave.cli/v1</code></td><td>5 s</td><td>Fallback</td><td>Candidate scores blended deterministically.</td></tr>
+        <tr><td><code>scorer</code></td><td><code>--scorer</code></td><td><code>weave.cli/v1</code></td><td>10 s</td><td>Fallback</td><td>Candidate context ≤100, 8 MiB cap, blend weight 0..1.</td></tr>
+        <tr><td><code>embedder</code></td><td><code>--with-embedder</code>, <code>--embedder</code></td><td><code>weave.cli/v1</code></td><td>5 s</td><td>Warn per doc; zero norm fails write</td><td>Base64 float32 vectors per model/dimension space; subprocess/protocol errors skip embedding and keep writes; zero-norm normalization error rolls back the transaction.</td></tr>
+        <tr><td><code>tokenizer</code></td><td><code>--tokenizer</code></td><td><code>weave.cli/v1</code></td><td>5 s</td><td>Fail op</td><td>Terms and expansions; identity stored; change needs rebuild.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Codecs use a raw-byte pipe protocol (zstd in core, LZ4 as extension); crypto providers negotiate capabilities from <code>.weave/crypto.yaml</code> (local AES-256-GCM/HMAC-SHA256, or age/Vault/KMS subprocesses). A missing selected extension returns <code>EXTENSION_NOT_FOUND</code>; runtime failures for fallback roles warn and keep the core result, while fail-operation roles surface the error. For <code>project</code> and <code>source</code>, protocol errors always abort; an explicit <code>--permissive</code> (or explicitly configured <code>ingest_mode: permissive</code>) selects the degraded/project fallback, while implicit-default writes behave like strict and fail.</p>
+  <h3 id="discovery-manifest">Discovery, manifests and trust</h3>
+  <ul>
+    <li><strong>Discovery.</strong> Names match <code>[a-z0-9][a-z0-9-]*</code>; resolution checks <code>&lt;bundle&gt;/.weave/bin/weave-&lt;name&gt;</code> then <code>$PATH</code> (bundle-local wins; non-executables skipped).</li>
+    <li><strong>Manifest.</strong> <code>--describe --json</code> returns <code>weave.extension/v1</code> matching the name, optionally declaring roles, capabilities, asset types, analysis modes, source providers, <code>cache_key</code>, <code>_</code>-prefixed namespaces and up to 32 non-core relation kinds. <code>requires</code> enforces versions; failures return <code>EXTENSION_REQUIREMENT_UNMET</code>.</li>
+    <li><strong>Output boundary.</strong> Extensions own vocabulary; core owns validation, persistence, graph and export. Synthetic docs, relations and artifacts must use declared namespaces; collisions are protocol errors. <code>extensions check</code> probes conformance without writes; <code>extensions new</code> scaffolds roles.</li>
+  </ul>
+  <h3 id="batching-caching">Batching, caching, parallelism and privacy</h3>
+  <ul>
+    <li><strong>Batching.</strong> With capability <code>batch</code>, an enricher receives one <code>batch_request</code> for up to 128 requests per 32 MiB envelope; item errors are isolated, while timeout, exit, malformed envelope or wrong count fails the batch.</li>
+    <li><strong>Caching.</strong> Enrichment results cache by extension identity, manifest <code>cache_key</code> and exact document request; <code>--force</code> bypasses, and results that wrote workspace files are never reused.</li>
+    <li><strong>Parallelism.</strong> Sequential by default; <code>--extension-parallelism 1..8</code> runs jobs concurrently for ingest, rebuild and sync and applies results in input order. MCP stays sequential.</li>
+    <li><strong>Privacy.</strong> Enrichment sends <code>privacy.RedactForAI(concept)</code>: declared policies and inline spans become <code>[redacted]</code> unless frontmatter sets <code>privacy.ai.send: true</code>. Extensions never write the database.</li>
+  </ul>
+  <aside class="callout danger">
+    <p class="callout-title">Bundle-local executables are untrusted code</p>
+    <p>Bundle-local binaries run only after the user trusts their absolute path and SHA-256 in <code>~/.weave/trust.yaml</code> (or <code>WEAVE_HOME</code>). Untrusted binaries skip with a warning for unnamed roles, or fail with <code>EXTENSION_UNTRUSTED</code> when explicitly selected; replacing one or moving it requires re-trusting. A bundle's own <code>trust.yaml</code> cannot grant trust and is silently ignored at this snapshot; PATH extensions are not gated. <code>weave extensions trust|untrust|trusted</code> manage grants.</p>
+  </aside>
+</section>
+
+<section id="mcp-architecture">
+  <h2 id="mcp-architecture-heading">MCP architecture</h2>
+  <p><code>mcp.Server</code> is an in-process adapter over <code>engine/operations</code> with a fixed bundle or workspace, building the same <code>OperationRequest</code> values as the CLI. <code>mcp.Transport</code> handles newline-delimited JSON-RPC 2.0 over stdio or TCP; it does not reimplement parsing, graph or search. See the <a href="mcp.html">MCP page</a>.</p>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <caption>MCP modes and flags</caption>
+      <thead><tr><th>Mode / flag</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td><code>--bundle</code> or <code>--workspace</code></td><td>Fixes the served target for the process lifetime; no request chooses a path. <code>--source</code> adds CLI-style aliases.</td></tr>
+        <tr><td>In-memory vs <code>--db</code></td><td>Without <code>--db</code>, operations use the in-memory engine; with it, persistent reads. Workspaces supply their manifest index.</td></tr>
+        <tr><td><code>--stdio</code> vs <code>--listen</code></td><td>stdio serves one local client; TCP defaults to <code>127.0.0.1:7331</code>, handles concurrent connections and caps frames at 1 MiB. TLS is the operator's or proxy's job.</td></tr>
+        <tr><td><code>--token</code></td><td>Required for non-loopback binds. Checked only in <code>initialize</code> using Go's <code>subtle.ConstantTimeCompare</code> (constant-time for equal-length values); failure returns JSON-RPC <code>-32001</code> with <code>UNAUTHORIZED</code> and closes the connection. <code>notifications/initialized</code> and <code>ping</code> do not check the token, and the notification unconditionally marks the session initialized.</td></tr>
+        <tr><td><code>--watch</code></td><td>Bundle mode requires the explicit <code>--db</code> flag and uses fsnotify with polling fallback; workspace mode uses the manifest index (no explicit <code>--db</code>), takes the writer lock, and polls manifest/source fingerprints every 2 s.</td></tr>
+        <tr><td><code>--workspace</code></td><td>Read-only multi-source serving with runtime source reconciliation; source-scoped resources resolve aliases and ambiguity errors. Must contain at least one source; empty exits <code>2</code> with <code>bundle is required</code>.</td></tr>
+        <tr><td><code>--allow-sensitive</code></td><td>Server-wide opt-in to decrypt encrypted bodies in <code>weave_show</code>, concept/source resources and blob reads needing decryption. Does not affect <code>weave_audit</code> key checks. Never exposes keys or makes encrypted documents searchable.</td></tr>
+        <tr><td><code>--allow-write</code></td><td>Requires the explicit <code>--db</code> flag and one bundle (not workspace or <code>--source</code>); adds the opt-in <code>weave_store</code> tool. Otherwise unknown.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Read-only tools: <code>weave_search</code>, <code>weave_explain</code>, <code>weave_relate</code>, <code>weave_audit</code>, <code>weave_list</code>, <code>weave_show</code>, <code>weave_backlinks</code>, <code>weave_path</code>, <code>weave_sources</code>, <code>weave_contract</code>; data tools accept an optional <code>source</code> alias. Payloads match the CLI and errors return <code>{code, message}</code> with <code>isError: true</code>. Resources cover bundle index/stats, workspace sources/concepts/stats and templates for concepts, blobs, graph neighborhoods and source-scoped variants.</p>
+</section>
+
+<section id="security-boundaries">
+  <h2 id="security-boundaries-heading">Security, privacy and trust boundaries</h2>
+  <p>Weave's attack surface is a local binary, local files and local SQLite, with no telemetry or implicit network calls. Key boundaries are declared privacy directives, extension trust, MCP exposure and output safeguards.</p>
+  <h3 id="privacy-directives-table">Privacy directives</h3>
+  <p>Privacy is declared, never guessed: frontmatter <code>privacy:</code> blocks and inline HTML comments (<code>&lt;!-- weave:encrypt|tokenize|hash ... --&gt;</code>) set policies per document or span. Heuristic detectors are prohibited; invalid or conflicting directives warn.</p>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <caption>Declared policies: storage and search</caption>
+      <thead><tr><th>Policy</th><th>Stored</th><th>Search and show</th></tr></thead>
+      <tbody>
+        <tr><td><code>none</code></td><td>Raw or compressed body columns</td><td>All modes match; snippets from body.</td></tr>
+        <tr><td><code>encrypt</code></td><td>AES-256-GCM envelope <code>enc:v1:...</code>; <code>redacted = 1</code></td><td>Excluded from all search modes. <code>show</code> returns an empty body; <code>--decrypt</code> or MCP <code>--allow-sensitive</code> restores plaintext when the key resolves. Metadata stays readable for graph, list and audit.</td></tr>
+        <tr><td><code>tokenize</code></td><td>Alphanumeric runs become deterministic <code>tok&lt;hex(HMAC)&gt;</code> aliases</td><td>Searchable via query alias expansion in BM25/hybrid (keyword mode searches frontmatter keywords only); fuzzy and trigram bypassed; irreversible.</td></tr>
+        <tr><td><code>hash</code></td><td>Body becomes <code>hash&lt;hex(HMAC)&gt;</code> of normalized text</td><td>Exact alias match only; fuzzy bypassed; irreversible.</td></tr>
+        <tr><td><code>mixed</code></td><td>Inline transforms with span metadata in <code>privacy_spans_json</code></td><td>Per-span policy; encrypted spans excluded, transformed text follows stored rules.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3 id="keys-and-providers">Keys and providers</h3>
+  <ul>
+    <li><strong>Resolution order.</strong> <code>WEAVE_KEY_&lt;KEY_ID_UPPERCASE&gt;</code> (non-alphanumerics become <code>_</code>), then <code>.weave/security.yaml</code>. 64 hex digits or base64 32 bytes are used directly; others are SHA-256 derived.</li>
+    <li><strong>Failures.</strong> Missing keys in strict ingest/sync return <code>PRIVACY_KEY_UNAVAILABLE</code> (exit 3); permissive mode skips with a warning and never stores plaintext. <code>show --decrypt</code> fails without partial plaintext; <code>audit --verify-keys</code> reports <code>KEY_UNAVAILABLE</code>. Group/world-readable key files warn.</li>
+    <li><strong>No key persistence.</strong> Key material never enters SQLite, envelopes, logs or MCP responses; decrypt failures map to <code>PRIVACY_DECRYPT_FAILED</code>. Discovered <code>weave-crypto-&lt;name&gt;</code> executables pass extension trust/requirement checks; a binary explicitly configured via <code>providers.&lt;name&gt;.binary</code> in <code>.weave/crypto.yaml</code> is resolved with <code>LookPath</code> and invoked without the bundle-local trust gate or manifest requirement checks at this snapshot.</li>
+  </ul>
+  <h3 id="output-safeguards">Output and disclosure safeguards</h3>
+  <ul class="checks">
+    <li>JSON stdout carries one envelope; warnings go to stderr. Errors never include bodies or key material.</li>
+    <li>Raw exports need confirmation (<code>--yes</code> or prompt); encrypted exports need <code>--key-id</code>; <code>show --out</code> needs <code>--force</code> to overwrite.</li>
+    <li>MCP binds loopback, requires a token for non-loopback (checked only in <code>initialize</code>; see the MCP authentication caveat), caps frames and keeps read-only and sensitive policies server-wide.</li>
+    <li>Extensions run with operator privileges; installing a PATH binary or trusting a local binary is deliberate. Enrichment input is redacted unless <code>privacy.ai.send: true</code>.</li>
+  </ul>
+</section>
+
+<section id="performance-architecture">
+  <h2 id="performance-architecture-heading">Performance and benchmark architecture</h2>
+  <p>Claims are reproducible because corpus and harness are deterministic. <code>benchmarks/corpus/gen</code> generates 100, 1k, 10k and dirty-10k profiles pinned by <code>benchmarks/corpus/manifest.json</code>; <code>cmd/bench</code> runs end-to-end scenarios against a built binary, compares blocking IDs with <code>benchmarks/baseline/10k.json</code> and emits JSON. CI workflow <code>.github/workflows/perf.yml</code> regenerates the corpus, runs microbenchmarks, builds the binary, runs <code>cmd/bench</code> and uploads artifacts even on failure; regressions above 10% on blocking IDs fail. Baselines change only via a <code>perf:</code> PR.</p>
+  <h3 id="wave5-results">Wave 5 results (10k corpus)</h3>
+  <p>Re-measured 2026-12-19 on the pinned 10k corpus (<code>b1e3aaf4…338fe</code>), darwin/arm64 Apple M1 Pro, Go 1.27.5, three samples. All 10k budgets pass.</p>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <caption>Selected Wave 5 measurements and budgets</caption>
+      <thead><tr><th>Scenario</th><th>Measurement</th><th>Budget</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>CLI fuzzy search</td><td>71.5 ms</td><td>120 ms</td><td>pass</td></tr>
+        <tr><td>CLI explain</td><td>116.5 ms</td><td>150 ms</td><td>pass</td></tr>
+        <tr><td>CLI keyword search</td><td>52.1 ms</td><td>80 ms</td><td>pass</td></tr>
+        <tr><td>CLI BM25 search</td><td>60.6 ms</td><td>150 ms</td><td>pass</td></tr>
+        <tr><td>CLI hybrid search</td><td>67.7 ms</td><td>180 ms</td><td>pass</td></tr>
+        <tr><td>Ingest / parse / audit</td><td>2.747 s / 0.186 s / 0.186 s</td><td>30 s / 20 s / 5 s</td><td>pass</td></tr>
+        <tr><td>Sync no-change / 1% change</td><td>0.242 s / 1.368 s</td><td>— / 2 s</td><td>pass</td></tr>
+        <tr><td>Raw export / cold version</td><td>1.095 s / 30.2 ms</td><td>30 s / 50 ms</td><td>pass</td></tr>
+        <tr><td>SQLite database size</td><td>107.051 MB (from 115.172 MB)</td><td>—</td><td>baseline</td></tr>
+        <tr><td>Index / body ratio</td><td>0.867× (from 3.411×)</td><td>&lt; 3.0×</td><td>pass</td></tr>
+        <tr><td>Release binary</td><td>17.967 MB</td><td>&lt; 25 MB</td><td>pass</td></tr>
+        <tr><td>Load / store BM25 / store explain</td><td>130.5 ms / 47.6 ms / 52.6 ms</td><td>—</td><td>baseline</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3 id="why-it-is-fast">Why the architecture matters</h3>
+  <ul>
+    <li><strong>Compact postings.</strong> Sorted positions are delta-encoded as unsigned varints in memory and <code>search_tokens</code>; schema v13 dropped duplicate <code>search_vocabulary</code> and added partial indexes.</li>
+    <li><strong>Flat bounded scoring.</strong> Fuzzy loads candidate postings in bounded <code>IN</code> batches, shares token similarities across fields and scores with flat arrays. Keyword uses a SQL metadata prefilter for ASCII tokens and an allocation-free matcher.</li>
+    <li><strong>Top-K before joins.</strong> BM25 picks top-K IDs from FTS5 before joining <code>documents</code>; explain resolves the rowid directly and hybrid explain shares one lexical/fuzzy pass. Snippets are computed only for retained hits; bodies are referenced, not copied.</li>
+    <li><strong>Storage and laziness.</strong> Text bodies stay raw, binary blobs use per-row zstd; the in-memory index builds on first search.</li>
+  </ul>
+</section>
+
+<section id="source-layout">
+  <h2 id="source-layout-heading">Source layout: where to look</h2>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <caption>Key paths in the Weave repositories</caption>
+      <thead><tr><th>Path</th><th>Contents</th></tr></thead>
+      <tbody>
+        <tr><td><code>weave/cmd/weave/</code></td><td>Entrypoint, flags/config, request builders, output renderers, workspace/source commands, watch loop, MCP startup.</td></tr>
+        <tr><td><code>weave/contract/v1/</code></td><td><code>schema/defs.schema.json</code>, Go types, envelopes, <code>golden/expected/</code> and schema baseline.</td></tr>
+        <tr><td><code>weave/engine/</code></td><td><code>engine.go</code> plus <code>okf</code>, <code>assets</code>, <code>graph</code>, <code>nav</code>, <code>search</code>, <code>audit</code>, <code>relate</code>, <code>privacy</code>, <code>compression</code>, <code>codecs</code>, <code>extensions</code>, <code>typeschema</code>, <code>move</code>.</td></tr>
+        <tr><td><code>weave/engine/operations/</code></td><td><code>execute.go</code> dispatch, <code>errors.go</code> code table, read/search/write/move/export/source/scoring/embedding handlers.</td></tr>
+        <tr><td><code>weave/storage/sqlite/</code></td><td><code>schema.go</code>, migrations, store, write, sync, read, FTS, fuzzy, keyword, search tokens, embeddings, registry, extension data.</td></tr>
+        <tr><td><code>weave/watch/</code>, <code>weave/mcp/</code></td><td>Watcher backend/snapshot/events; MCP server handlers and <code>transport.go</code>.</td></tr>
+        <tr><td><code>weave/internal/</code></td><td><code>archcheck</code> import-direction validator and <code>lockfile</code> advisory lock.</td></tr>
+        <tr><td><code>weave/benchmarks/</code>, <code>cmd/bench</code></td><td>Corpus generator and manifest, baseline JSON/micro captures, benchmark harness.</td></tr>
+        <tr><td><code>weave-docs/architecture/</code>, <code>weave-docs/specs/</code></td><td>Architecture notes, performance baseline, ADRs 0001–0020 and behavioral specs.</td></tr>
+        <tr><td>Superproject extensions</td><td><code>weave-ai/</code>, <code>weave-code/</code>, <code>weave-codec-lz4/</code>, <code>weave-git/</code>, <code>weave-image/</code> with independent history.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="limitations">
+  <h2 id="limitations-heading">Limitations and failure modes</h2>
+  <div class="compare">
+    <div>
+      <h3 id="limitations-intentional">Intentional limits</h3>
+      <ul class="crosses">
+        <li>No browser UI, HTTP API, daemon, mount or telemetry; CLI is the compatibility promise.</li>
+        <li>SQLite is a disposable index, not an archive for source Markdown.</li>
+        <li>Encrypted bodies are unsearchable and tokenized/hashed content irreversible; no heuristic PII detection.</li>
+        <li>No core stemming or synonyms; semantic search needs embeddings and persistent storage.</li>
+        <li>Edges stay bundle-scoped; multi-source reads merge but do not find cross-source paths.</li>
+        <li>MCP is a foreground process, not remote multi-tenant hosting; TLS is external.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 id="limitations-operational">Operational failure modes</h3>
+      <ul class="crosses">
+        <li>Unindexed bundle reads or watch return <code>BUNDLE_NOT_INDEXED</code>; ingest or rebuild first.</li>
+        <li>Key loss makes encrypted bodies unrecoverable; strict operations exit 3 rather than store plaintext.</li>
+        <li>Extension timeouts or bad output fail bounded; fallback roles warn, fail-operation roles abort.</li>
+        <li>Watch mode may fall back to polling and does not guarantee sub-second propagation.</li>
+        <li>Schema migrations are upward only; older binaries refuse newer databases.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <caption>Common symptoms and responses</caption>
+      <thead><tr><th>Symptom</th><th>Cause</th><th>Response</th></tr></thead>
+      <tbody>
+        <tr><td><code>INDEX_LOCKED</code></td><td>Another workspace writer holds <code>&lt;index&gt;.lock</code></td><td>Stop or wait for the other writer; rerun.</td></tr>
+        <tr><td><code>EXTENSION_UNTRUSTED</code></td><td>Bundle-local binary lacks a matching path/hash grant</td><td>Review it, then <code>weave extensions trust &lt;name&gt; &lt;path&gt;</code>.</td></tr>
+        <tr><td><code>TOKENIZER_CHANGED</code> / <code>BODY_DECODE_FAILED</code></td><td>Stored tokenizer/codec differs or decoding failed</td><td>Run <code>weave rebuild</code> with the matching tokenizer/codec.</td></tr>
+        <tr><td>Stale rows after edits</td><td>Index not synced or watcher stopped</td><td>Run <code>weave sync</code> or <code>rebuild</code> on the same <code>--db</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="callout tip">
+    <p class="callout-title">When in doubt, rebuild</p>
+    <p>Because files are authoritative, recovering a suspect index means deleting or ignoring the database and running <code>weave rebuild &lt;bundle&gt; --db &lt;file&gt;</code>. Use <code>--no-db</code> to verify reads with no database at all.</p>
+  </aside>
+</section>

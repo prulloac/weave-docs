@@ -6,6 +6,7 @@ BDD behavior scenarios stay in the sibling [`weave`](https://github.com/prulloac
 
 ## Start here
 
+- [HTML documentation](html/index.html) — a readable offline manual covering capabilities, architecture, data schema, search ranking, extensions, MCP, workflows and reference ([source fragments](html-src/README.md)).
 - [Roadmap](ROADMAP.md) — delivery status, scope and the Feature Register.
 - [Backlog](backlog.md) — pipeline state for tracked work.
 - [Specifications](specs/README.md) — one behavioral contract per feature.
@@ -14,12 +15,14 @@ BDD behavior scenarios stay in the sibling [`weave`](https://github.com/prulloac
 - [Knowledge](knowledge/index.md) — vision and concepts.
 - [Documentation style](STYLE.md) — structure, status and cross-reference rules.
 - [Release checklist](release-checklist.md) — release state.
+- [HTML manual source kit](html-src/README.md) — fragment layout, CSS components and build/check commands.
 
 ## Repository split
 
 | Content | Repository |
 | --- | --- |
 | Install, quickstart, commands, configuration, OKF usage | [`weave/README.md`](https://github.com/prulloac/weave/blob/main/README.md) |
+| Offline HTML manual (source fragments in `html-src/`) | [`html/index.html`](html/index.html) |
 | BDD behavior scenarios and Go test mapping | [`weave/docs/bdd`](https://github.com/prulloac/weave/blob/main/docs/bdd/README.md) |
 | Roadmap, backlog, specs, architecture, ADRs, knowledge, style | this repository |
 
@@ -36,6 +39,6 @@ vulnerability reporting there. The triage policy is in
 ## Contributing
 
 - Read [AGENTS.md](AGENTS.md) before changing docs.
-- Run `python3 scripts/check-links.py` and `npx --yes markdownlint-cli2 "**/*.md"`.
-- The link check also enforces that every document is reachable from this README.
+- Run `python3 scripts/build_html_docs.py`, `python3 scripts/check_html_docs.py`, `node --check html/assets/docs.js`, `python3 scripts/check-consistency.py`, `python3 scripts/check-links.py` and `npx --yes markdownlint-cli2 "**/*.md"`.
+- The link check also enforces that every Markdown document is reachable from this README; the HTML check validates pages, assets, anchors, search index and content-link reachability from `html/index.html`.
 - Keep links relative inside this repository; use absolute GitHub URLs for `weave`.

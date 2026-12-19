@@ -1,0 +1,515 @@
+<section id="reference-intro">
+  <h2 id="reference-title">About this reference</h2>
+  <p class="lead-in">Every command, global flag, exit code, error code, config key, environment variable, envelope shape and MCP/extension surface in one place.</p>
+  <p>Snapshot: <strong>weave <code>dd51591</code></strong> (<code>v0.13.0-29-gdd51591</code>), <strong>weave-docs <code>4760e21</code></strong>, <code>weave.contract/v1</code>/<code>weave.cli/v1</code>, SQLite schema <strong>v13</strong>, verified against source, specs, BDD scenarios and installers. See <a href="architecture.html">Architecture</a>, <a href="data-schema.html">Data &amp; schema</a>, <a href="search-ranking.html">Search &amp; ranking</a>, <a href="extensions.html">Extensions</a>, <a href="mcp.html">MCP server</a>, <a href="guides.html">Workflows &amp; recipes</a>.</p>
+  <div class="pill-row">
+    <span class="pill good">CLI-first</span>
+    <span class="pill accent">weave.cli/v1</span>
+    <span class="pill accent">Schema v13</span>
+    <span class="pill neutral">Local-first</span>
+    <span class="pill neutral">No telemetry</span>
+  </div>
+</section>
+
+<section id="sec-commands">
+  <h2 id="commands">Commands at a glance</h2>
+  <p>Syntax <code>weave &lt;command&gt; [arguments] [flags]</code>: command first, flags after; <code>--flag=value</code> accepted for non-empty values; <code>--</code> ends options. Bare <code>weave</code> prints a start screen (exit <code>0</code>); <code>--help</code>/<code>help [cmd]</code> prints command help; <code>--version</code>/<code>-v</code> (first token) prints version and local-first line.</p>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <caption>Shipped commands</caption>
+      <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>contract</code>, <code>version</code></td><td>Contract versions, binary version, 20 operations, 42 error codes; version info.</td></tr>
+        <tr><td><code>parse</code>, <code>graph</code></td><td>Parse concepts/validation; build nodes/edges/dangling links or export DOT/Mermaid/GraphML.</td></tr>
+        <tr><td><code>search</code>, <code>explain</code></td><td>Rank hits in five modes; show scoring evidence for one result.</td></tr>
+        <tr><td><code>list</code>, <code>show</code>, <code>backlinks</code>, <code>path</code>, <code>relate</code></td><td>Metadata listing, concept/blob view, incoming links, shortest path, bounded neighborhood.</td></tr>
+        <tr><td><code>audit</code></td><td>Conformance, link, orphan, schema, codec, embedding and key findings; SARIF and gate.</td></tr>
+        <tr><td><code>ingest</code>, <code>rebuild</code>, <code>sync</code></td><td>Load a bundle; re-index one bundle/codec; incremental SHA-256 sync and watch.</td></tr>
+        <tr><td><code>mv</code>, <code>store</code>, <code>export</code></td><td>Move a document and rewrite links; inline SQLite knowledge document; reconstruct files raw or encrypted.</td></tr>
+        <tr><td><code>embeddings</code>, <code>codecs</code></td><td><code>list|rebuild|drop</code> embedding spaces; <code>list</code> built-in and extension codecs.</td></tr>
+        <tr><td><code>workspace</code>, <code>source</code></td><td><code>init|show|path</code> manifest; <code>add|remove|list|show|diff</code> workspace sources.</td></tr>
+        <tr><td><code>extensions</code></td><td><code>list|new|check|trust|untrust|trusted|data list|get|gc</code>.</td></tr>
+        <tr><td><code>config</code>, <code>completion</code></td><td><code>show|get|paths|path|init</code>; bash/zsh/fish completion scripts.</td></tr>
+        <tr><td><code>mcp</code></td><td>Serve MCP tools and resources over stdio or TCP.</td></tr>
+        <tr><td><code>help</code></td><td>Top-level or per-command help.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="callout warn">
+    <p class="callout-title">Not shipped</p>
+    <p><code>mount</code>, <code>unmount</code>, <code>status</code> are absent from help/completion and exit <code>2</code> (“not implemented in the Go CLI yet”). <code>find</code> was replaced by <code>search</code>.</p>
+  </aside>
+</section>
+
+<section id="sec-global-flags">
+  <h2 id="global-flags">Global flags and shared option families</h2>
+  <p>Normal commands parse these after the command name. <code>config</code>, <code>workspace</code>, <code>source</code>, <code>mcp</code> and <code>extensions</code> subcommands use their own parsers for flags shown below; <code>mcp</code> also scans and strips <code>--config</code>/<code>--no-config</code>/<code>--strict-config</code>.</p>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <caption>Global, output and shared flags</caption>
+      <thead><tr><th>Flag</th><th>Argument / default</th><th>Effect and rules</th></tr></thead>
+      <tbody>
+        <tr><td><code>--json</code></td><td>boolean</td><td>One <code>weave.cli/v1</code> envelope on stdout; diagnostics on stderr; never prompts or emits progress.</td></tr>
+        <tr><td><code>--quiet</code> / <code>--verbose</code></td><td>boolean; exclusive</td><td>Quiet suppresses human success/warnings (errors/hints stay; empty search silent exit <code>1</code>; JSON unaffected). Verbose writes bundle, sources, DB, cache, elapsed to stderr.</td></tr>
+        <tr><td><code>--ascii</code>, <code>--no-cache</code></td><td>boolean</td><td><code>--ascii</code>: <code>-&gt;</code>/<code>|</code> instead of <code>→</code>/<code>·</code> (<code>NO_COLOR</code> accepted; monochrome). <code>--no-cache</code>: disable parse cache (config <code>cache:false</code> too).</td></tr>
+        <tr><td><code>--db &lt;file&gt;</code></td><td>path; default <code>~/.weave/index.db</code></td><td>SQLite path (<code>~</code> expands); exclusive with <code>--no-db</code>. Writes create DB/dirs; reads need existing DB (missing: <code>INVALID_REQUEST</code> exit <code>2</code>).</td></tr>
+        <tr><td><code>--no-db</code></td><td>boolean</td><td>Transient parsing for reads/<code>mv</code>/fallback search; rejected by writes, <code>store</code>, <code>extensions data</code>, assets and <code>--watch</code>.</td></tr>
+        <tr><td><code>--strict</code> / <code>--permissive</code></td><td>boolean; exclusive</td><td>Ingest default permissive; <code>sync</code> uses stored mode unless overridden; <code>audit --permissive</code> downgrades missing frontmatter/keywords.</td></tr>
+        <tr><td><code>--codec &lt;name&gt;</code></td><td>default <code>zstd</code></td><td>Binary-blob codec for writes (<code>zstd|none|&lt;name&gt;</code>); text raw. Missing extension: <code>CODEC_NOT_FOUND</code> exit <code>2</code>.</td></tr>
+        <tr><td><code>--assets</code> / <code>--no-assets</code> / <code>--asset-types &lt;mime,...&gt;</code></td><td>booleans / MIME or <code>type/*</code></td><td>Scan blobs or drop rows on writes; persistent DB required. Asset-types implies <code>--assets</code>, lowercased, persists filter; conflicts <code>--no-assets</code>; missing types/filter/capability <code>ASSET_TYPES_REQUIRED</code>.</td></tr>
+        <tr><td><code>--source &lt;alias=path&gt;</code></td><td>repeatable; alias optional</td><td>Valid on <code>parse</code>, <code>graph</code>, <code>search</code>, <code>list</code>, <code>show</code>, <code>backlinks</code>, <code>path</code>, <code>relate</code>, <code>explain</code>, <code>audit</code>, <code>ingest</code>, <code>rebuild</code>, <code>sync</code>; alias <code>[a-z0-9][a-z0-9-]*</code>, reserved <code>contract</code>/<code>weave</code>/<code>workspace</code>, no duplicates; positional path first.</td></tr>
+        <tr><td><code>--config &lt;file&gt;</code>, <code>--no-config</code>, <code>--strict-config</code></td><td>path / booleans</td><td>Select/ignore config or reject unknown keys (exclusive pair; <code>--no-config</code> keeps env).</td></tr>
+        <tr><td><code>--workspace &lt;dir|file&gt;</code></td><td>manifest dir/file</td><td>Writes: all sources, manifest index unless explicit <code>--db</code>; exclusive with path/<code>--source</code>. Also workspace/source/mcp.</td></tr>
+        <tr><td><code>--timeout &lt;duration&gt;</code></td><td>positive; default 5s</td><td>Extension/codec timeout (scorer 10s; project/source diff 120s); requires extension/codec option or capable command.</td></tr>
+        <tr><td><code>--extension-parallelism &lt;n&gt;</code></td><td>1..8, default 1</td><td>Concurrent write invocations; merges in input order with identical output; MCP sequential.</td></tr>
+        <tr><td><code>--provider &lt;name&gt;</code></td><td>provider name</td><td>For ingest/rebuild/sync/show/audit/export; <code>local</code>/empty = built-in keys; others resolve <code>weave-crypto-&lt;name&gt;</code> or <code>.weave/crypto.yaml</code>.</td></tr>
+        <tr><td><code>--out &lt;file&gt;</code>, <code>--format &lt;format&gt;</code>, <code>--key-id &lt;id&gt;</code></td><td>command-specific</td><td><code>--out</code>: show/export/audit sarif/graph/source patch/extensions new/data get. <code>--format</code>: graph <code>dot|mermaid|graphml</code>; audit <code>sarif</code>; export <code>raw|encrypted</code> (required); diff <code>json|patch</code> (default <code>json</code>). <code>--key-id</code>: encrypted export only.</td></tr>
+        <tr><td><code>--force</code>, <code>--yes</code>, <code>--no-input</code>, <code>--dry-run</code></td><td>booleans</td><td><code>--force</code>: replace show/data-get output; non-empty/foreign export target; bypass write enrichment cache (needs enricher); config init; not extensions new. <code>--yes</code>: confirm raw export. <code>--no-input</code>: export fails <code>CONFIRMATION_REQUIRED</code> instead of prompting. <code>--dry-run</code>: preview writes/data gc without writes.</td></tr>
+        <tr><td><code>--watch</code>, <code>--events</code></td><td>booleans</td><td><code>sync --watch</code> needs explicit <code>--db</code> + indexed bundle; rejects workspace/source/enricher/rerank/dry-run. <code>--events</code> needs <code>--watch --json</code> (JSONL <code>WatchEvent</code>s); <code>mcp --watch</code> needs <code>--db</code> or workspace.</td></tr>
+        <tr><td><code>--help</code>, <code>-h</code>; <code>--version</code>, <code>-v</code></td><td>boolean</td><td>Command help (<code>help &lt;cmd&gt;</code> equivalent); <code>--version</code>/<code>-v</code> first token only; <code>weave version --json</code> machine form.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3 id="extension-and-feature-flags">Extension, git and feature flags</h3>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <thead><tr><th>Flag</th><th>Default / argument</th><th>Scope and behavior</th></tr></thead>
+      <tbody>
+        <tr><td><code>--with-enricher &lt;name&gt;</code></td><td>extension name</td><td>Writes; an <code>enrichment</code> failure warns and keeps core behavior, while the <code>project</code> role runs once per bundle and its failures abort strict and implicit-default writes (explicit <code>--permissive</code> or explicitly configured <code>ingest_mode: permissive</code> warns and continues); missing name exits <code>2</code>.</td></tr>
+        <tr><td><code>--with-embedder &lt;name&gt;</code> / <code>--embedder &lt;name&gt;</code></td><td>extension name</td><td>With-embedder: writes and <code>embeddings rebuild</code>; embedder: <code>search</code> only, required for semantic. Mutual exclusion.</td></tr>
+        <tr><td><code>--rerank &lt;name&gt;</code></td><td>extension name</td><td><code>search</code> only; blend <code>0.5*core + 0.5*rerank</code>; fallback to core on failure; exclusive with <code>--scorer</code>.</td></tr>
+        <tr><td><code>--scorer &lt;name&gt;</code>, <code>--scorer-weight &lt;0..1&gt;</code>, <code>--candidate-k &lt;1..100&gt;</code></td><td>weight default <code>0.5</code>; candidate-K default <code>100</code></td><td><code>search</code>/<code>explain</code>; candidate-K must be ≥ top-K and ≤100; weight/candidate-K require scorer; weight 0 skips invocation but still uses candidate-K and does not re-truncate to top-K at this snapshot; scorer unsupported with semantic; missing scorer exits <code>2</code>; runtime failure warns and returns core.</td></tr>
+        <tr><td><code>--tokenizer &lt;name&gt;</code></td><td>extension name</td><td>Writes and <code>search</code>; records tokenizer identity; mismatch is <code>TOKENIZER_CHANGED</code> exit <code>1</code> until rebuild.</td></tr>
+        <tr><td><code>--git</code>; <code>--ref</code>, <code>--worktree</code>, <code>--submodules</code>, <code>--lfs</code>, <code>--history</code>, <code>--history-limit &lt;1..100&gt;</code>, <code>--provider-option &lt;k=v&gt;</code></td><td>git source selection; sub-options require <code>--git</code>; history-limit requires <code>--history</code></td><td>Writes only via <code>weave-git</code>; incompatible with <code>--workspace</code>/<code>--source</code>; remote URIs require <code>--git</code>; <code>--provider-option</code> is accepted only by <code>ingest</code>, <code>rebuild</code> and <code>sync</code> (not <code>source add</code>); provider options forwarded opaquely.</td></tr>
+        <tr><td><code>--short</code>, <code>--role &lt;role&gt;</code>, <code>--from</code>, <code>--to</code>, <code>--path &lt;glob&gt;</code>, <code>--prune</code>, <code>--extension &lt;name&gt;</code>, <code>--doc &lt;id&gt;</code>, <code>--model &lt;model&gt;</code>, <code>--dim &lt;n&gt;</code>, <code>--keep-source</code></td><td>subcommand flags</td><td><code>--short</code>: <code>extensions list</code> names only. <code>--role</code>: required for <code>extensions new</code>; valid roles below. <code>--from</code>/<code>--to</code> required for source diff; <code>--path</code> glob (<code>*</code>, <code>**</code>, <code>?</code>) filters; <code>--prune</code> drops rows on source remove. <code>--extension</code>/<code>--doc</code>: data list filters; <code>--doc</code> disambiguates data get. <code>--model</code> required for embeddings rebuild/drop; <code>--dim</code> positive override; <code>--keep-source</code> drops only <code>vec0</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="callout tip">
+    <p class="callout-title">Pre-dispatch validation</p>
+    <p>Exclusive pairs and misplaced flags exit <code>2</code> with <code>INVALID_REQUEST</code>: DB/no-DB, strict/permissive, quiet/verbose, config/no-config, embedder variants, scorer/rerank, audit/graph format+<code>--json</code>, <code>--events</code> without <code>--watch --json</code>, <code>--watch</code> without explicit <code>--db</code>, and command-scoped flags outside their commands.</p>
+  </aside>
+</section>
+
+<section id="sec-output-contract">
+  <h2 id="output-contract">Output streams and machine contract</h2>
+  <ul>
+    <li><strong>stdout</strong>: human results, exported DOT/Mermaid/GraphML/SARIF/patch, JSON envelopes, JSONL watch events. In <code>--json</code> mode stdout carries only envelopes/events.</li>
+    <li><strong>stderr</strong>: warnings, hints, progress, verbose diagnostics, watch warnings, human errors (<code>weave: CODE: message</code>, then <code>hint: …</code> when defined).</li>
+    <li><strong>Progress</strong>: only ingest/rebuild/sync/export, TTY stderr, never with <code>--json</code>/<code>--quiet</code>; 500 ms ticker cleared on finish.</li>
+    <li><strong>Prompts</strong>: only human raw export without <code>--yes</code>/<code>--dry-run</code>; JSON/<code>--no-input</code>/non-TTY fail <code>CONFIRMATION_REQUIRED</code>.</li>
+    <li><strong>Envelopes</strong>: <code>SuccessEnvelope</code> = {<code>id?</code>, <code>contract</code>:<code>weave.contract/v1</code>, <code>cli</code>:<code>weave.cli/v1</code>, <code>ok</code>:<code>true</code>, <code>result</code>}; <code>FailureEnvelope</code> = same with <code>error: {code,message,details?}</code>, <code>ok</code>:<code>false</code>; CLI omits <code>id</code>.</li>
+    <li><strong>Watch JSONL</strong>: initial envelope, then <code>WatchEvent</code> {<code>event</code>:<code>sync</code>, <code>at</code> RFC 3339 UTC, <code>added</code>, <code>updated</code>, <code>removed</code>, <code>errors</code>}.</li>
+    <li><strong>Determinism/policy</strong>: additive-only v1 (no removals/type changes; new fields optional; enum additions), gated by <code>go run ./cmd/schema-diff</code>; lists/nodes/edges/findings/tokens sorted, scores 4 decimals, POSIX JSON paths; export <code>generated_at</code> only nondeterministic field. <code>defs.schema.json</code> is authoritative; entrypoint schemas reference it.</li>
+  </ul>
+</section>
+
+<section id="sec-exit-codes">
+  <h2 id="exit-codes">Exit codes</h2>
+  <div class="table-wrap">
+    <table>
+      <caption>CLI exit classes</caption>
+      <thead><tr><th>Code</th><th>Class</th><th>When it is returned</th></tr></thead>
+      <tbody>
+        <tr><td><code>0</code></td><td>Success</td><td>Completed; audit passed; empty list/backlinks; search has ≥1 hit; extension check passed; watch SIGINT/SIGTERM; <code>extensions list</code> with no results still <code>0</code> (hint stderr).</td></tr>
+        <tr><td><code>1</code></td><td>Runtime/no match/gate</td><td>Exit-class-1 errors; empty search (all modes); explain no result; audit gate failure; ingest/rebuild/sync report <code>errors&gt;0</code> in JSON/quiet (non-quiet human mode prints the report and exits <code>0</code> at this snapshot); failed check report; move/export/embeddings/source/data runtime failures; <code>DOCUMENT_ID_CONFLICT</code>; <code>INDEX_LOCKED</code>.</td></tr>
+        <tr><td><code>2</code></td><td>Usage/input/confirmation</td><td>Unknown/misused flags or commands; invalid/exclusive options; <code>INVALID_ROOT</code>; missing DB/newer schema; config errors; missing extension/tokenizer/codec; <code>SOURCE_UNSUPPORTED</code>; <code>ASSET_TYPES_REQUIRED</code>; <code>CONFIRMATION_REQUIRED</code>; unknown check name; workspace not found/invalid; invalid scaffold/completion.</td></tr>
+        <tr><td><code>3</code></td><td>Permission/privacy</td><td><code>PERMISSION_DENIED</code>, <code>PRIVACY_KEY_UNAVAILABLE</code>, <code>PRIVACY_PROVIDER_UNSUPPORTED</code>, <code>PRIVACY_DECRYPT_FAILED</code> (strict write keys, <code>show --decrypt</code>, export keys, scaffold permissions).</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="callout warn">
+    <p class="callout-title" id="quirk-notes">Verified implementation quirks</p>
+    <ul class="crosses">
+      <li>Global flags must follow the command: <code>weave --json list …</code> exits <code>2</code> with <code>unknown command: --json</code>; write <code>weave list … --json</code>.</li>
+      <li>A bare persistent <code>weave search</code> with no <code>--mode</code> and no explicit config/env <code>search_mode</code> uses the legacy keyword+fuzzy path and still reports <code>mode: "hybrid"</code> at this snapshot; pass <code>--mode hybrid</code> (or explicitly configure <code>search_mode: hybrid</code>/<code>WEAVE_SEARCH_MODE=hybrid</code>) for 50/50 BM25+fuzzy. Persistent <code>weave explain</code> with omitted <code>--mode</code> defaults to the BM25 hybrid path.</li>
+      <li>Non-quiet human <code>ingest --strict</code>, <code>rebuild --strict</code> and <code>sync --strict</code> exit <code>0</code> even with <code>errors&gt;0</code>; JSON/quiet convert to exit <code>1</code>; use <code>--json</code>/<code>--quiet</code> in CI.</li>
+      <li>Human <code>codecs list</code> prints <code>weave: unsupported operation</code> exit <code>1</code>; <code>--json</code> works, exit <code>0</code>.</li>
+      <li>v12→v13 upgrade: <code>Open</code>-based commands (<code>ingest</code>, <code>rebuild</code>, <code>store</code>, workspace <code>source add</code>) migrate on open; <code>sync</code> and reads (<code>OpenExisting</code>) reject a v12 DB with <code>INVALID_REQUEST: unsupported database schema version 12</code>. Posting blobs are not converted by migration, so run <code>weave rebuild &lt;root&gt;</code> immediately after upgrading before persistent fuzzy/hybrid/explain; old fixed-width postings otherwise misdecode silently.</li>
+      <li><code>workspace init --json</code>/<code>path --json</code> print bare objects ({<code>path</code>,<code>created</code>}/{<code>path</code>}), not envelopes; <code>show</code>/<code>source --json</code> use envelopes. <code>completion</code> has no JSON mode, and some pre-dispatch, lock or missing-database failures (for example workspace <code>INDEX_LOCKED</code> or <code>embeddings</code> open failures) write stderr only with no JSON envelope.</li>
+      <li><code>WORKSPACE_*</code>, <code>INDEX_LOCKED</code>, <code>SOURCE_DEGRADED</code>, <code>CONFIG_*</code>, <code>OUTPUT_*</code>, <code>PRIVACY_KEY_FILE_INSECURE</code>/<code>PRIVACY_DIRECTIVE_CONFLICT</code> are message diagnostics, not <code>ErrorCode</code> enum values.</li>
+    </ul>
+  </aside>
+</section>
+
+<section id="sec-command-reference">
+  <h2 id="command-reference">Command reference</h2>
+  <p><code>&lt;path&gt;</code> is a bundle root; <code>&lt;id|file&gt;</code> a concept ID or source path. Reads use the persistent DB by default; <code>--no-db</code> parses transiently. Global/shared flags are above; JSON shapes below.</p>
+
+  <h3 id="command-introspection">Introspection and parsing</h3>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <thead><tr><th>Command / usage</th><th>Flags, arguments, behavior and output</th></tr></thead>
+      <tbody>
+        <tr><td><code>weave contract [--json]</code></td><td>No positionals. JSON <code>ContractInfo</code>: contract/cli, <code>binary_version</code>, 20 operations, 42 errors. Human prints versions and one <code>op (result)</code> line each.</td></tr>
+        <tr><td><code>weave version [--json]</code></td><td>No positionals. JSON <code>VersionInfo {binary_version,contract,cli}</code>; human version + local-first line.</td></tr>
+        <tr><td><code>weave help [&lt;command&gt;]</code><br><code>weave &lt;command&gt; --help</code></td><td>Human help exit <code>0</code>; unknown topic prints message, exits <code>0</code>. Dedicated help for config/mcp/completion/workspace/source/extensions.</td></tr>
+        <tr><td><code>weave parse &lt;path&gt; [--source …] [flags]</code></td><td>One path; parses/validates bundle(s) with cache/DB flags. JSON <code>Bundle</code>/<code>SourceBundles</code>; human <code>N concepts, okf_version X, valid=B</code>.</td></tr>
+        <tr><td><code>weave graph &lt;path&gt; [--relation &lt;kind,...&gt;] [--format dot|mermaid|graphml] [--out] [--source …]</code></td><td>One path; <code>--relation</code> filters edges only. JSON <code>Graph</code>/<code>SourceGraphs</code>; human <code>N nodes, M edges</code>. <code>--format</code> exports deterministic DOT/Mermaid/GraphML, conflicts with <code>--json</code>, warns on omitted dangling links, atomic <code>--out</code>; rejects key-id/force/yes.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="command-read-search">Search, navigation and quality</h3>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <thead><tr><th>Command / usage</th><th>Flags, arguments, behavior and output</th></tr></thead>
+      <tbody>
+        <tr><td><code>weave search &lt;path&gt; &lt;query&gt; [flags]</code></td><td>Two positionals. Flags/defaults in global tables: mode <code>hybrid</code>, top-K <code>10</code>, <code>--where</code> repeatable, rerank/scorer/candidate-K, embedder, tokenizer, timeout, DB flags, <code>--source</code>. Keyword = exact/prefix AND; fuzzy = title 1.00/description 0.60/body 0.30; BM25 = FTS5 (DB); semantic = embedder+DB. Explicit <code>--mode hybrid</code> with a DB = 50/50 normalized BM25+fuzzy; <code>--no-db</code> hybrid = keyword+fuzzy. At this snapshot a bare persistent search (no <code>--mode</code> and no explicit config/env <code>search_mode</code>) uses keyword+fuzzy and reports <code>mode: "hybrid"</code>; pass <code>--mode hybrid</code> or set <code>search_mode: hybrid</code> explicitly for the BM25 blend. Persistent <code>explain</code> with omitted <code>--mode</code> defaults to BM25+fuzzy. JSON <code>SearchResponse</code>; human score/title/path lines. Empty exits <code>1</code> (<code>no matches</code>; silent quiet). See <a href="search-ranking.html">Search &amp; ranking</a>.</td></tr>
+        <tr><td><code>weave list &lt;path&gt; [flags]</code></td><td>One path; repeatable <code>--type</code>/<code>--tag</code>, <code>--status</code>, <code>--limit</code> default <code>20</code> (non-negative), <code>--source</code>. JSON <code>ListResults</code> (empty exit <code>0</code>); human <code>Title [path]</code>, empty hint exit <code>0</code>.</td></tr>
+        <tr><td><code>weave show &lt;path&gt; &lt;id|file&gt; [flags]</code></td><td>Two positionals; <code>--decrypt</code>, <code>--out</code>, <code>--force</code>, <code>--provider</code>, <code>--source</code>. JSON <code>ShowResult</code> (encrypted redacted unless decrypt; blobs/<code>blob_uri</code>; <code>extension_data</code> refs); human metadata/links/body. <code>--out</code> writes exact bytes or blanks JSON <code>body</code>; existing without force <code>INVALID_REQUEST</code>/<code>OUTPUT_EXISTS</code> exit <code>2</code>; key/decrypt failures exit <code>3</code>.</td></tr>
+        <tr><td><code>weave backlinks &lt;path&gt; &lt;id|file&gt; [flags]</code></td><td>Two positionals. JSON <code>BacklinksResult {id,backlinks[{from,title}]}</code>; human <code>- &lt;from-id&gt;: &lt;title&gt;</code>; none prints message exit <code>0</code>; unknown concept exit <code>1</code>.</td></tr>
+        <tr><td><code>weave path &lt;path&gt; &lt;from&gt; &lt;to&gt; [--relation …] [--source …]</code></td><td>Three positionals; <code>--relation</code> replaces defaults (<code>calls</code>/<code>references</code> explicit). BFS shortest directed; cross-source rejected. JSON <code>PathResult</code>; human arrow-joined. Missing endpoint <code>CONCEPT_NOT_FOUND</code>, disconnected <code>PATH_NOT_FOUND</code> (exit <code>1</code>).</td></tr>
+        <tr><td><code>weave relate &lt;path&gt; &lt;id|file&gt; [flags]</code></td><td>Two positionals; <code>--depth 0..5</code> default <code>1</code>, <code>--direction out|in|both</code> default <code>both</code>, <code>--relation</code>, <code>--source</code>. Depth 0 = root only. JSON <code>RelateResult</code> (sorted nodes/edges with hop <code>depth</code>); human root, depth-1 outbound/inbound, deeper <code>hop N</code>. Bad options/root exit <code>2</code>/<code>1</code>.</td></tr>
+        <tr><td><code>weave explain &lt;path&gt; &lt;query&gt; [flags]</code></td><td>Two positionals; <code>--id</code> (default rank-1; outside top-K gets <code>rank:0</code>), <code>--mode hybrid|keyword|fuzzy|bm25</code> default <code>hybrid</code> (with DB, omitted mode takes the BM25+fuzzy hybrid path), <code>--top-k 1..100</code> default <code>10</code>, scorer flags, <code>--timeout</code>, DB flags, <code>--source</code>. JSON <code>ExplainResult</code> (keyword/fuzzy/hybrid, optional <code>lexical</code>/<code>explain_scorer</code>); human tokens/fields/lexical/formula. No result/empty query/unknown ID exit <code>1</code>; invalid mode/BM25 no-DB exit <code>2</code>.</td></tr>
+        <tr><td><code>weave audit &lt;path&gt; [flags]</code></td><td>One path; <code>--fail-on error|warning|none</code> default <code>error</code>, <code>--verify-keys</code>, <code>--permissive</code>, <code>--format sarif</code>, <code>--out</code> (sarif only), <code>--provider</code>, <code>--source</code>, DB flags. JSON <code>AuditReport</code> success envelope even on gate failure; human summary/sections + <code>audit: failed|ok</code>, exit <code>1</code> on gate. SARIF 2.1.0 (stdout/atomic <code>--out</code>), conflicts with <code>--json</code>, same exit; rejects key-id/force/yes.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="command-write">Write, maintenance and export</h3>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <thead><tr><th>Command / usage</th><th>Flags, arguments, behavior and output</th></tr></thead>
+      <tbody>
+        <tr><td><code>weave ingest &lt;path&gt; [flags]</code></td><td>One path (or URI with <code>--git</code>); write flags above. Default <code>permissive</code>; <code>--strict</code> returns report with <code>errors &gt; 0</code> (JSON/quiet exit <code>1</code>; non-quiet human exits <code>0</code> at this snapshot), permissive creates synthetic docs/warnings. Rejects <code>--no-db</code>. JSON <code>IngestReport</code>; human dry-run line + <code>&lt;bundle-path&gt;: N documents, M edges (mode)</code> + <code>db: path</code>.</td></tr>
+        <tr><td><code>weave rebuild &lt;path&gt; [flags]</code></td><td>Same write flags; re-indexes only this bundle; <code>--codec</code> re-encodes blobs; absent asset flags reuse stored filter; no enricher removes stored enrichments/extension data. JSON <code>IngestReport</code>; human like ingest; rejects <code>--no-db</code>.</td></tr>
+        <tr><td><code>weave sync &lt;path&gt; [flags]</code></td><td>One path; write flags incl. <code>--strict|--permissive</code> (default stored mode; explicit flag updates it), <code>--watch</code>/<code>--events</code>. SHA-256 add/update/remove/skip + cascade; rename = remove+add. JSON <code>SyncReport</code>; human dry-run line + <code>&lt;bundle-path&gt;: N documents (A added, U updated, R removed, S skipped)</code> + <code>db: path (mode)</code> (empty parentheses when no mode is stored). Watch needs explicit <code>--db</code> + indexed bundle; <code>fsnotify</code>, 500 ms polling fallback; JSONL only with <code>--json --events</code>; SIGINT/SIGTERM exit <code>0</code>.</td></tr>
+        <tr><td><code>weave mv &lt;path&gt; &lt;old-path&gt; &lt;new-path&gt; [flags]</code></td><td>Three positionals; bundle-relative POSIX <code>.md</code> paths; <code>--db</code> updates containing index; <code>--dry-run</code>. Rejects directories/symlinks/non-<code>.md</code>/escapes/cross-bundle/inline docs (exit <code>2</code>). Rewrites links/images/reference definitions/<code>related</code> IDs preserving fragments/titles/quoting/root-relative style; skips code/comments/URLs/prose. Destination exists <code>DESTINATION_EXISTS</code>, missing source <code>CONCEPT_NOT_FOUND</code>, rewrite/index failure <code>MOVE_FAILED</code> with rollback (exit <code>1</code>). JSON <code>MoveResult</code>; human dry-run line, <code>from → to</code>, and one <code>&lt;path&gt;: N references</code> line per rewritten file.</td></tr>
+        <tr><td><code>weave store &lt;bundle-root&gt; [flags]</code></td><td>One root. Required: <code>--type</code> once, ≥1 <code>--keyword</code>, <code>--content</code> once (may be empty). Optional once: <code>--id</code>, <code>--title</code>, <code>--description</code>, <code>--status draft|stable|deprecated</code>, <code>--frontmatter</code> object; repeatable <code>--tag</code>. Any other flag/<code>--no-db</code>/<code>--workspace</code>/<code>--source</code> rejected (exit <code>2</code>). Stores <code>origin:"inline"</code>; deterministic ID when omitted; reserved ID segments excluded; content ≤1 MiB, extra frontmatter ≤64 KiB; collision <code>DOCUMENT_ID_CONFLICT</code> exit <code>1</code>. JSON <code>StoreResult</code>; human <code>stored &lt;id&gt; (created|updated)</code>.</td></tr>
+        <tr><td><code>weave export &lt;path&gt; --out &lt;dir&gt; --format raw|encrypted [flags]</code></td><td>One path; <code>--out</code>/<code>--format</code> required; <code>--key-id</code> required for encrypted; <code>--yes</code>, <code>--force</code>, <code>--dry-run</code>, <code>--no-input</code>, <code>--provider</code>, <code>--db</code>. Needs persistent indexed bundle. Raw decrypts encrypted bodies (missing key <code>PRIVACY_KEY_UNAVAILABLE</code> exit <code>3</code> before writes) and leaves tokenized/hashed bodies as aliases, counting them in the report (no warning). Encrypted re-encrypts every Markdown body, including tokenized/hashed, under key id, sets <code>privacy.encoded:true</code>, skips blobs/extension data with warnings, and reports the original tokenized/hashed counts; re-ingestable. Target may not overlap source; non-empty/foreign <code>weave-export.json</code> needs <code>--force</code>; marker written last with <code>blob_documents</code>/counts/<code>generated_at</code>. JSON <code>ExportReport</code>; human <code>exported N documents to OUT (format)</code> + counts. Raw JSON/--no-input without confirmation exits <code>2</code> <code>CONFIRMATION_REQUIRED</code>.</td></tr>
+        <tr><td><code>weave embeddings list|rebuild|drop &lt;path&gt; [flags]</code></td><td>One path; <code>list</code> no model; <code>rebuild|drop</code> need <code>--model</code>; <code>--dim</code> override; <code>rebuild</code> re-inserts stored source vectors into <code>vec0</code> (errors if none exist), while <code>rebuild --with-embedder</code> re-embeds every bundle concept; <code>drop --keep-source</code> drops only <code>vec0</code>; <code>--db</code>, <code>--timeout</code>. Opens existing DB. JSON list <code>{"spaces":[{model,dim,metric,element_type,table,active,rows}]}</code>; mutations <code>{"action","model","dim","documents"}</code>. Human space lines or <code>no embedding spaces</code>; <code>action: model dim=N</code>.</td></tr>
+        <tr><td><code>weave codecs list [&lt;path&gt;] [--json]</code></td><td>Requires <code>list</code>; optional bundle root. Built-ins <code>none</code> (<code>can_compress:false</code>, <code>can_decompress:true</code>), <code>zstd</code> (both true), plus <code>weave-codec-&lt;name&gt;</code> from bundle <code>.weave/bin</code> then PATH. JSON <code>CodecList</code>; human mode currently exits <code>1</code> unsupported, so use <code>--json</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="command-workspace">Workspace, source, configuration and completion</h3>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <thead><tr><th>Command / usage</th><th>Flags, arguments, behavior and output</th></tr></thead>
+      <tbody>
+        <tr><td><code>weave workspace init [&lt;dir&gt;] [--json]</code></td><td>At most one dir (default <code>.</code>); creates dir + <code>weave.workspace.yaml</code> (<code>version:1</code>, empty sources). Existing exits <code>1</code>. Human <code>wrote path</code>; JSON bare <code>{"path","created":true}</code>.</td></tr>
+        <tr><td><code>weave workspace show [--workspace &lt;dir|file&gt;] [--json]</code></td><td>No <code>--workspace</code> searches cwd/ancestors. Missing <code>WORKSPACE_NOT_FOUND</code>, bad <code>WORKSPACE_INVALID</code> (exit <code>2</code>). Human <code>workspace:</code>/<code>index:</code>/<code>source alias: path</code>; JSON envelope <code>{dir,index,sources}</code> (array of <code>SourceSpec</code>, or <code>null</code> when the workspace has no sources at this snapshot).</td></tr>
+        <tr><td><code>weave workspace path [--workspace &lt;dir|file&gt;] [--json]</code></td><td>Same resolution; prints manifest path (human/bare <code>{"path"}</code>); missing exit <code>2</code>.</td></tr>
+        <tr><td><code>weave source add &lt;alias&gt; &lt;path&gt; [flags]</code></td><td>Two positionals; <code>--workspace</code>, <code>--json</code>, git flags above except <code>--provider-option</code> (remote URIs require <code>--git</code>; history-limit requires history). Alias/reserved rules; duplicates exit <code>2</code>. Rewrites manifest then indexes under lock; failure prints <code>SOURCE_DEGRADED: alias: err</code>, marks <code>indexing</code>/<code>degraded</code>, exits <code>0</code>. JSON <code>{alias,path}</code>; human <code>added source alias -&gt; path</code>.</td></tr>
+        <tr><td><code>weave source remove &lt;alias&gt; [--workspace …] [--prune] [--json]</code></td><td>Unknown <code>SOURCE_NOT_FOUND</code> exit <code>1</code>. Rewrites manifest; <code>--prune</code> deletes rows, else <code>removed</code> retaining rows. JSON <code>{alias}</code>; human <code>removed source alias</code>.</td></tr>
+        <tr><td><code>weave source list [--workspace …] [--json]</code><br><code>weave source show &lt;alias&gt; [--workspace …] [--json]</code></td><td>List no args; show one alias (unknown exit <code>1</code>). Fields <code>alias,path,status(active|indexing|degraded|removed),provider,uri,ref,commit,metadata</code>. JSON list <code>{sources:[…]}</code>, show one; human <code>alias\tstatus\tpath</code> (empty exit <code>0</code>).</td></tr>
+        <tr><td><code>weave source diff &lt;alias&gt; --from &lt;ref&gt; --to &lt;ref&gt; [flags]</code></td><td>One alias; <code>--from</code>/<code>--to</code> required; <code>--format json|patch</code> default <code>json</code>; <code>--path &lt;glob&gt;</code>; <code>--out</code> patch-only; <code>--timeout</code> 120s; <code>--json</code> conflicts with patch. Path/incapable provider <code>SOURCE_UNSUPPORTED</code> exit <code>2</code>. JSON <code>SourceDiffResult {from,to,truncated?,changes[{kind:added|removed|modified|renamed,path,previous_path?,binary?,patch?}]}</code> (schema permits <code>patch?</code>, but built-in <code>weave-git</code> JSON changes carry no <code>patch</code>; use <code>--format patch</code> for hunks); patch unified hunks (none binary) stdout/atomic <code>--out</code>; human <code>from -&gt; to</code> + <code>kind path</code>.</td></tr>
+        <tr><td><code>weave config show|get|paths|path|init [flags]</code></td><td><code>show</code>; <code>get &lt;key&gt;</code>; <code>paths</code>; <code>path</code>; <code>init [--force]</code>; flags/shapes in <a href="#configuration">Configuration</a>. Unknown key/subcommand exit <code>2</code>; missing file fine; <code>init</code> writes <code>0600</code>. Human: key table, <code>key: value (provenance)</code>, paths, <code>path (exists=…)</code>, <code>wrote path</code> + <code>next: weave config show</code>.</td></tr>
+        <tr><td><code>weave completion bash|zsh|fish</code></td><td>One shell; no JSON; zero args/help prints help. Lists 26 help-table commands plus <code>help</code> (27 names total); unknown/extra exits <code>2</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="command-extensions">Extensions</h3>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <thead><tr><th>Command / usage</th><th>Flags, arguments, behavior and output</th></tr></thead>
+      <tbody>
+        <tr><td><code>weave extensions list [&lt;path&gt;] [--short] [--json]</code></td><td>Optional bundle root; discovers <code>weave-&lt;name&gt;</code> in <code>&lt;bundle&gt;/.weave/bin</code> then PATH (bundle wins). JSON <code>ExtensionList</code>; human columns + <code>searched:</code>; <code>--short</code> names only; empty hint exit <code>0</code>. No trust/requirement evaluation.</td></tr>
+        <tr><td><code>weave extensions new --role &lt;role&gt; &lt;name&gt; [--out &lt;dir&gt;] [--json]</code></td><td>Role: <code>enrichment|project|source|rerank|scorer|embedder|tokenizer</code> (<code>codec</code> rejected); name <code>[a-z0-9][a-z0-9-]*</code>; target default <code>./&lt;name&gt;</code>; parent must exist; existing refused (<code>INVALID_REQUEST</code>/<code>OUTPUT_EXISTS</code> exit <code>2</code>); no <code>--force</code>; permission failure exit <code>3</code> with cleanup. Writes <code>weave-&lt;name&gt;</code> (0755 script answering <code>--describe --json</code>/canonical response) + two fixtures (0644); no bundle/DB/config/trust/network access. JSON <code>{name,role,directory,files[]}</code>; human <code>scaffolded…</code>, <code>created…</code>, <code>next: weave extensions check &lt;name&gt; &lt;path&gt;</code>.</td></tr>
+        <tr><td><code>weave extensions check &lt;name&gt; [&lt;path&gt;] [--timeout 5s] [--json]</code></td><td><code>codec-&lt;name&gt;</code> checks codecs; otherwise manifest, requirements/descriptor minimum (<code>≥0.11.0</code> for project/source), protocols, batch if declared, one canned request per role; no bundle docs/writes. Unknown <code>EXTENSION_NOT_FOUND</code> exit <code>2</code>; failed report exits <code>1</code> and is a success envelope (<code>ok:true</code>) whose <code>ExtensionCheckReport.ok</code> is <code>false</code>. JSON <code>ExtensionCheckReport</code>; human check lines + <code>name: ok|failed (…)</code>.</td></tr>
+        <tr><td><code>weave extensions trust &lt;name&gt; [&lt;path&gt;] [--json]</code><br><code>weave extensions untrust &lt;name&gt; [--json]</code><br><code>weave extensions trusted [&lt;path&gt;] [--json]</code></td><td>Only bundle-local executables need trust; PATH ungated; bundle <code>.weave/trust.yaml</code> is silently ignored at this snapshot. Records absolute path+SHA-256 per user (0600, v1); replace/move needs re-trust. JSON: trust <code>{name,path,sha256}</code>, untrust <code>{name}</code>, trusted <code>{extensions:[{name,path,sha256,matches}]}</code>; human hash/name or <code>name path sha256 matches|changed</code>. Unknown on trust: <code>EXTENSION_NOT_FOUND</code> exit <code>2</code>; other failures <code>1</code>.</td></tr>
+        <tr><td><code>weave extensions data list &lt;path&gt; [--extension &lt;name&gt;] [--doc &lt;id&gt;] [--json]</code><br><code>weave extensions data get &lt;path&gt; &lt;extension&gt; &lt;key&gt; [--doc &lt;id&gt;] --out &lt;file&gt; [--force] [--json]</code><br><code>weave extensions data gc &lt;path&gt; [--dry-run] [--json]</code></td><td>Persistent storage required (<code>--no-db</code> rejected); config/<code>--db</code> accepted. <code>get</code> needs <code>--out</code> (<code>OUTPUT_REQUIRED</code>), refuses existing without <code>--force</code> (<code>OUTPUT_EXISTS</code>), writes 0600; ambiguous key without <code>--doc</code> <code>INVALID_REQUEST</code>; <code>gc</code> removes orphan blobs, <code>--dry-run</code> reports. JSON <code>ExtensionDataListResult {data[]}</code>; item <code>{extension,doc_id,key,media_type?,size,sha256,metadata?}</code>; gc <code>{removed,dry_run}</code>. Human columns, <code>wrote N bytes to path</code>, <code>removed|would remove N orphaned blobs</code>. Limits: manifest 1 MiB, 256 items, key 256 B, file 32 MiB, workspace 256 MiB, doc 128 MiB, bundle 1 GiB, metadata 8 KiB.</td></tr>
+        <tr><td><code>weave mcp --bundle &lt;path&gt; [flags]</code><br><code>weave mcp --workspace &lt;dir|file&gt; [flags]</code></td><td>Bundle or workspace required/exclusive; <code>--source</code> repeatable; <code>--db</code>; <code>--stdio</code> or <code>--listen</code> (default <code>127.0.0.1:7331</code>); <code>--token</code> required for non-loopback (checked only in <code>initialize</code>; <code>notifications/initialized</code> and <code>ping</code> do not check it — see <a href="mcp.html#transports-auth">transport caveat</a>); <code>--top-k-default 1..100</code> default <code>10</code>; <code>--allow-sensitive</code>; <code>--allow-write</code> (needs explicit <code>--db</code> flag, no workspace/source); <code>--watch</code> (needs explicit <code>--db</code> flag in bundle mode; workspace watch needs none). Config/<code>WEAVE_DB</code> <code>db</code> is used when <code>--db</code> is omitted only for non-watch, non-write servers (after flag validation). A workspace must contain at least one source; empty exits <code>2</code> with <code>bundle is required</code>. JSON-RPC 2.0 newline-delimited, protocol <code>2025-06-18</code>, 1 MiB frame. Read-only by default; sensitive decrypts encrypted show/concept/source resources; write adds <code>weave_store</code>. Startup errors exit <code>2</code>; runtime/indexed/lock <code>1</code>; SIGINT/SIGTERM <code>0</code>. See <a href="mcp.html">MCP server</a>, <a href="#mcp-quickref">quick reference</a>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="sec-error-codes">
+  <h2 id="error-codes">Error codes</h2>
+  <p>Contract defines <strong>42</strong> <code>ErrorCode</code> values (<code>contract/v1/types.go</code>, <code>engine/operations/execute.go</code>); <code>weave contract --json</code> lists all 42. Exit classes follow <code>cmd/weave/errcatalog.go</code>; unmapped codes default to <code>1</code>.</p>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <thead><tr><th>Code</th><th>Exit</th><th>Meaning / typical cause</th></tr></thead>
+      <tbody>
+        <tr><td><code>INVALID_REQUEST</code></td><td>2</td><td>Bad flag/value/arguments, conflicting flags; prefixed config errors; missing DB, newer schema, parameter errors.</td></tr>
+        <tr><td><code>INVALID_ROOT</code></td><td>2</td><td>Bundle path missing, not a directory, or unopenable.</td></tr>
+        <tr><td><code>PERMISSION_DENIED</code></td><td>3</td><td>Filesystem/DB permission failure; scaffold create/write/mode failure.</td></tr>
+        <tr><td><code>PARSE_ERROR</code></td><td>1</td><td>Bundle parse/validation failure; hint points to <code>weave parse</code>.</td></tr>
+        <tr><td><code>CONCEPT_NOT_FOUND</code></td><td>1</td><td>Unknown concept/target; missing path endpoints, backlinks/show target, mv source, or explain result/query.</td></tr>
+        <tr><td><code>DOCUMENT_ID_CONFLICT</code></td><td>1</td><td>Inline stored ID collides with file/blob/inline doc or source file during write.</td></tr>
+        <tr><td><code>DESTINATION_EXISTS</code></td><td>1</td><td><code>mv</code> destination exists; no overwrite flag.</td></tr>
+        <tr><td><code>MOVE_FAILED</code></td><td>1</td><td>Move rewrite/index failed; attempted file changes rolled back.</td></tr>
+        <tr><td><code>PATH_NOT_FOUND</code></td><td>1</td><td>No directed path between concepts.</td></tr>
+        <tr><td><code>BUNDLE_NOT_INDEXED</code></td><td>1</td><td>Persistent read/sync/export/embeddings/watch target absent from DB; hint suggests <code>weave ingest</code>.</td></tr>
+        <tr><td><code>PRIVACY_DIRECTIVE_INVALID</code></td><td>1</td><td>Invalid privacy directive/frontmatter/inline comment; protected-content move failure.</td></tr>
+        <tr><td><code>PRIVACY_KEY_UNAVAILABLE</code></td><td>3</td><td>Key missing from env/security file, unreadable key file, strict-write/decrypt/export key failure, unresolved provider.</td></tr>
+        <tr><td><code>PRIVACY_PROVIDER_UNSUPPORTED</code></td><td>3</td><td>Provider cannot satisfy declared policy/capability.</td></tr>
+        <tr><td><code>PRIVACY_DECRYPT_FAILED</code></td><td>3</td><td>Authenticated decryption failed (tamper/wrong key/corrupt ciphertext); no partial plaintext.</td></tr>
+        <tr><td><code>CONFIRMATION_REQUIRED</code></td><td>2</td><td>Raw export lacks confirmation in JSON/no-input/non-TTY path.</td></tr>
+        <tr><td><code>EXTENSION_NOT_FOUND</code></td><td>2</td><td>Unknown/invalid extension name, missing/non-executable binary, unknown check/trust name.</td></tr>
+        <tr><td><code>EXTENSION_REQUIREMENT_UNMET</code></td><td>1</td><td>Unsatisfied <code>requires</code> or descriptor-role version below <code>0.11.0</code>; never invoked.</td></tr>
+        <tr><td><code>EXTENSION_TIMEOUT</code></td><td>1</td><td>Invocation timeout (fallback in enrich/rerank/scorer; fails project/source/codec).</td></tr>
+        <tr><td><code>EXTENSION_FAILED</code></td><td>1</td><td>Non-zero exit or invocation/describe failure.</td></tr>
+        <tr><td><code>EXTENSION_PROTOCOL</code></td><td>1</td><td>Malformed JSON, wrong <code>v</code>, oversized frame, invalid manifest/response.</td></tr>
+        <tr><td><code>EXTENSION_UNTRUSTED</code></td><td>1</td><td>Bundle-local executable without matching trust record (explicit/check).</td></tr>
+        <tr><td><code>SOURCE_NOT_FOUND</code></td><td>1</td><td>Workspace source alias not registered.</td></tr>
+        <tr><td><code>SOURCE_UNSUPPORTED</code></td><td>2</td><td>Provider lacks requested capability (e.g. <code>diff</code>).</td></tr>
+        <tr><td><code>TYPE_SCHEMA_INVALID</code></td><td>1</td><td>Invalid schema file or document violates schema in strict write; audit error.</td></tr>
+        <tr><td><code>TYPE_SCHEMA_UNSUPPORTED</code></td><td>1</td><td>Remote/unsupported <code>$ref</code> in type schema.</td></tr>
+        <tr><td><code>TOKENIZER_NOT_FOUND</code></td><td>2</td><td>Selected tokenizer missing or invalid name.</td></tr>
+        <tr><td><code>TOKENIZER_CHANGED</code></td><td>1</td><td>Index tokenizer identity differs; rebuild required.</td></tr>
+        <tr><td><code>TOKENIZER_PROTOCOL</code></td><td>1</td><td>Malformed tokenizer response or bound violation.</td></tr>
+        <tr><td><code>TOKENIZER_TIMEOUT</code></td><td>1</td><td>Tokenizer invocation timed out.</td></tr>
+        <tr><td><code>EXTENSION_DATA_INVALID</code></td><td>1</td><td>Bad extension data manifest, key, path, media type or metadata.</td></tr>
+        <tr><td><code>EXTENSION_DATA_TOO_LARGE</code></td><td>1</td><td>Extension data file/manifest/workspace exceeds limit.</td></tr>
+        <tr><td><code>EXTENSION_DATA_QUOTA</code></td><td>1</td><td>Document or bundle extension-data quota exceeded.</td></tr>
+        <tr><td><code>EXTENSION_DATA_NOT_FOUND</code></td><td>1</td><td>Requested extension artifact/key does not exist.</td></tr>
+        <tr><td><code>ASSET_TYPES_REQUIRED</code></td><td>2</td><td><code>--assets</code> without types, stored filter or extension capability.</td></tr>
+        <tr><td><code>BLOBS_REQUIRE_DB</code></td><td>2</td><td>Asset scanning/ingestion needs persistent DB (<code>--no-db</code>). CLI preflight wraps message under <code>INVALID_REQUEST</code>.</td></tr>
+        <tr><td><code>CODEC_NOT_FOUND</code></td><td>2</td><td>Unknown codec/missing <code>weave-codec-&lt;name&gt;</code> before write.</td></tr>
+        <tr><td><code>CODEC_UNAVAILABLE</code></td><td>1</td><td>Stored row uses uninstalled codec on read/export.</td></tr>
+        <tr><td><code>CODEC_FAILED</code></td><td>1</td><td>Codec extension failed during encode/decode.</td></tr>
+        <tr><td><code>CODEC_TIMEOUT</code></td><td>1</td><td>Codec invocation timed out.</td></tr>
+        <tr><td><code>CODEC_PROTOCOL</code></td><td>1</td><td>Malformed codec manifest or protocol violation.</td></tr>
+        <tr><td><code>BODY_DECODE_FAILED</code></td><td>1</td><td>Stored compressed body cannot be decoded.</td></tr>
+        <tr><td><code>INTERNAL</code></td><td>1</td><td>Unexpected internal/storage/operation failure.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3 id="audit-finding-codes">Audit findings and other diagnostics</h3>
+  <p><strong>17 audit findings</strong> (<code>AuditFindingCode</code>): errors — <code>MISSING_FRONTMATTER</code>, <code>MISSING_TYPE</code>, <code>MISSING_KEYWORDS</code>, <code>BROKEN_LINK</code>, <code>BROKEN_RELATED</code>, <code>MISSING_INDEX_TARGET</code>, <code>TYPE_SCHEMA_INVALID</code>, <code>TYPE_SCHEMA_UNSUPPORTED</code>; warnings — <code>UNINDEXED_CONCEPT</code>, <code>ORPHAN_CONCEPT</code>, <code>UNSUPPORTED_OKF_VERSION</code>, <code>EMPTY_BUNDLE</code>, <code>KEY_UNAVAILABLE</code>, <code>CODEC_MISSING</code>, <code>EMBEDDING_STALE</code>, <code>EMBEDDING_INDEX_MISMATCH</code>; info — <code>DANGLING_EXTERNAL</code>.</p>
+  <p><strong>Non-enum diagnostics:</strong> <code>CONFIG_INVALID</code>/<code>CONFIG_UNKNOWN_KEY</code>, <code>PRIVACY_KEY_FILE_INSECURE</code>/<code>PRIVACY_DIRECTIVE_CONFLICT</code>, <code>OUTPUT_EXISTS</code>/<code>OUTPUT_REQUIRED</code>, <code>WORKSPACE_NOT_FOUND</code>/<code>WORKSPACE_INVALID</code>, <code>INDEX_LOCKED</code>, <code>SOURCE_DEGRADED</code> (exit <code>2</code>/<code>1</code> or warning as applicable).</p>
+</section>
+
+<section id="sec-configuration">
+  <h2 id="configuration">Configuration</h2>
+  <p>Precedence, highest first: <strong>explicit CLI flag → <code>WEAVE_*</code> env var → global config file → built-in default</strong>. Config loads once before dispatch; invalid/reserved config fails before bundle/DB access. Secrets are never read from config.</p>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <caption><code>configKeys</code> — 11 keys</caption>
+      <thead><tr><th>Key</th><th>Type / default</th><th>Rules</th><th>Env</th><th>CLI equivalent</th></tr></thead>
+      <tbody>
+        <tr><td><code>db</code></td><td>path; default <code>~/.weave/index.db</code></td><td>String, <code>~</code> expands; explicit <code>--db</code> wins over configured <code>no_db</code>.</td><td><code>WEAVE_DB</code></td><td><code>--db</code></td></tr>
+        <tr><td><code>no_db</code></td><td>bool; default <code>false</code></td><td>Forces transient reads unless explicit <code>--db</code>.</td><td><code>WEAVE_NO_DB</code></td><td><code>--no-db</code></td></tr>
+        <tr><td><code>cache</code></td><td>bool; default <code>true</code></td><td>False disables parse cache (inverse of <code>--no-cache</code>).</td><td><code>WEAVE_CACHE</code></td><td><code>--no-cache</code></td></tr>
+        <tr><td><code>cache_dir</code></td><td>path; default <code>""</code></td><td>Empty uses platform cache dir; explicit path used as given.</td><td><code>WEAVE_CACHE_DIR</code></td><td>none</td></tr>
+        <tr><td><code>codec</code></td><td>string; default <code>zstd</code></td><td><code>zstd</code>, <code>none</code> or valid codec extension name.</td><td><code>WEAVE_CODEC</code></td><td><code>--codec</code></td></tr>
+        <tr><td><code>search_mode</code></td><td>string; default <code>hybrid</code></td><td><code>hybrid|keyword|fuzzy|bm25|semantic</code>. An unset/omitted CLI mode uses the snapshot quirk in <a href="#quirk-notes">quirk notes</a>; explicitly configuring the key applies <code>hybrid</code>.</td><td><code>WEAVE_SEARCH_MODE</code></td><td><code>--mode</code></td></tr>
+        <tr><td><code>top_k</code></td><td>int; default <code>10</code></td><td>Range <code>1..100</code>.</td><td><code>WEAVE_TOP_K</code></td><td><code>--top-k</code></td></tr>
+        <tr><td><code>ingest_mode</code></td><td>string; default <code>permissive</code></td><td><code>strict|permissive</code>.</td><td><code>WEAVE_INGEST_MODE</code></td><td><code>--strict</code>/<code>--permissive</code></td></tr>
+        <tr><td><code>timeout</code></td><td>duration; default <code>5s</code></td><td>Positive Go duration string.</td><td><code>WEAVE_TIMEOUT</code></td><td><code>--timeout</code></td></tr>
+        <tr><td><code>enricher</code></td><td>string; default <code>""</code></td><td>Write-command enricher when flag/env absent; <code>""</code> in the file disables; an empty env value is ignored.</td><td><code>WEAVE_ENRICHER</code></td><td><code>--with-enricher</code></td></tr>
+        <tr><td><code>rerank</code></td><td>string; default <code>""</code></td><td><code>search</code> reranker when flag/env absent; <code>""</code> in the file disables; an empty env value is ignored.</td><td><code>WEAVE_RERANK</code></td><td><code>--rerank</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3 id="config-behavior">Validation, paths, inspection and example</h3>
+  <p>File path: <code>--config</code> &gt; <code>WEAVE_CONFIG</code> &gt; platform config dir: Linux/Unix <code>$XDG_CONFIG_HOME/weave/config.yaml</code> (absolute) else <code>~/.config/weave/config.yaml</code>; macOS <code>~/Library/Application Support/weave/config.yaml</code>; Windows <code>%AppData%\weave\config.yaml</code>.</p>
+  <div class="split">
+    <div>
+      <ul>
+        <li><strong>Syntax</strong>: booleans accept <code>true/false</code>, <code>yes/no</code>, <code>1/0</code> case-insensitively. Unknown keys warn <code>CONFIG_UNKNOWN_KEY</code>; strict mode exits <code>2</code>. Invalid type/enum/range/timeout, bad YAML or env exits <code>2</code> with <code>CONFIG_INVALID</code> naming the key/variable. Reserved keys <code>keys</code>, <code>security</code>, <code>token</code>, <code>api_key</code> always rejected. Missing file is fine; <code>--no-config</code> keeps env.</li>
+        <li><strong>Applicability</strong>: writes inherit <code>codec</code>/<code>ingest_mode</code>/<code>enricher</code>; <code>search</code>/<code>explain</code> inherit <code>search_mode</code>/<code>top_k</code> (+ <code>search</code> <code>rerank</code>); all inherit <code>db</code>/<code>no_db</code>/<code>cache</code>/<code>cache_dir</code>/applicable <code>timeout</code>. <code>mcp</code> reads configured <code>db</code> when no explicit <code>--db</code> and source non-default.</li>
+        <li><strong>Provenance</strong>: <code>source</code> is <code>default|file|env</code> (schema also allows <code>flag</code>); <code>origin</code> is <code>env WEAVE_…</code>, <code>default</code>, or <code>file &lt;path&gt;</code>. At this snapshot the file origin includes the path only when <code>--config</code> supplied it; configs loaded via <code>WEAVE_CONFIG</code> or the platform default report <code>origin: "file "</code>. Standalone <code>show/get</code> report resolved values. Paths/cache/DB are in <a href="#paths">Paths and files</a>.</li>
+      </ul>
+    </div>
+    <div>
+      <p>Results: <code>ConfigShow {config_path,exists,entries[{key,value,source,origin?}]}</code>, <code>ConfigGet {key,value,source,origin?}</code>, <code>ConfigPaths {config,database,cache,keys[],extensions[]}</code>, <code>ConfigPath {path,exists}</code>, <code>ConfigInit {path,created,next_command}</code>. <code>config init</code> writes dirs <code>0700</code>/file <code>0600</code>, refuses overwrite without <code>--force</code>, and never parses the file. <code>paths</code> reports keys (<code>&lt;bundle&gt;/.weave/security.yaml</code>, <code>WEAVE_KEY_*</code>) and extensions (<code>&lt;bundle&gt;/.weave/bin</code> + PATH); DB blank under <code>no_db</code>. Unknown <code>get</code> key exits <code>2</code> listing known keys; human <code>key: value (provenance)</code>.</p>
+      <pre data-lang="sh"><code class="language-sh">weave config init        weave config path --json
+weave config show --json  weave config paths --json
+weave config get top_k --json</code></pre>
+    </div>
+  </div>
+</section>
+
+<section id="sec-environment">
+  <h2 id="environment">Environment variables</h2>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <thead><tr><th>Variable(s)</th><th>Role</th></tr></thead>
+      <tbody>
+        <tr><td><code>WEAVE_DB</code>, <code>WEAVE_NO_DB</code>, <code>WEAVE_CACHE</code>, <code>WEAVE_CACHE_DIR</code>, <code>WEAVE_CODEC</code>, <code>WEAVE_SEARCH_MODE</code>, <code>WEAVE_TOP_K</code>, <code>WEAVE_INGEST_MODE</code>, <code>WEAVE_TIMEOUT</code>, <code>WEAVE_ENRICHER</code>, <code>WEAVE_RERANK</code></td><td>Mirror the 11 config keys exactly (see table above). Empty <code>WEAVE_ENRICHER</code>/<code>WEAVE_RERANK</code> values are ignored and do not override config-file values; set an empty value in the file to disable there.</td></tr>
+        <tr><td><code>WEAVE_CONFIG</code>, <code>WEAVE_STRICT_CONFIG</code></td><td>Config file path and strict unknown-key rejection (boolean; invalid fails naming the variable).</td></tr>
+        <tr><td><code>WEAVE_KEY_&lt;ID&gt;</code></td><td>Privacy key material; ID uppercased with non-alphanumerics → <code>_</code>; checked before <code>.weave/security.yaml</code>; never printed.</td></tr>
+        <tr><td><code>WEAVE_HOME</code>, <code>WEAVE_TRUST_FILE</code></td><td><code>$WEAVE_HOME/trust.yaml</code> replaces <code>~/.weave/trust.yaml</code>; <code>WEAVE_TRUST_FILE</code> overrides path (wins).</td></tr>
+        <tr><td><code>NO_COLOR</code>, <code>XDG_CONFIG_HOME</code>, <code>XDG_CACHE_HOME</code></td><td>Accepted (monochrome); absolute XDG dirs on Linux/Unix (relative ignored).</td></tr>
+        <tr><td><code>WEAVE_VERSION</code>, <code>WEAVE_BIN_DIR</code>, <code>WEAVE_NO_MODIFY_PATH</code>, <code>GITHUB_TOKEN</code></td><td>Installer equivalents for version/bin-dir/no-path-edit; <code>GITHUB_TOKEN</code> optional API rate-limit token in <code>install.sh</code>.</td></tr>
+        <tr><td><code>WEAVE_AI_CONFIG</code>, <code>WEAVE_AI_*</code></td><td>Extension-owned configuration for optional <code>weave-ai</code> (also <code>&lt;bundle&gt;/.weave/ai.yaml</code>); core never reads or stores provider credentials.</td></tr>
+        <tr><td><code>WEAVE_SMOKE_*</code>, <code>WEAVE_EXT_MARKER</code>, <code>WEAVE_WATCH_FORCE_POLLING</code></td><td>Test-harness hooks only.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="sec-paths">
+  <h2 id="paths">Paths and files</h2>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <thead><tr><th>Item</th><th>Default / resolution</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Config file</td><td><code>--config</code> &gt; <code>WEAVE_CONFIG</code> &gt; platform <code>weave/config.yaml</code></td><td>Platform rules in <a href="#configuration">Configuration</a>; <code>init</code> mode <code>0600</code>.</td></tr>
+        <tr><td>Database / lock</td><td><code>~/.weave/index.db</code>; lock <code>&lt;index&gt;.lock</code></td><td>Override <code>--db</code>, <code>WEAVE_DB</code>, config <code>db</code>, workspace manifest <code>index</code>. <code>~/.weave</code> created <code>0700</code>. Schema v13; newer DB refused; WAL.</td></tr>
+        <tr><td>Parse cache</td><td><code>cache_dir</code>/<code>WEAVE_CACHE_DIR</code> or <code>os.UserCacheDir()/weave/okf</code></td><td>Linux <code>~/.cache/weave/okf</code> (or absolute XDG cache), macOS <code>~/Library/Caches/weave/okf</code>, Windows <code>%LocalAppData%\weave\okf</code>; fallback temp <code>weave-okf-cache</code>. Manifest = first 24 hex of SHA-256(root) + <code>.json</code>.</td></tr>
+        <tr><td>Workspace manifest / index</td><td><code>&lt;workspace&gt;/weave.workspace.yaml</code>; index <code>&lt;dir&gt;/.weave/index.db</code></td><td>Version 1; index optional; relative index resolves to manifest dir; sources alias → path string or provider object.</td></tr>
+        <tr><td>Privacy keys / crypto</td><td><code>&lt;bundle&gt;/.weave/security.yaml</code>; <code>&lt;bundle&gt;/.weave/crypto.yaml</code></td><td><code>keys</code> map; group/world-readable warns <code>PRIVACY_KEY_FILE_INSECURE</code>. Crypto config has <code>default_provider</code>, <code>providers.{name}.binary</code>.</td></tr>
+        <tr><td>Type schemas</td><td><code>&lt;bundle&gt;/.weave/types/&lt;type&gt;.schema.json</code></td><td>Type pattern <code>[a-z0-9][a-z0-9._-]*</code>; local <code>$ref</code> only; missing dir means base profile only.</td></tr>
+        <tr><td>Extension binaries</td><td><code>&lt;bundle&gt;/.weave/bin/weave-&lt;name&gt;</code> then PATH</td><td>Codecs <code>weave-codec-&lt;name&gt;</code>; crypto <code>weave-crypto-&lt;name&gt;</code>; bundle wins, executable required.</td></tr>
+        <tr><td>Extension trust</td><td><code>~/.weave/trust.yaml</code>, <code>$WEAVE_HOME/trust.yaml</code>, or <code>WEAVE_TRUST_FILE</code></td><td>Per-user YAML v1 name → <code>path</code>, <code>sha256</code>, mode <code>0600</code>. Bundle <code>.weave/trust.yaml</code> is silently ignored at this snapshot.</td></tr>
+        <tr><td>Extension data sidecar</td><td><code>&lt;db-dir&gt;/weave-extension-data/&lt;bundle-hash&gt;/</code></td><td>Content-addressed opaque blobs outside SQLite; metadata/refs in DB; GC removes unreferenced blobs.</td></tr>
+        <tr><td>Export marker</td><td><code>&lt;out&gt;/weave-export.json</code>; <code>_extensions/manifest.json</code></td><td>Written last with format/source/counts/<code>blob_documents</code>/<code>generated_at</code>; foreign marker needs <code>--force</code>.</td></tr>
+        <tr><td>Install locations</td><td>Linux/macOS <code>$XDG_BIN_HOME</code> or <code>~/.local/bin</code>; Windows <code>%LOCALAPPDATA%\Programs\weave\bin</code></td><td>Installs <code>weave</code>/<code>weave.exe</code>; no admin; optional PATH edit.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="sec-json-contract">
+  <h2 id="json-contract">JSON contract summary</h2>
+  <p><code>contract/v1/types*.go</code> mirrors <code>contract/v1/schema/defs.schema.json</code>; entrypoint schemas live under <code>contract/v1/schema/</code> (<code>bundle</code>, <code>concept</code>, <code>graph</code>, <code>search</code>, <code>list-results</code>, <code>show</code>, <code>navigation</code>, <code>audit</code>, <code>relate</code>, <code>explain</code>, <code>ingest</code>, <code>sync</code>, <code>store</code>, <code>export</code>, <code>extensions</code>, <code>extension-data-list</code>, <code>extension-data-get</code>, <code>extension-ipc</code>, <code>config</code>, <code>watch-event</code>, <code>multi</code>, <code>source-diff</code>, <code>envelope</code>, <code>error</code>, <code>cli</code>). SQLite shapes are in <a href="data-schema.html">Data &amp; schema</a>; scores in <a href="search-ranking.html">Search &amp; ranking</a>.</p>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <thead><tr><th>Result type</th><th>Fields</th></tr></thead>
+      <tbody>
+        <tr><td><code>SuccessEnvelope</code> / <code>FailureEnvelope</code> / <code>OperationError</code></td><td>Envelope: <code>id?</code>, <code>contract</code>, <code>cli</code>, <code>ok</code>, plus <code>result</code> or <code>error: {code,message,details?}</code>.</td></tr>
+        <tr><td><code>SearchResponse</code></td><td><code>query</code>, <code>mode</code>, <code>top_k</code>, optional <code>filters[{field,value}]</code>, <code>keyword[]</code>, <code>fuzzy[]</code>, <code>hybrid[]</code>, optional <code>lexical[]</code>, <code>semantic[]</code>, <code>scorer{name,weight,candidate_k}</code>.</td></tr>
+        <tr><td>Hits</td><td><code>KeywordHit</code>: <code>id,title,path,type,source?,keywords[],matched_keywords[],score,rerank_score?,scorer_score?</code>. <code>FuzzyHit</code>: same core + <code>matched_fields[],snippet?,rerank_score?,scorer_score?</code>. <code>HybridHit</code>: core + <code>keyword_score,lexical_score?,fuzzy_score,total_score,matched_keywords[],matched_fields[],snippet?,rerank_score?,scorer_score?</code>. <code>LexicalHit</code>: core + <code>raw_score,score,rerank_score?,scorer_score?</code>. <code>SemanticHit</code>: core + <code>keywords[],media_type?,semantic_score,embedding_model,embedding_dim</code>.</td></tr>
+        <tr><td><code>ExplainResult</code></td><td><code>query,mode,top_k,id,source?,rank,found</code>; <code>keyword{score,matched_keywords[],tokens[{query_token,matched_keyword,match(exact|prefix|none),score}]}</code>; <code>fuzzy{score,matched_fields[],fields[{field,score,weight,contribution}],tokens[{query_token,matched_token,field,similarity}],snippet?}</code>; <code>hybrid{keyword_weight,lexical_weight?,fuzzy_weight,total}</code>; optional <code>lexical{raw_score,score,matched_fields[],tokens[{query_token,matched,contribution}]}</code>; optional <code>explain_scorer{name,weight,candidate_k,core_score,scorer_score,final_score}</code>.</td></tr>
+        <tr><td><code>AuditReport</code></td><td><code>path,ok,fail_on,summary{concepts,valid,edges,orphans,broken_links,missing_keywords,missing_index_targets,unindexed_concepts},findings[{code,severity,source?,concept?,target?,message}]</code>.</td></tr>
+        <tr><td><code>IngestReport</code> / <code>SyncReport</code></td><td>Ingest/rebuild: <code>db,bundle,mode,documents,edges,synthetic,warnings,errors,dry_run?,sources[{source,documents,added?,updated?,removed?,skipped?,warnings,errors}]</code>. Sync: <code>db,bundle,mode,documents,synthetic?,added,updated,removed,skipped,warnings,errors,dry_run?,sources</code>.</td></tr>
+        <tr><td><code>StoreResult</code> / <code>MoveResult</code> / <code>ExportReport</code></td><td>Store: <code>bundle,db,id,path,origin,created,updated,content_hash</code>. Move: <code>from,to,dry_run,rewritten[{path,references}]</code>. Export: <code>source,out,format,documents,blobs?,encrypted,tokenized,hashed,extension_data?,extension_data_skipped?,confirmation_required?,dry_run?</code>.</td></tr>
+        <tr><td><code>Bundle</code> / <code>Graph</code> / <code>SourceBundles</code> / <code>SourceGraphs</code></td><td>Bundle: <code>root,okf_version?,concepts[],index?,validation{valid,permissive?,concepts[],warnings[]}</code>. Graph: <code>nodes[{id,path,type,source?,title,keywords,status?,tags?,in_degree,out_degree}],edges[{from,to,source,raw?}],dangling{target:[]}</code>. Multi variants wrap <code>sources:[{source,bundle|graph}]</code>.</td></tr>
+        <tr><td><code>ListResult</code> / <code>ShowResult</code></td><td>List: <code>id,title,path,type,source?,origin,keywords[],status?,tags[],content_kind,media_type</code>. Show adds <code>description?,frontmatter?,body,links[{raw,target,resolves_in_bundle}],backlinks[],privacy?{policy,provider?,key_id?,redacted,decrypted},extension_data?[{extension,key,media_type?,size,sha256,metadata?}],content_kind,media_type,content_metadata,body_form(raw|compressed),body_codec,size,stored_size,content_hash,blob_uri</code>.</td></tr>
+        <tr><td><code>BacklinksResult</code> / <code>PathResult</code> / <code>RelateResult</code></td><td>Backlinks <code>{id,backlinks[{from,title}]}</code>; Path <code>{from,to,source?,path[]}</code>; Relate <code>{root,source?,direction,depth,nodes[{GraphNode}],edges[{from,to,source,raw?,depth}]}</code>.</td></tr>
+        <tr><td><code>Config*</code> / <code>WatchEvent</code></td><td>Config types listed under <a href="#configuration">Configuration</a>. WatchEvent: <code>event,at,added,updated,removed,errors</code> as JSONL.</td></tr>
+        <tr><td><code>SourceDiffResult</code> / <code>SourceSpec</code></td><td>Diff <code>{from,to,truncated?,changes[{kind,path,previous_path?,binary?,patch?}]}</code>; SourceSpec <code>{alias,path,provider?,ref?,worktree?,submodules?,lfs?,history?,history_limit?,provider_options?}</code>.</td></tr>
+        <tr><td><code>ContractInfo</code> / <code>VersionInfo</code></td><td>Contract: <code>contract,cli,binary_version,operations[{op,fields[],result}],errors[]</code>; Version: <code>binary_version,contract,cli</code>.</td></tr>
+        <tr><td>Extension/Data/Codec</td><td><code>ExtensionList {extensions[{name,path,source}],search_paths?}</code>; <code>ExtensionCheckReport {v,extension,ok,checks[{check,status,code?,message?}]}</code>; <code>ExtensionDataListResult {data[]}</code>; <code>ExtensionDataItem {extension,doc_id,key,media_type?,size,sha256,metadata?}</code>; <code>CodecList {codecs[{name,source,path?,can_compress,can_decompress}]}</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Contract operation descriptors (20): <code>contract, parse, graph, search, list, show, backlinks, path, version, audit, relate, explain, ingest, rebuild, sync, mv, store, extensions, export, codecs</code>, with request fields per schema.</p>
+</section>
+
+<section id="sec-filters-relations">
+  <h2 id="filters-relations">Search filters, relations and multi-source targeting</h2>
+  <h3 id="search-filters">Search field filters (<code>--where</code>)</h3>
+  <p><code>--where &lt;field&gt;:&lt;value&gt;</code> repeats, combines with AND, trims whitespace and matches exactly. It applies to every hit list in the mode before the top-K cut without changing scores/order; without filters <code>filters</code> is omitted. Bad field, missing <code>:</code> or empty value is <code>INVALID_REQUEST</code> exit <code>2</code> before search. Response adds <code>filters[{field,value}]</code>.</p>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <thead><tr><th>Field</th><th>Matches</th><th>Case</th></tr></thead>
+      <tbody>
+        <tr><td><code>type</code></td><td>Document frontmatter <code>type</code></td><td>Case-sensitive</td></tr>
+        <tr><td><code>status</code></td><td>Document <code>status</code></td><td>Case-sensitive</td></tr>
+        <tr><td><code>tag</code></td><td>Value in document <code>tags</code></td><td>Case-sensitive</td></tr>
+        <tr><td><code>keyword</code></td><td>Value in document <code>keywords</code></td><td>Case-insensitive</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3 id="relation-kinds">Relation kinds and traversal</h3>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <thead><tr><th>Kind</th><th>Owner / default</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>link</code>, <code>related</code>, <code>contains</code></td><td>Core; default</td><td>Resolved Markdown link/image; frontmatter <code>related</code>; generic structural containment.</td></tr>
+        <tr><td><code>imports</code>, <code>declares</code>, <code>inherits</code>, <code>implements</code>, <code>references</code>, <code>calls</code></td><td><code>weave-code</code>; references/calls not default</td><td>Code file/symbol imports, declarations, inheritance, implementation, references, calls. <code>calls</code>/<code>references</code> require explicit <code>--relation</code>.</td></tr>
+        <tr><td><code>depends_on</code>, <code>parent_of</code></td><td><code>weave-git</code>; default when active</td><td>Project → external package manifest dependency; commit → parent commit inside opt-in history window.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li><code>graph</code>, <code>path</code>, <code>relate</code> accept <code>--relation &lt;kind,...&gt;</code> (replaces defaults; names match <code>^[a-z][a-z0-9_]{0,63}$</code>). Effective defaults = core <code>link</code>, <code>related</code>, <code>contains</code> + persisted active-extension defaults (<code>imports</code>, <code>declares</code>, <code>inherits</code>, <code>implements</code>, <code>depends_on</code>, <code>parent_of</code>); <code>calls</code>/<code>references</code> stay opt-in.</li>
+    <li><code>relate</code>: <code>--depth</code> default <code>1</code> (0..5), <code>--direction</code> default <code>both</code>; depth 0 = root only; edges carry hop <code>depth</code>. Degrees/orphans use all stored edges.</li>
+  </ul>
+  <h3 id="multi-source">Multiple bundle sources</h3>
+  <ul>
+    <li><code>--source &lt;alias=path&gt;</code> adds sources after the positional one. Derived alias: lowercased basename, non-alphanumeric runs → <code>-</code>, trimmed, fallback/reserved → <code>bundle</code>, duplicates get <code>-2</code>/<code>-3</code>. Explicit aliases match <code>[a-z0-9][a-z0-9-]*</code>, non-reserved; duplicate alias/path exits <code>2</code>.</li>
+    <li>Search merges by <code>score</code>, source, ID then re-truncates to top-K; targets use <code>alias:id</code>; ambiguous targets <code>INVALID_REQUEST</code> exit <code>2</code>. Graph/links stay bundle-scoped; cross-source <code>path</code> rejected.</li>
+  </ul>
+</section>
+
+<section id="sec-mcp">
+  <h2 id="mcp-quickref">MCP quick reference</h2>
+    <p>Full transport, lifecycle, auth and workspace reconciliation: <a href="mcp.html">MCP server</a>. Tool results equal CLI envelope <code>result</code> payloads.</p>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <thead><tr><th>Tool</th><th>Input (required *)</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td><code>weave_search</code></td><td><code>query*</code>, <code>mode?</code> (<code>keyword|fuzzy|hybrid|bm25</code>), <code>top_k?</code> 1..100, <code>source?</code></td><td><code>SearchResponse</code></td></tr>
+        <tr><td><code>weave_explain</code></td><td><code>query*</code>, <code>id?</code>, <code>mode?</code>, <code>top_k?</code>, <code>source?</code></td><td><code>ExplainResult</code></td></tr>
+        <tr><td><code>weave_relate</code></td><td><code>id*</code>, <code>depth? 0..5</code>, <code>direction? out|in|both</code>, <code>relations?</code>, <code>source?</code></td><td><code>RelateResult</code></td></tr>
+        <tr><td><code>weave_audit</code></td><td><code>fail_on? error|warning|none</code>, <code>verify_keys?</code>, <code>source?</code></td><td><code>AuditReport</code></td></tr>
+        <tr><td><code>weave_list</code></td><td><code>types?</code>, <code>tags?</code>, <code>status?</code>, <code>limit? ≥1</code>, <code>source?</code></td><td><code>ListResults</code></td></tr>
+        <tr><td><code>weave_show</code></td><td><code>id*</code>, <code>source?</code></td><td><code>ShowResult</code></td></tr>
+        <tr><td><code>weave_backlinks</code></td><td><code>id*</code>, <code>source?</code></td><td><code>BacklinksResult</code></td></tr>
+        <tr><td><code>weave_path</code></td><td><code>from*</code>, <code>to*</code>, <code>relations?</code>, <code>source?</code></td><td><code>PathResult</code></td></tr>
+        <tr><td><code>weave_sources</code>, <code>weave_contract</code></td><td>none</td><td>Workspace registry entries; <code>ContractInfo</code></td></tr>
+        <tr><td><code>weave_store</code></td><td>Only with <code>--allow-write</code> + <code>--db</code> + single bundle, no <code>source</code>: <code>content*</code>, <code>type*</code>, <code>keywords*</code> (≥1), <code>id?</code>, <code>title?</code>, <code>description?</code>, <code>tags?</code>, <code>status? draft|stable|deprecated</code>, <code>frontmatter?</code></td><td><code>StoreResult</code>; unknown tool otherwise</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li><strong>Resources:</strong> <code>weave://bundle/index</code>, <code>/bundle/stats</code>; workspace <code>weave://workspace/{sources,concepts,stats}</code> (bundle resources <code>RESOURCE_NOT_FOUND</code>); templates <code>weave://concept/{id}</code>, <code>/blob/{id}</code>, <code>/graph/neighborhood/{id}</code>, <code>/extension/{name}/{key}</code>, and source-scoped <code>weave://source/{source}/…</code> (bundle index/stats, concept, blob, graph).</li>
+    <li><strong>Security:</strong> encrypted bodies redacted by default; <code>--allow-sensitive</code> decrypts <code>weave_show</code> and concept/source resources, never making encrypted docs searchable; persistent tokenized/hashed stay aliases. In-memory inline-only/mixed bodies are currently returned untransformed and unredacted; see <a href="mcp.html#sensitive-access">MCP caveats</a>. <code>verify_keys</code> reports <code>KEY_UNAVAILABLE</code> regardless of <code>--allow-sensitive</code>.</li>
+    <li><strong>Protocol:</strong> JSON-RPC 2.0 per line; methods <code>initialize</code>, <code>notifications/initialized</code>, <code>tools/list</code>, <code>tools/call</code>, <code>resources/list</code>, <code>resources/templates/list</code>, <code>resources/read</code>, <code>ping</code>; version <code>2025-06-18</code>; 1 MiB frame. With <code>--token</code>, authentication is checked only in <code>initialize</code>; <code>notifications/initialized</code> does not check it and unconditionally marks the session initialized, and <code>ping</code> answers before initialization (see <a href="mcp.html#transports-auth">transport caveat</a>). Errors: <code>-32700</code> parse, <code>-32600</code> invalid request, <code>-32601</code> unknown method, <code>-32602</code> params/<code>RESOURCE_NOT_FOUND</code>, <code>-32001</code> <code>UNAUTHORIZED</code>, <code>-32002</code> <code>NOT_INITIALIZED</code>; tool failures set <code>isError:true</code> and <code>{code,message}</code>.</li>
+  </ul>
+</section>
+
+<section id="sec-extensions">
+  <h2 id="extension-quickref">Extension quick reference</h2>
+  <p>Executables: <code>weave-&lt;name&gt;</code>, codecs <code>weave-codec-&lt;name&gt;</code>, crypto <code>weave-crypto-&lt;name&gt;</code>; discovered in bundle <code>.weave/bin</code> then PATH. Per-extension details and authoring guide: <a href="extensions.html">Extensions</a>.</p>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <caption>Roles and transports</caption>
+      <thead><tr><th>Role</th><th>Protocol / bounds</th><th>Failure; timeout</th><th>Purpose / CLI</th></tr></thead>
+      <tbody>
+        <tr><td><code>enrichment</code></td><td><code>weave.cli/v1</code>; 1 MiB request/response; optional <code>batch</code> ≤128</td><td>Fallback warning; 5s</td><td><code>--with-enricher</code>; inferred title/description/text/metadata/keywords/custom metadata; <code>cache_key</code> joins cache.</td></tr>
+        <tr><td><code>project</code></td><td><code>weave.cli/v1</code>; 64 MiB</td><td>Fail in strict and implicit-default writes; explicit <code>--permissive</code> or explicitly configured <code>ingest_mode: permissive</code> warns and continues without project output; protocol errors fail; 120s</td><td><code>--with-enricher</code>; one bundle-wide request for docs/relations/artifacts; manifest <code>version ≥ 0.11.0</code>.</td></tr>
+        <tr><td><code>source</code></td><td><code>weave.source/v1</code>; 1 MiB source response; 16 MiB diff response</td><td>Fail in strict/implicit-default writes; explicit <code>--permissive</code> or explicitly configured <code>ingest_mode: permissive</code> skips failed sources, marks them <code>degraded</code> and continues if any resolve (none → <code>EXTENSION_FAILED</code> <code>all sources are degraded</code>); protocol errors fail; workspace <code>source add</code> reports <code>SOURCE_DEGRADED</code>; 120s</td><td><code>--git</code>/workspace; snapshot, synthetic docs/relations/artifacts; <code>version ≥ 0.11.0</code>; <code>capabilities:["diff"]</code> enables diff.</td></tr>
+        <tr><td><code>rerank</code></td><td><code>weave.cli/v1</code>; 1 MiB</td><td>Fallback warning; 5s</td><td><code>--rerank</code>; must rank exact candidate IDs once; final <code>0.5*core + 0.5*rerank</code>.</td></tr>
+        <tr><td><code>scorer</code></td><td><code>weave.cli/v1</code>; 8 MiB request, 1 MiB response</td><td>Fallback warning; 10s</td><td><code>--scorer</code>; safe context (≤64 keywords, ≤2 KiB snippet) up to candidate-K; weighted blend.</td></tr>
+        <tr><td><code>embedder</code></td><td><code>weave.cli/v1</code>; 1 MiB; text truncated 8 KiB</td><td>Warn per doc; zero norm fails write; 5s</td><td><code>--with-embedder</code>/<code>--embedder</code>; model, dim, base64 little-endian float32 vector; semantic search/re-embed.</td></tr>
+        <tr><td><code>tokenizer</code></td><td><code>weave.cli/v1</code>; 1 MiB, 4096 terms, 128 B term, 32 expansions</td><td>Fail operation; 5s</td><td><code>--tokenizer</code>; terms + query expansions; identity in bundle; mismatch <code>TOKENIZER_CHANGED</code>.</td></tr>
+        <tr><td>Codec</td><td>raw bytes + <code>--describe --json</code>; <code>kind:"codec"</code></td><td>Fail write/read; 5s</td><td><code>--codec &lt;name&gt;</code>; <code>compress|decompress</code>; check <code>codec-&lt;name&gt;</code>; first-party <code>lz4</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li><strong>Manifest:</strong> required <code>v:"weave.extension/v1"</code>, <code>name</code>; optional <code>version</code>, <code>protocols</code>, <code>roles</code> (wins over legacy <code>analysis_modes</code>/<code>source_providers</code>), <code>requires[{name,min_version}]</code>, <code>capabilities</code> (<code>batch</code>, <code>diff</code>), <code>cache_key</code>, <code>asset_types</code>, <code>source_extensions</code>, <code>analysis_modes</code>, <code>source_providers</code>, <code>document_namespaces</code>, <code>artifact_namespaces</code>, <code>relation_kinds[{name,default}]</code>. Prefixes start <code>_</code>; max 32 relation kinds; core kinds reserved; collisions fail protocol.</li>
+    <li><strong>IPC:</strong> JSON request stdin, response stdout, diagnostics stderr, <code>v:"weave.cli/v1"</code>; enrichment/rerank/scorer fallback with warning where specified, others fail operation; missing name <code>EXTENSION_NOT_FOUND</code> exit <code>2</code>; unmet <code>requires</code>/descriptor <code>&lt;0.11.0</code> refuses selection <code>EXTENSION_REQUIREMENT_UNMET</code> exit <code>1</code>. <code>--extension-parallelism</code> keeps input order/output identical.</li>
+    <li><strong>Trust/cache:</strong> bundle-local runs only after <code>extensions trust</code> records path+SHA-256; untrusted auto-discovery skipped with warning, explicit selection <code>EXTENSION_UNTRUSTED</code> exit <code>1</code>; PATH ungated. Enrichment cache key = name, version (or <code>unversioned</code>), <code>cache_key</code>, exact request; <code>--force</code> bypasses; workspace-writing results never reused.</li>
+    <li><strong>First-party:</strong> <code>weave-ai</code> (enrichment/rerank/embedder; ollama <code>127.0.0.1:11434</code>, openai, gemini; AI send needs <code>privacy.ai.send:true</code>; no keys printed), <code>weave-code</code> (11 languages/project analysis/relations/symbols), <code>weave-git</code> (git source/diff), <code>weave-image</code> (images/OCR/EXIF/vision), <code>weave-codec-lz4</code>, <code>weave-skills</code>.</li>
+  </ul>
+</section>
+
+<section id="sec-installer">
+  <h2 id="installer-flags">Installer flags</h2>
+  <p><code>scripts/install.sh</code> (Linux/macOS) and <code>scripts/install.ps1</code> (Windows PowerShell 5.1+) download the latest/requested release, verify SHA-256 against <code>weave_&lt;version&gt;_checksums.txt</code>, install <code>weave</code>/<code>weave.exe</code> to a user-writable directory, optionally edit PATH, then run <code>weave --version</code>. No <code>sudo</code>/admin. Archives: <code>weave_&lt;version&gt;_&lt;os&gt;_&lt;arch&gt;.tar.gz</code> (linux/darwin) or <code>.zip</code> (windows), <code>amd64|arm64</code>; each archive contains the binary, <code>README.md</code>, <code>LICENSE</code> and, when present, <code>THIRD_PARTY_NOTICES.md</code>. <code>weave_&lt;version&gt;_checksums.txt</code> and <code>weave_&lt;version&gt;_buildinfo.txt</code> are separate release assets published alongside the archives, not inside them.</p>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <thead><tr><th>Script</th><th>Option / parameter</th><th>Environment equivalent</th><th>Default / behavior</th></tr></thead>
+      <tbody>
+        <tr><td><code>install.sh</code></td><td><code>--version &lt;tag&gt;</code></td><td><code>WEAVE_VERSION</code></td><td><code>latest</code>; bare version gets <code>v</code> prefix; resolves via GitHub API; optional <code>GITHUB_TOKEN</code>.</td></tr>
+        <tr><td><code>install.sh</code></td><td><code>--bin-dir &lt;dir&gt;</code></td><td><code>WEAVE_BIN_DIR</code></td><td><code>$XDG_BIN_HOME</code> if set, else <code>~/.local/bin</code>; must be writable; created if needed.</td></tr>
+        <tr><td><code>install.sh</code></td><td><code>--no-modify-path</code></td><td><code>WEAVE_NO_MODIFY_PATH=1</code></td><td>Skip profile edit. Else if not on PATH, append guarded PATH block with marker <code># Added by the weave installer</code> to zsh <code>~/.zshrc</code>, fish <code>~/.config/fish/config.fish</code>, bash <code>~/.bash_profile</code>/<code>~/.bashrc</code>/<code>~/.profile</code>, or <code>~/.profile</code>.</td></tr>
+        <tr><td><code>install.sh</code></td><td><code>-h</code>, <code>--help</code></td><td>—</td><td>Usage, exit <code>0</code>. Needs <code>curl</code> or <code>wget</code>; rejects Windows (use PowerShell), unknown OS/arch.</td></tr>
+        <tr><td><code>install.ps1</code></td><td><code>-Version &lt;tag&gt;</code></td><td><code>WEAVE_VERSION</code></td><td><code>latest</code>; normalizes <code>v</code> prefix; resolves latest via GitHub API.</td></tr>
+        <tr><td><code>install.ps1</code></td><td><code>-BinDir &lt;dir&gt;</code></td><td><code>WEAVE_BIN_DIR</code></td><td><code>%LOCALAPPDATA%\Programs\weave\bin</code>.</td></tr>
+        <tr><td><code>install.ps1</code></td><td><code>-NoPath</code></td><td><code>WEAVE_NO_MODIFY_PATH=1</code></td><td>Skip user <code>Path</code> edit; otherwise adds bin dir to user PATH when absent.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Alternatives: <code>go install github.com/prulloac/weave/cmd/weave@latest</code> (Go 1.27+) or a release archive. See <a href="getting-started.html">Getting started</a>.</p>
+</section>
+
+<section id="sec-glossary">
+  <h2 id="glossary">Glossary</h2>
+  <dl class="glossary">
+    <div><dt>OKF</dt><dd>Open Knowledge Format: Markdown + YAML frontmatter; Weave consumes v0.2 and requires <code>type</code> and <code>keywords</code>. Missing keywords exclude keyword search but keep graph/fuzzy.</dd></div>
+    <div><dt>Bundle / <code>bundle_root</code></dt><dd>Directory of Markdown docs + optional root index; <code>bundle_root</code> is its absolute normalized path and persistence key; one DB holds many bundles.</dd></div>
+    <div><dt>Concept / synthetic document</dt><dd>Concept: parsed OKF document with deterministic bundle-relative ID, frontmatter, body, links, relations, privacy. Synthetic: not backed by a source file (permissive fallback, symbol, commit/project, blob, artifact).</dd></div>
+    <div><dt>Source / alias</dt><dd>Workspace input addressed by alias (<code>[a-z0-9][a-z0-9-]*</code>). Status: <code>indexing</code> (unserved), <code>active</code>, <code>degraded</code> (last snapshot served), <code>removed</code>.</dd></div>
+    <div><dt>Workspace</dt><dd><code>weave.workspace.yaml</code> (v1) + one index grouping sources; single writer lock; MCP serves read-only with live <code>--watch</code> reconciliation.</dd></div>
+    <div><dt>Extension / role / codec</dt><dd>Standalone executable (<code>weave-&lt;name&gt;</code>, <code>weave-codec-&lt;name&gt;</code>, <code>weave-crypto-&lt;name&gt;</code>) over a bounded protocol. Roles: <code>enrichment</code>, <code>project</code>, <code>source</code>, <code>rerank</code>, <code>scorer</code>, <code>embedder</code>, <code>tokenizer</code>. Codecs: <code>none</code>, <code>zstd</code>, extensions.</dd></div>
+    <div><dt>Privacy directive</dt><dd><code>encrypt</code> (AES-256-GCM), <code>tokenize</code>, <code>hash</code>, <code>mixed</code>. Keys: <code>WEAVE_KEY_*</code> then <code>.weave/security.yaml</code>. Encrypted docs are excluded/redacted; tokenized/hashed stay searchable via BM25/hybrid aliases (keyword mode searches frontmatter keywords only, and missing search keys silently skip expansion at this snapshot).</dd></div>
+    <div><dt>Blob asset</dt><dd>Opaque file stored as a blob document with media type, content metadata, hash and sizes; retrieved/exported raw or decoded via codec.</dd></div>
+    <div><dt>Envelope / contract</dt><dd><code>weave.cli/v1</code> JSON output shape; <code>weave.contract/v1</code> schema/type contract under <code>contract/v1</code>.</dd></div>
+    <div><dt>Search modes</dt><dd>keyword (exact/prefix AND), fuzzy (title 1.00/description 0.60/body 0.30), bm25 (FTS5; title 10, keywords 8, description 4, body 1), hybrid (explicit <code>--mode hybrid</code> with DB or explicit <code>search_mode: hybrid</code>: 50/50 BM25+fuzzy; a bare persistent search with no explicit mode/config reports <code>hybrid</code> but blends keyword+fuzzy; <code>--no-db</code>: 50/50 keyword+fuzzy; persistent <code>explain</code> defaults to BM25+fuzzy), semantic (<code>vec0</code> KNN).</dd></div>
+    <div><dt>Explain / audit / SARIF</dt><dd>Explain: per-token keyword, per-field fuzzy, optional BM25/scorer evidence. Audit: finding codes gated by <code>--fail-on</code>; SARIF 2.1.0 with same exit.</dd></div>
+    <div><dt>Watch / inline document</dt><dd>Watch: <code>fsnotify</code> + 500 ms polling fallback, snapshot reconciliation, optional JSONL <code>WatchEvent</code>. Inline: SQLite-only doc (<code>origin:"inline"</code>) from <code>weave store</code>/<code>weave_store</code>, exported as OKF.</dd></div>
+  </dl>
+  <p>Continue with <a href="capabilities.html">Capabilities</a>, <a href="architecture.html">Architecture</a>, <a href="data-schema.html">Data &amp; schema</a>, <a href="search-ranking.html">Search &amp; ranking</a>, <a href="extensions.html">Extensions</a>, <a href="mcp.html">MCP server</a>, <a href="guides.html">Workflows &amp; recipes</a>, or <a href="index.html">the manual index</a>.</p>
+</section>

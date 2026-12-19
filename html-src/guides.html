@@ -1,0 +1,535 @@
+<section id="choose-your-path">
+  <h2 id="choose-your-path-heading">Choose your path</h2>
+  <p class="lead-in">Apply Weave to personal notes, shared runbooks, codebases, sensitive knowledge, multi-source workspaces, optional AI, delivery automation and agent tooling. Each recipe gives the goal, when it fits, commands and expected behavior.</p>
+  <p>Examples require <code>weave</code> on <code>PATH</code> (<a href="getting-started.html">Getting started</a>); diagnostics go to stderr, normal <code>--json</code> commands write one <code>weave.cli/v1</code> envelope to stdout (workspace <code>init</code>/<code>path --json</code> are bare-object exceptions at this snapshot), and the <a href="reference.html">reference</a> lists flags, config keys and exit codes.</p>
+  <div class="table-wrap">
+    <table>
+      <caption>Pick a recipe by outcome</caption>
+      <thead><tr><th>Goal</th><th>Recipe</th></tr></thead>
+      <tbody>
+        <tr><td>Make a Markdown notebook searchable</td><td><a href="#personal-knowledge">Personal knowledge</a></td></tr>
+        <tr><td>Gate shared docs in CI</td><td><a href="#team-runbooks">Team runbooks</a></td></tr>
+        <tr><td>Search code, docs and history together</td><td><a href="#codebases">Codebases</a></td></tr>
+        <tr><td>Keep secrets out of search and snippets</td><td><a href="#privacy">Sensitive knowledge</a></td></tr>
+        <tr><td>Operate several repos as one service</td><td><a href="#workspaces">Workspaces</a></td></tr>
+        <tr><td>Add semantic search or model ranking</td><td><a href="#ai-search">Optional AI</a></td></tr>
+        <tr><td>Automate quality gates and releases</td><td><a href="#ci-release">CI and releases</a></td></tr>
+        <tr><td>Serve knowledge to an agent safely</td><td><a href="#mcp-agents">MCP for agents</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="callout note">
+    <p class="callout-title">The two-command baseline</p>
+    <p>Markdown files are authoritative; SQLite is a disposable bundle-scoped index; optional features are separate <code>weave-&lt;name&gt;</code> processes. <code>weave ingest ~/notes --strict</code> then <code>weave search ~/notes "token rotation"</code> gets you started, with no AI, daemon or network.</p>
+  </aside>
+</section>
+
+<section id="personal-knowledge">
+  <h2 id="personal-knowledge-heading">Personal knowledge: a searchable Markdown notebook</h2>
+  <p><strong>Goal:</strong> search and navigate a personal Markdown wiki locally. <strong>Use it when</strong> notes live in files edited in any editor.</p>
+
+  <h3 id="personal-layout">Layout and frontmatter</h3>
+  <p>Every concept needs frontmatter with non-empty <code>type</code> and <code>keywords</code>. Root <code>index.md</code> and <code>log.md</code> are reserved and are not concepts.</p>
+  <pre data-lang="text"><code class="language-text">~/notes/
+├── concepts/
+│   ├── oauth-token-rotation.md
+│   └── token-storage.md
+└── .weave/                  # optional: types/, security.yaml, crypto.yaml</code></pre>
+  <pre data-lang="markdown"><code class="language-markdown">---
+type: Concept
+title: "OAuth token rotation"
+description: "How signing keys are rotated for the API."
+keywords: [oauth, tokens, rotation]
+tags: [security]
+status: stable
+---
+
+Rotate signing keys every thirty days. See [Token storage](token-storage.md).</code></pre>
+  <p>Markdown links and <code>related</code> entries create graph edges; an optional root <code>index.md</code> can list concepts to avoid <code>UNINDEXED_CONCEPT</code> audit warnings.</p>
+
+  <h3 id="personal-setup">Initialize, parse and query</h3>
+  <pre data-lang="sh"><code class="language-sh">weave config init                 # optional; platform config, mode 0600, no secrets
+weave ingest ~/notes --strict --json   # default DB: ~/.weave/index.db
+
+weave search ~/notes "oauth token" --mode hybrid --json
+weave explain ~/notes "oauth token" --top-k 5
+weave list ~/notes --type Concept --tag security
+weave backlinks ~/notes concepts/token-storage --json</code></pre>
+  <p>Precedence is flag, env, file, default. Ingest defaults to permissive; <code>--strict</code> on <code>ingest</code>, <code>rebuild</code> and <code>sync</code> rejects invalid OKF (with <code>--json</code>/<code>--quiet</code> it exits <code>1</code>; at this snapshot non-quiet human mode prints the summary and exits <code>0</code>). Pass <code>--mode hybrid</code> (or set <code>search_mode: hybrid</code> explicitly in config/env) for the 50/50 normalized BM25+fuzzy blend; at this snapshot a bare persistent search with no <code>--mode</code> and no explicit <code>search_mode</code> uses keyword+fuzzy and still reports <code>mode: "hybrid"</code>. Persistent <code>explain</code> without <code>--mode</code> defaults to the BM25 hybrid path and shows the evidence (<a href="search-ranking.html">Search &amp; ranking</a>). Persistent reads use the index: run <code>weave sync</code> after edits or <code>--no-db</code> for live reads.</p>
+
+  <h3 id="personal-sources">Add another notes folder with an alias</h3>
+  <pre data-lang="sh"><code class="language-sh">weave search ~/notes --source work=~/work/notes "token rotation" --json
+weave show ~/notes --source work=~/work/notes work:runbook --json
+weave ingest ~/notes --source work=~/work/notes --db ~/.weave/index.db --json</code></pre>
+  <p>The positional path is primary; repeatable <code>--source &lt;alias=path&gt;</code> adds aliases matching <code>[a-z0-9][a-z0-9-]*</code>. Duplicate aliases or paths and reserved <code>contract</code>, <code>weave</code>, <code>workspace</code> are rejected. Search merges by score, alias, then ID without re-weighting; targets accept <code>alias:id</code>, and an ambiguous ID fails <code>INVALID_REQUEST</code>. Graph, links and <code>path</code> stay bundle-scoped; a failed source aborts with <code>INVALID_ROOT</code>.</p>
+
+  <h3 id="personal-audit-backup">Audit, backup and choose a database</h3>
+  <pre data-lang="sh"><code class="language-sh">weave audit ~/notes --fail-on warning --json
+weave sync ~/notes --json                 # incremental SHA-256 sync
+weave rebuild ~/notes --strict --json     # re-index this bundle only</code></pre>
+  <ul class="checks">
+    <li>Back up Markdown: files are authoritative and SQLite is rebuildable with <code>weave ingest</code> or <code>weave rebuild</code>. Inline <code>weave store</code> documents live only in SQLite, so export or back up the database if you use them.</li>
+    <li>The default <code>~/.weave/index.db</code> holds many bundles keyed by absolute <code>bundle_root</code>; writes touch only their bundle. Use <code>--db &lt;file&gt;</code>, config key <code>db</code> or <code>WEAVE_DB</code> for isolation; <code>--db</code> and <code>--no-db</code> are exclusive.</li>
+    <li>A missing database on read exits <code>2</code>; an existing one without the bundle reports <code>BUNDLE_NOT_INDEXED</code> (exit <code>1</code>). Audit <code>--fail-on</code> defaults to <code>error</code> and accepts <code>warning</code> or <code>none</code>.</li>
+  </ul>
+  <p>See <a href="architecture.html">Architecture</a> and <a href="data-schema.html">Data &amp; schema</a> for the pipeline and storage model.</p>
+</section>
+
+<section id="team-runbooks">
+  <h2 id="team-runbooks-heading">Team runbooks: enforce structure, review in CI and publish safely</h2>
+  <p><strong>Goal:</strong> enforce runbook metadata and link quality in CI and publish checked docs. <strong>Use it when</strong> a team edits shared runbooks and violations should block merges.</p>
+
+  <h3 id="team-schema">Require frontmatter per type with JSON Schema</h3>
+  <p>Add <code>.weave/types/&lt;type&gt;.schema.json</code> to refine frontmatter for one type; the file name must match <code>type</code> exactly (<code>[a-z0-9][a-z0-9._-]*</code>). <code>type</code> and <code>keywords</code> stay required; unknown properties are allowed unless <code>additionalProperties: false</code>.</p>
+  <pre data-lang="json"><code class="language-json">{
+  "type": "object",
+  "required": ["type", "keywords", "owner", "status", "severity"],
+  "properties": {
+    "type": {"const": "runbook"},
+    "title": {"type": "string"},
+    "keywords": {"type": "array", "minItems": 1,
+                 "items": {"type": "string", "minLength": 1}},
+    "owner": {"type": "string", "minLength": 1},
+    "status": {"enum": ["draft", "stable", "deprecated"]},
+    "severity": {"enum": ["low", "medium", "high"]}
+  },
+  "additionalProperties": false
+}</code></pre>
+  <p>Schemas use JSON Schema 2020-12 via <code>jsonschema/v6</code> and validate frontmatter only. Local <code>$ref</code> under <code>.weave/types</code> works; remote references fail <code>TYPE_SCHEMA_UNSUPPORTED</code>. A schema load failure fails before any document, even with <code>--permissive</code>; Weave never edits schemas. Without <code>.weave/types</code>, behavior is unchanged.</p>
+  <pre data-lang="markdown"><code class="language-markdown">---
+type: runbook
+title: "Database failover"
+keywords: [database, failover, incident]
+owner: platform-oncall
+status: stable
+severity: high
+---</code></pre>
+
+  <h3 id="team-ingest-audit">Strict ingest and audit as CI gates</h3>
+  <ul class="checks">
+    <li>Strict <code>ingest</code>/<code>rebuild</code>/<code>sync</code> validate OKF and type schemas and fail with <code>TYPE_SCHEMA_INVALID</code> (<code>--json</code>/<code>--quiet</code> exit <code>1</code>; non-quiet human mode reports the error count and exits <code>0</code> at this snapshot); <code>--permissive</code> downgrades violations to warnings and indexes, so never use it for the gate.</li>
+    <li><code>ingest</code>, <code>sync</code> and <code>rebuild</code> enforce schemas, including <code>--dry-run</code>. <code>audit docs --no-db</code> reports violations at severity <code>error</code>. <code>--fail-on</code> defaults to <code>error</code>; <code>warning</code> also fails on orphans and unavailable keys.</li>
+  </ul>
+  <pre data-lang="yaml"><code class="language-yaml">- name: Validate docs
+  run: |
+    weave ingest docs --strict --db /tmp/weave-docs.db --json
+    mkdir -p artifacts
+    weave audit docs --no-db --fail-on warning \
+      --format sarif --out artifacts/weave-audit.sarif
+- uses: actions/upload-artifact@v4
+  if: always()
+  with:
+    name: weave-audit
+    path: artifacts/weave-audit.sarif</code></pre>
+  <p><code>--format sarif</code> writes deterministic SARIF 2.1.0 (levels <code>error</code>, <code>warning</code>, <code>note</code>), one result per finding sorted by URI, rule and message. It is not an envelope and cannot combine with <code>--json</code> (exit <code>2</code>). The log is written before the exit status, so failing gates still produce a complete artifact; <code>--out</code> writes atomically.</p>
+
+  <h3 id="team-sync-watch">Keep a shared index current and export it</h3>
+  <pre data-lang="sh"><code class="language-sh">weave sync docs --strict --db /tmp/weave-docs.db --json
+weave sync docs --strict --db /tmp/weave-docs.db --watch --json --events</code></pre>
+  <p><code>sync</code> skips unchanged SHA-256 hashes and reconciles additions, updates, removals and edges in one transaction, keeping the stored mode unless overridden. <code>--watch</code> requires explicit <code>--db</code> and a pre-indexed bundle, emits JSONL events only with <code>--json --events</code>, coalesces bursts, watches new subdirectories and falls back to 500&nbsp;ms polling; SIGINT or SIGTERM exits <code>0</code>.</p>
+  <pre data-lang="sh"><code class="language-sh">export WEAVE_KEY_DOCS_RELEASE_2026='replace-with-key-material'
+weave export docs --db /tmp/weave-docs.db --out ./release-docs \
+  --format encrypted --key-id docs-release-2026 --json</code></pre>
+  <p>Encrypted export re-encrypts every Markdown body with AES-256-GCM using <code>--key-id</code>, adds frontmatter <code>privacy</code> (<code>policy: encrypt</code>, <code>provider: aes-256-gcm</code>, <code>key_id</code>, <code>encoded: true</code>) and writes <code>weave-export.json</code> last. Re-ingest stores envelopes verbatim; reading needs the key and <code>show --decrypt</code>. Metadata, paths and links stay plaintext; blobs skip with warnings. Raw export needs <code>--yes</code> confirmation (JSON without it exits <code>2</code>, <code>CONFIRMATION_REQUIRED</code>) and aborts on missing keys. Targets may not overlap the source; non-empty targets need <code>--force</code>. See <a href="#workspaces">Workspaces</a> and <a href="mcp.html">MCP</a>.</p>
+</section>
+
+<section id="codebases">
+  <h2 id="codebases-heading">Codebases: search source, docs and git history together</h2>
+  <p><strong>Goal:</strong> query repository source, symbols and git provenance like Markdown. <strong>Use it when</strong> finding where code is parsed, what calls a symbol, or which docs changed between refs.</p>
+
+  <h3 id="code-install">Install the two extensions</h3>
+  <pre data-lang="sh"><code class="language-sh">curl -fsSL https://raw.githubusercontent.com/prulloac/weave-code/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/prulloac/weave-git/main/scripts/install.sh | sh</code></pre>
+  <p>On Windows use the matching <code>install.ps1</code> via <code>irm ... | iex</code>. Installers are user-level and verify checksums. Bundle-local binaries in <code>&lt;bundle&gt;/.weave/bin/</code> first need <code>weave extensions trust code ~/repo</code> or <code>weave extensions trust git ~/repo</code>; replacement requires re-trusting. <code>weave-code</code> parses code; <code>weave-git</code> resolves snapshots; neither invokes the other.</p>
+
+  <h3 id="code-analysis">Analyze code into documents and relations</h3>
+  <pre data-lang="sh"><code class="language-sh">weave ingest ~/repo --with-enricher code --db ~/.weave/index.db --json
+weave list ~/repo --type Code --json
+weave search ~/repo "ParseProject" --json</code></pre>
+  <ul class="checks">
+    <li>Scanning runs only with <code>--with-enricher code</code>, over Go, Python, JavaScript, TypeScript, Rust, C, C++, Java, Scala, Dart and Zig. Each file becomes a <code>Code</code> text-blob document holding original source, searchable and retrievable with <code>show --out</code>.</li>
+    <li>Symbol documents are off by default; enable in <code>.weave/code.yaml</code> with <code>symbol_documents: true</code> (or <code>WEAVE_CODE_SYMBOL_DOCUMENTS=1</code>). They use type <code>CodeSymbol</code> and IDs like <code>src/main.go#main</code>, holding signature and docs. External targets become <code>CodeExternal</code> after repeat references; export writes <code>_code/symbols.json</code> and <code>_code/relations.json</code>.</li>
+    <li>Ignores (<code>ignore</code> globs in <code>.weave/code.yaml</code>) apply before reading bytes; generated and build files are skipped by default. Limits: 10,000 files, 512&nbsp;MiB per project, 4&nbsp;MiB per file. Source may contain accidental secrets; Weave does not scan for them.</li>
+  </ul>
+  <p>Relations: <code>imports</code>, <code>declares</code>, <code>references</code>, <code>calls</code>, <code>inherits</code>, <code>implements</code>, plus git <code>contains</code>, <code>depends_on</code>, <code>parent_of</code>. Default traversal covers <code>link</code>, <code>related</code>, imports, declares, inheritance and git kinds; <code>calls</code> and <code>references</code> need <code>--relation</code>, which replaces the default set.</p>
+  <pre data-lang="sh"><code class="language-sh">weave relate ~/repo src/main.go#main --depth 2 --relation imports,declares,calls --json
+weave path ~/repo src/main.go#main src/server.go#Run --relation imports,declares,calls --json</code></pre>
+
+  <h3 id="code-git">Ingest git repositories and history</h3>
+  <pre data-lang="sh"><code class="language-sh">weave ingest git+https://git.example.com/team/weave.git --git --ref main \
+  --with-enricher code --db ~/.weave/index.db --json
+weave ingest ~/src/weave --git --worktree --with-enricher code --json
+weave ingest ~/src/weave --git --submodules --lfs --history --history-limit 50 \
+  --with-enricher code --json</code></pre>
+  <p>Plain paths stay folders; <code>--git</code> enables git handling for a local path or a remote URI, and remote URIs still require <code>--git</code> on the CLI (<code>ingest</code>, <code>rebuild</code>, <code>sync</code>, <code>source add</code>) plus an explicit form (<code>git+https://</code>, <code>git+ssh://</code>, SCP-like, <code>git+file://</code>); workspace manifests use object form <code>git: &lt;uri&gt;</code>. Provider flags require <code>--git</code>. <code>ingest</code>, <code>rebuild</code>, <code>sync</code> and <code>source add</code> accept <code>--ref &lt;ref&gt;</code> (branch, tag or commit resolved to a full commit), <code>--worktree</code> (local-only mutable checkout, warns when dirty), <code>--submodules</code>, <code>--lfs</code>, and <code>--history</code> with <code>--history-limit &lt;n&gt;</code> (default 20, max 100; adds <code>Commit</code> documents and <code>parent_of</code> edges). <code>--provider-option key=value</code> (such as <code>depth=1</code>) is accepted only by <code>ingest</code>, <code>rebuild</code> and <code>sync</code>, not <code>source add</code>.</p>
+  <p>Refs resolve to read-only snapshots under <code>&lt;cache-dir&gt;/sources/&lt;source_id&gt;/worktree</code>, where <code>&lt;cache-dir&gt;</code> is <code>$WEAVE_CACHE_DIR</code> when set or the platform <code>weave</code> cache directory otherwise (for example <code>~/.cache/weave</code> on Linux, <code>~/Library/Caches/weave</code> on macOS, <code>%LocalAppData%\weave</code> on Windows); the commit is reused and ref changes replace contents under the same root. Each source adds <code>Repository</code> <code>_repo</code> from the root README, <code>Project</code> nodes from <code>go.mod</code>, <code>package.json</code>, <code>Cargo.toml</code> and <code>pyproject.toml</code>, and <code>ExternalPackage</code> nodes with <code>depends_on</code>; host URLs are derived locally. Reads, watch and MCP never fetch; credentials come from git config or SSH agent and are never stored. Permissive mode may reuse a cached commit offline; strict fails.</p>
+
+  <h3 id="code-combined">Search code, docs and history together</h3>
+  <pre data-lang="sh"><code class="language-sh">weave ingest ~/project --with-enricher code --db ~/.weave/index.db --json
+weave search ~/project "retry policy" --json
+weave search ~/project/docs --source repo=~/project "retry policy" --json</code></pre>
+  <p>A repository bundle indexes docs and code together; for several sources use multi-source reads or a workspace over MCP (see <a href="#workspaces">Workspaces</a>), qualifying ambiguous targets as <code>alias:id</code>. Graph and links stay bundle-scoped: no cross-source <code>path</code> or graph, no full commit graph, and no pull-request, issue or release APIs. See <a href="extensions.html">Extensions</a>.</p>
+</section>
+
+<section id="privacy">
+  <h2 id="privacy-heading">Sensitive knowledge: explicit encryption, tokenization and hashing</h2>
+  <p><strong>Goal:</strong> keep declared sensitive content out of search and plaintext index storage. <strong>Use it when</strong> notes hold credentials or customer data. Weave never guesses; only explicit directives transform content.</p>
+
+  <h3 id="privacy-syntax">Declare policies in frontmatter or inline spans</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Policy</th><th>Default provider</th><th>Stored body</th><th>Search behavior</th></tr></thead>
+      <tbody>
+        <tr><td><code>encrypt</code></td><td><code>aes-256-gcm</code></td><td><code>enc:v1:</code> nonce+ciphertext, excluded from FTS</td><td>Absent from search and snippets; metadata, <code>list</code>, redacted <code>show</code>, graph and audit work.</td></tr>
+        <tr><td><code>tokenize</code></td><td><code>hmac-sha256</code></td><td>Alphanumeric runs become <code>tok&lt;hex&gt;</code></td><td>BM25/hybrid alias matches on protected body (keyword mode searches frontmatter keywords only); no fuzzy/trigram on protected text.</td></tr>
+        <tr><td><code>hash</code></td><td><code>hmac-sha256</code></td><td>Normalized body becomes <code>hash&lt;hex&gt;</code></td><td>Exact BM25/hybrid alias match (keyword mode does not expand aliases); no prefix or fuzzy; paragraph structure is lost.</td></tr>
+        <tr><td>inline spans</td><td>per directive</td><td>Policy <code>mixed</code> with span metadata</td><td>Only protected spans transform; prose stays public.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Save this as <code>~/notes/production-database-access.md</code>:</p>
+  <pre data-lang="markdown"><code class="language-markdown">---
+type: runbook
+title: "Production database access"
+keywords: [database, runbook]
+privacy:
+  policy: encrypt
+  provider: aes-256-gcm
+  key_id: ops-prod-key
+---
+Rotate the root credential at the start of each on-call shift.</code></pre>
+  <pre data-lang="yaml"><code class="language-yaml">---
+type: runbook
+title: "Tenant-visible note"
+keywords: [tenant, note]
+privacy: {policy: tokenize, key_id: tenant-salt}
+---
+Body text is transformed with deterministic token aliases.
+</code></pre>
+  <pre data-lang="yaml"><code class="language-yaml">---
+type: runbook
+title: "Hashed audit note"
+keywords: [audit]
+privacy: {policy: hash, key_id: audit-digest}
+---
+Body text is replaced by one HMAC-SHA256 digest and matched exactly.
+</code></pre>
+  <pre data-lang="markdown"><code class="language-markdown">Root token: &lt;!-- weave:encrypt key_id="ops-prod-key" --&gt;sec_live_994821a8f9&lt;!-- /weave:encrypt --&gt;</code></pre>
+  <ul class="checks">
+    <li>Inline directives use comments <code>weave:encrypt</code>, <code>weave:tokenize</code> or <code>weave:hash</code>, closed by <code>&lt;!-- /weave:&lt;name&gt; --&gt;</code>. <code>provider</code> is optional and double-quoted; <code>key_id</code> is required and double-quoted. Directives inside code fences/spans are ignored. Bad or nested directives warn <code>PRIVACY_DIRECTIVE_INVALID</code> and do nothing.</li>
+    <li>Frontmatter <code>privacy</code> wins over inline directives (<code>PRIVACY_DIRECTIVE_CONFLICT</code>). <code>encrypt</code> pairs with <code>aes-256-gcm</code>; <code>tokenize</code>/<code>hash</code> with <code>hmac-sha256</code>, else <code>PRIVACY_PROVIDER_UNSUPPORTED</code>. <code>encoded: true</code> is valid only with <code>encrypt</code>.</li>
+    <li>Transformation runs at <code>ingest</code>, <code>sync</code> and <code>rebuild</code>; <code>parse</code> and <code>--no-db</code> never transform. Files on disk remain your responsibility.</li>
+  </ul>
+
+  <h3 id="privacy-keys">Resolve keys without storing them</h3>
+  <p>For key id <code>K</code>, resolution is env <code>WEAVE_KEY_&lt;NORMALIZED_K&gt;</code> (upper-case; non-alphanumerics become <code>_</code>), then <code>keys.&lt;K&gt;</code> or <code>keys.&lt;NORMALIZED_K&gt;</code> in <code>&lt;bundle&gt;/.weave/security.yaml</code>. Keys are never logged or stored; SQLite keeps only <code>key_id</code>, <code>provider</code> and policy. 64 hex characters decode directly; otherwise base64 (32 bytes) or SHA-256.</p>
+  <pre data-lang="sh"><code class="language-sh">export WEAVE_KEY_OPS_PROD_KEY='replace-with-64-hex-chars-or-passphrase'
+weave ingest ~/notes --db ~/.weave/index.db --strict --json
+weave show ~/notes production-database-access --db ~/.weave/index.db --decrypt --json
+weave audit ~/notes --db ~/.weave/index.db --verify-keys --fail-on warning --json</code></pre>
+  <pre data-lang="yaml"><code class="language-yaml"># ~/notes/.weave/security.yaml — mode 0600, never in shared exports
+keys:
+  ops-prod-key: "replace-with-64-hex-chars-or-passphrase"</code></pre>
+  <ul class="checks">
+    <li><code>show</code> returns <code>privacy.redacted: true</code> and an empty body for encrypted concepts; <code>--decrypt</code> returns plaintext with <code>decrypted: true</code>. Tokenized or hashed concepts return aliases with <code>decrypted: false</code>.</li>
+    <li>Strict ingest and <code>show --decrypt</code> fail <code>PRIVACY_KEY_UNAVAILABLE</code> (exit <code>3</code>) on missing keys; permissive ingest skips the document with a warning. Tampered ciphertext fails <code>PRIVACY_DECRYPT_FAILED</code> (exit <code>3</code>).</li>
+    <li>BM25 search aliases use each recorded <code>(key_id, policy)</code>; at this snapshot missing search keys silently skip alias expansion (no warning is emitted) and the protected term does not match. Keyword mode searches frontmatter keywords only and does not expand privacy aliases. <code>audit --verify-keys</code> emits one <code>KEY_UNAVAILABLE</code> warning per missing <code>(key_id, concept)</code>; pair with <code>--fail-on warning</code>.</li>
+    <li><strong>Snapshot limitation:</strong> persistent fuzzy indexing is not privacy-safe for inline-only directives — parsed inline spans still populate <code>search_tokens</code> and <code>privacy_policy='none'</code> ID filtering can misalign or false-match fuzzy/hybrid/explain results. Use BM25 (with keys) for protected-content lookup on privacy-bearing bundles, and avoid persistent fuzzy/hybrid/explain until this is fixed; see <a href="data-schema.html#storage-policies">the detailed policy note</a>.</li>
+  </ul>
+
+  <h3 id="privacy-export-providers">Encrypted export and external crypto providers</h3>
+  <p>Encrypted export (see <a href="#team-sync-watch">Team runbooks</a>) re-seals bodies for handoff and re-ingests without double encryption. To use a <code>weave-crypto-&lt;name&gt;</code> provider:</p>
+  <pre data-lang="yaml"><code class="language-yaml"># ~/notes/.weave/crypto.yaml
+default_provider: vault
+providers:
+  vault:
+    binary: weave-crypto-vault</code></pre>
+  <pre data-lang="sh"><code class="language-sh">weave ingest ~/notes --db ~/.weave/index.db --provider vault --strict --json
+weave show ~/notes production-database-access --db ~/.weave/index.db --decrypt --provider vault</code></pre>
+  <ul class="checks">
+    <li>Only built-in <code>local</code> is linked into core. <code>age</code>, <code>vault</code> and <code>kms</code> are reference names; core ships the contract and mock fixture, not those binaries. Install a trusted <code>weave-crypto-&lt;name&gt;</code> on <code>$PATH</code> or in <code>.weave/bin/</code>.</li>
+    <li>Core checks <code>--capabilities</code>; unsupported operations or algorithms fail with <code>PRIVACY_PROVIDER_UNSUPPORTED</code> (exit <code>3</code>). Providers get key ids over stdin, never key material in argv/logs; timeouts, missing binaries, bad exits or JSON abort writes and keep the previous document; decrypt failures exit <code>3</code>.</li>
+    <li>Directives may pin <code>provider</code>; conflicting CLI <code>--provider</code> fails validation. Changing the default never re-encrypts existing docs. Provider settings live in the provider&rsquo;s environment, not <code>crypto.yaml</code>.</li>
+  </ul>
+
+  <h3 id="privacy-mcp-checklist">MCP boundary, checklist and non-goals</h3>
+  <p>MCP redacts encrypted bodies by default; <code>--allow-sensitive</code> is a server-wide startup policy letting <code>weave_show</code> and concept/source resources decrypt when keys resolve, per request. It never makes encrypted documents searchable. Missing keys or failed GCM authentication return <code>PRIVACY_KEY_UNAVAILABLE</code> or <code>PRIVACY_DECRYPT_FAILED</code> without partial plaintext or key material. At this snapshot inline-only/mixed bodies served in memory are returned untransformed and unredacted; see the <a href="mcp.html#sensitive-access">MCP sensitive-access caveat</a>.</p>
+  <div class="split">
+    <div>
+      <h3 id="privacy-checklist">Security checklist</h3>
+      <ul class="checks">
+        <li>Mark content explicitly; use inline spans for mixed prose.</li>
+        <li>Protect original Markdown with OS permissions or disk encryption; Weave secures only the index and exports.</li>
+        <li>Supply keys via <code>WEAVE_KEY_*</code> or a <code>0600</code> <code>.weave/security.yaml</code>; export never copies <code>.weave</code>. Run <code>audit --verify-keys --fail-on warning</code>; readable-by-others files warn <code>PRIVACY_KEY_FILE_INSECURE</code>.</li>
+        <li>Keep metadata free of secrets; grant MCP <code>--allow-sensitive</code> only to trusted agents.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 id="privacy-non-goals">Non-goals and limits</h3>
+      <ul class="crosses">
+        <li>No heuristic secret detection; nothing is protected unless declared.</li>
+        <li>Tokenization and hashing are one-way; encrypted bodies are unsearchable.</li>
+        <li>No transparent database encryption or key rotation orchestration.</li>
+        <li>No additional authenticated data in v1; integrity comes from the GCM tag.</li>
+        <li><code>weave store</code> inline documents stay plaintext in SQLite until encrypted export.</li>
+      </ul>
+    </div>
+  </div>
+  <p>See <a href="data-schema.html">Data &amp; schema</a> for privacy columns and the <a href="reference.html">reference</a> for error codes.</p>
+</section>
+
+<section id="workspaces">
+  <h2 id="workspaces-heading">Workspaces: one durable index across repositories</h2>
+  <p><strong>Goal:</strong> group named bundles under one manifest and SQLite index that agents can query without restarts. <strong>Use it when</strong> a team needs a durable multi-repository service surface.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 820 300" role="img" aria-labelledby="ws-flow-title ws-flow-desc">
+      <title id="ws-flow-title">Workspace data and control flow</title>
+      <desc id="ws-flow-desc">Named sources feed a workspace manifest and single SQLite index. The CLI mutates the registry and index; the MCP server serves the workspace read-only and reconciles manifest and source changes when watching.</desc>
+      <defs>
+        <marker id="arrow-ws" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--muted)"/>
+        </marker>
+        <marker id="arrow-ws-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--accent)"/>
+        </marker>
+      </defs>
+      <rect class="dg-box-soft" x="18" y="34" width="160" height="44" rx="9"/>
+      <text class="dg-strong" x="98" y="61" text-anchor="middle">notes/ (path)</text>
+      <rect class="dg-box-soft" x="18" y="96" width="160" height="44" rx="9"/>
+      <text class="dg-strong" x="98" y="123" text-anchor="middle">docs/ (path)</text>
+      <rect class="dg-box-soft" x="18" y="158" width="160" height="44" rx="9"/>
+      <text class="dg-strong" x="98" y="179" text-anchor="middle">core (git+…)</text>
+      <text class="dg-small dg-muted" x="98" y="194" text-anchor="middle">cached snapshot</text>
+
+      <line class="dg-line" x1="178" y1="56" x2="250" y2="108" marker-end="url(#arrow-ws)"/>
+      <line class="dg-line" x1="178" y1="118" x2="250" y2="126" marker-end="url(#arrow-ws)"/>
+      <line class="dg-line" x1="178" y1="180" x2="250" y2="144" marker-end="url(#arrow-ws)"/>
+
+      <rect class="dg-box-accent" x="260" y="96" width="190" height="84" rx="12"/>
+      <text class="dg-strong" x="355" y="124" text-anchor="middle">weave.workspace.yaml</text>
+      <text class="dg-small" x="355" y="145" text-anchor="middle">version 1 · sources · index</text>
+      <text class="dg-small dg-muted" x="355" y="162" text-anchor="middle">single writer lock</text>
+
+      <rect class="dg-box-warm" x="260" y="212" width="190" height="64" rx="12"/>
+      <text class="dg-strong" x="355" y="238" text-anchor="middle">SQLite index</text>
+      <text class="dg-small dg-muted" x="355" y="256" text-anchor="middle">default .weave/index.db</text>
+
+      <line class="dg-line-accent" x1="450" y1="122" x2="540" y2="92" marker-end="url(#arrow-ws-accent)"/>
+      <line class="dg-line-accent" x1="450" y1="154" x2="540" y2="230" marker-end="url(#arrow-ws-accent)"/>
+      <line class="dg-line" x1="355" y1="180" x2="355" y2="212" marker-end="url(#arrow-ws)"/>
+
+      <rect class="dg-box" x="550" y="54" width="250" height="74" rx="12"/>
+      <text class="dg-strong" x="675" y="82" text-anchor="middle">CLI (registry writer)</text>
+      <text class="dg-small dg-muted" x="675" y="100" text-anchor="middle">workspace init · source add/remove</text>
+      <text class="dg-small dg-muted" x="675" y="116" text-anchor="middle">ingest/sync/rebuild · source diff</text>
+
+      <rect class="dg-box" x="550" y="196" width="250" height="74" rx="12"/>
+      <text class="dg-strong" x="675" y="224" text-anchor="middle">weave mcp --workspace</text>
+      <text class="dg-small dg-muted" x="675" y="244" text-anchor="middle">read-only tools/resources · --watch reconciles</text>
+      <line class="dg-line dg-dash" x1="675" y1="196" x2="675" y2="164" marker-end="url(#arrow-ws)"/>
+      <text class="dg-small dg-muted" x="700" y="182" text-anchor="middle">manifest + roots</text>
+    </svg>
+    <figcaption>Sources register in the manifest and one index. The CLI mutates the registry; MCP only reads and with <code>--watch</code> reconciles under the single-writer lock.</figcaption>
+  </figure>
+
+  <h3 id="workspace-create">Create a workspace and register sources</h3>
+  <pre data-lang="sh"><code class="language-sh">weave workspace init ~/weave-workspace
+weave workspace show --workspace ~/weave-workspace --json
+weave source add notes ~/notes --workspace ~/weave-workspace
+weave source add core ~/src/weave --git --ref main --history --workspace ~/weave-workspace
+weave source list --workspace ~/weave-workspace --json
+weave source show core --workspace ~/weave-workspace --json</code></pre>
+  <p><code>workspace init</code> writes <code>weave.workspace.yaml</code> (<code>version: 1</code>, empty <code>sources</code>); the index defaults to <code>&lt;workspace&gt;/.weave/index.db</code> and moves with an <code>index</code> key. Without <code>--workspace</code>, Weave searches the current directory and ancestors, failing <code>WORKSPACE_NOT_FOUND</code> (exit <code>2</code>). Bad version/YAML or duplicate aliases/identities fail <code>WORKSPACE_INVALID</code>. Aliases match <code>[a-z0-9][a-z0-9-]*</code>; <code>contract</code>, <code>weave</code>, <code>workspace</code> are reserved; relative paths resolve against the manifest directory. <code>source add</code> rewrites the manifest, ingests and records status; a failed first ingest stays <code>indexing</code> and unserved. Git entries use object form and the <a href="#codebases">Codebases</a> flags.</p>
+  <div class="table-wrap">
+    <table>
+      <caption>Source lifecycle</caption>
+      <thead><tr><th>Status</th><th>Entered when</th><th>Served by MCP</th></tr></thead>
+      <tbody>
+        <tr><td><code>active</code></td><td>First index completes without fatal errors.</td><td>Yes.</td></tr>
+        <tr><td><code>indexing</code></td><td>Added but first index incomplete or failed.</td><td>No.</td></tr>
+        <tr><td><code>degraded</code></td><td>Later sync or watch reconcile fails after a good index.</td><td>Yes, last snapshot with a warning.</td></tr>
+        <tr><td><code>removed</code></td><td><code>source remove</code> or absent from the manifest.</td><td>No; rows remain unless <code>--prune</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="workspace-operate">Sync, rebuild, edit the manifest and watch</h3>
+  <pre data-lang="sh"><code class="language-sh">weave ingest --workspace ~/weave-workspace --json
+weave sync --workspace ~/weave-workspace --json
+weave rebuild --workspace ~/weave-workspace --json
+weave source remove notes --workspace ~/weave-workspace --prune</code></pre>
+  <p><code>ingest</code>, <code>rebuild</code> and <code>sync</code> accept <code>--workspace</code> and operate on every active source with aggregate and per-source counts; writes are per-source atomic and stop on first failure, and <code>sync</code> preflights all sources as indexed. <code>--workspace</code> and <code>--bundle</code> are exclusive. After manifest edits, run one of these commands or let <code>weave mcp --workspace ~/weave-workspace --watch --stdio</code> reconcile: it polls the manifest and source fingerprints every 2 seconds, indexes additions, marks removed aliases <code>removed</code>, syncs changed roots and swaps atomically, keeping the previous healthy set on failure. One writer at a time: a second watch exits <code>1</code> with <code>INDEX_LOCKED</code>; readers continue. Watchers never fetch git remotes.</p>
+
+  <h3 id="workspace-diff">Compare snapshots with <code>weave source diff</code></h3>
+  <pre data-lang="sh"><code class="language-sh">weave source diff core --workspace ~/weave-workspace --from v0.1.0 --to main --json
+weave source diff core --workspace ~/weave-workspace --from v0.1.0 --to main \
+  --format patch --path 'docs/**' --out core-docs.patch</code></pre>
+  <p>The provider resolves both refs; <code>weave-git</code> declares the <code>diff</code> capability, and providers without it fail <code>SOURCE_UNSUPPORTED</code> (exit <code>2</code>). JSON returns sorted changes (<code>added</code>, <code>removed</code>, <code>modified</code>, <code>renamed</code>) with bundle-relative paths; renames include <code>previous_path</code>; with built-in <code>weave-git</code>, JSON changes carry no <code>patch</code> field and binaries additionally set <code>binary: true</code>. <code>--format patch</code> writes unified hunks to stdout or <code>--out</code>; with <code>--json</code> it fails <code>INVALID_REQUEST</code> (exit <code>2</code>). <code>--path</code> filters by glob. Diff is read-only (it may fill the snapshot cache); unresolvable refs or expired snapshots fail <code>EXTENSION_FAILED</code> (exit <code>1</code>) and never guess another ref. See <a href="extensions.html">Extensions</a> and <a href="architecture.html">Architecture</a>.</p>
+</section>
+
+<section id="ai-search">
+  <h2 id="ai-search-heading">Optional AI: enrichment, semantic search and custom ranking</h2>
+  <p><strong>Goal:</strong> add inferred keywords, embeddings and model ranking while core search stays complete offline. <strong>Use it when</strong> semantic retrieval helps and you accept sending selected content to a configured provider. Core parsing, ingest, sync, keyword, fuzzy, BM25 and hybrid search need no extension, model or network; <code>weave-ai</code> is a separate subprocess whose failures warn on stderr and degrade to core behavior.</p>
+
+  <h3 id="ai-install-config">Install and configure <code>weave-ai</code></h3>
+  <pre data-lang="sh"><code class="language-sh">curl -fsSL https://raw.githubusercontent.com/prulloac/weave-ai/main/scripts/install.sh | sh
+weave-ai --describe      # provider, models, capabilities and consent; never the API key</code></pre>
+  <p>Windows PowerShell: <code>irm https://raw.githubusercontent.com/prulloac/weave-ai/main/scripts/install.ps1 | iex</code>. Configuration lives in <code>~/notes/.weave/ai.yaml</code> or the file named by <code>WEAVE_AI_CONFIG</code>:</p>
+  <pre data-lang="yaml"><code class="language-yaml">provider: ollama            # ollama | openai | gemini
+model: qwen2.5:7b
+embedding_model: nomic-embed-text
+base_url: http://127.0.0.1:11434
+api_key_env: WEAVE_AI_API_KEY
+timeout: 30s</code></pre>
+  <p>Defaults: Ollama <code>http://127.0.0.1:11434</code>, OpenAI <code>https://api.openai.com/v1</code>, Gemini <code>https://generativelanguage.googleapis.com</code>. The extension reads <code>WEAVE_AI_CONFIG</code> or <code>.weave/ai.yaml</code> from the current directory, so run from the bundle root or set the variable. <code>WEAVE_AI_*</code> overrides config; API keys come only from the env var named by <code>api_key_env</code>. <code>allow_sensitive</code> is advisory (core redacts before IPC). Core&rsquo;s timeout is <code>5s</code>; pass <code>--timeout 60s</code> for slow models. Trust bundle-local binaries with <code>weave extensions trust ai ~/notes</code>.</p>
+
+  <h3 id="ai-privacy-checklist">Decide what may be sent</h3>
+  <ul class="checks">
+    <li>Core redacts bodies before IPC: <code>encrypt</code>, <code>tokenize</code> or <code>hash</code> documents send <code>[redacted]</code>; mixed documents replace protected spans. Metadata (title, description, frontmatter, keywords) is public.</li>
+    <li><code>privacy.ai.send: true</code> opts one document in to unredacted body sending. <code>weave-image</code> vision sends image bytes, OCR text and EXIF directly to <code>weave-ai</code>, outside core text redaction; enable it deliberately.</li>
+    <li>Enrichment metadata is stored and exported into frontmatter <code>keywords</code>; Weave never edits source files. Embeddings are computed by the provider, stored locally and excluded from export. Run <code>weave-ai --describe</code> first; prefer local Ollama for sensitive material.</li>
+  </ul>
+
+  <h3 id="ai-enrich-rerank">Use enrichment, reranking, embeddings and scoring</h3>
+  <pre data-lang="sh"><code class="language-sh">weave ingest ~/notes --db ~/.weave/index.db --with-enricher ai --timeout 60s --json
+weave search ~/notes "token rotation" --rerank ai --timeout 30s --json
+
+weave ingest ~/notes --db ~/.weave/index.db --with-embedder ai --timeout 60s --json
+weave search ~/notes "rotation policy" --mode semantic --embedder ai \
+  --db ~/.weave/index.db --json
+weave embeddings list ~/notes --db ~/.weave/index.db --json
+weave embeddings rebuild ~/notes --model nomic-embed-text --with-embedder ai \
+  --db ~/.weave/index.db
+weave embeddings drop ~/notes --model nomic-embed-text --keep-source --db ~/.weave/index.db</code></pre>
+  <ul class="checks">
+    <li>Enrichment runs on <code>ingest</code>, <code>rebuild</code> and <code>sync</code> with <code>--with-enricher</code>; results are cached by enricher name, version, manifest <code>cache_key</code> and request (<code>--force</code> bypasses). Failures warn and writes succeed; on <code>ingest</code>/<code>rebuild</code> old file-document enrichments are deleted before the enricher runs, so a failed or omitted enricher loses previous enrichment for those rows (only <code>sync</code> retains rows for surviving documents). <code>--rerank</code> blends <code>0.5 * core + 0.5 * rerank</code> and falls back to core order; it is exclusive with <code>--scorer</code>.</li>
+    <li><code>--with-embedder &lt;name&gt;</code> works on <code>ingest</code>, <code>sync</code> and <code>rebuild</code>. Input truncates at 8&nbsp;KiB; normalized float32 vectors live in per-space tables keyed by model, dimension, metric and element type. <code>--mode semantic --embedder &lt;name&gt;</code> needs persistent storage, is incompatible with <code>--scorer</code>, and returns <code>semantic_score</code>, model and dimension. No semantic+BM25 blend exists yet. Updated documents keep old embeddings until refreshed; audit reports <code>EMBEDDING_STALE</code> and <code>EMBEDDING_INDEX_MISMATCH</code>.</li>
+    <li><code>embeddings rebuild</code> re-inserts stored <code>document_embeddings</code> source vectors into <code>vec0</code> (and errors if no source rows exist); adding <code>--with-embedder &lt;name&gt;</code> re-embeds every concept in the bundle from scratch. <code>drop</code> removes bundle rows and drops unused tables; <code>--keep-source</code> removes only index rows. <code>vec0</code> is brute-force cosine KNN for local bundles; subprocess/protocol embedding errors warn and skip that vector, while a zero-norm vector fails normalization and rolls back the write; index write failures roll back.</li>
+  </ul>
+  <p>A custom scorer is any trusted <code>weave-&lt;name&gt;</code>: <code>weave search ~/notes "token" --scorer semantic --candidate-k 50 --scorer-weight 0.8 --json</code> (same flags on <code>explain</code>). Weight defaults to <code>0.5</code> (<code>0</code> skips scorer invocation but still uses <code>--candidate-k</code> and does not re-truncate to <code>--top-k</code> at this snapshot; <code>1</code> scorer only) via final = (1 &minus; weight) &times; core + weight &times; scorer; <code>candidate-k</code> defaults to <code>100</code> (<code>1..100</code>, at least <code>--top-k</code>). Candidates carry ID, path, title, description, type, status, keywords, masked snippets and scores, never bodies, keys or encrypted documents. A missing scorer exits <code>2</code> (<code>EXTENSION_NOT_FOUND</code>); timeouts, malformed JSON or invalid coverage return core results with one warning and exit <code>0</code> (timeout <code>10s</code>). See <a href="extensions.html">Extensions</a> and <a href="search-ranking.html">Search &amp; ranking</a>.</p>
+</section>
+
+<section id="ci-release">
+  <h2 id="ci-release-heading">CI and releases: quality gates, benchmarks and shipping</h2>
+  <p><strong>Goal:</strong> run document and performance gates deterministically and ship reviewed archives. <strong>Use it when</strong> a repository validates a bundle continuously or contributes to Weave.</p>
+
+  <h3 id="ci-audit-gate">Documentation gate with SARIF</h3>
+  <pre data-lang="sh"><code class="language-sh">weave ingest docs --strict --db /tmp/weave-ci.db --json
+weave audit docs --no-db --fail-on warning --format sarif --out weave-audit.sarif</code></pre>
+  <p>Strict ingest validates OKF, type schemas and links into a disposable database; audit checks the working tree in memory and writes SARIF 2.1.0 with bundle-relative locations and stable rule IDs. The log is written before exit status is set, so capture it with <code>if: always()</code>; see <a href="#team-runbooks">Team runbooks</a>.</p>
+
+  <h3 id="ci-performance">Benchmark and regression gate</h3>
+  <pre data-lang="sh"><code class="language-sh">go run ./benchmarks/corpus/gen -out benchmarks/corpus
+go build -o /tmp/weave ./cmd/weave
+go run ./cmd/bench -corpus benchmarks/corpus/10k -scenario all -samples 1 \
+  -weave /tmp/weave -baseline benchmarks/baseline/10k.json -json > gate.json</code></pre>
+  <p><code>cmd/bench</code> runs deterministic CLI scenarios over a seeded corpus and fails on regressions above 10% for tracked blocking benchmarks (<code>-baseline=</code> reports without gating). The <code>perf</code> workflow runs on <code>main</code>, dispatch and pull requests labeled <code>perf</code>, is non-blocking and uploads reports even on failure; releases run only the functional gate. Wave 5 passes every 10k budget: keyword 52&nbsp;ms p95 (80), fuzzy 72 (120), BM25 61 (150), hybrid 68 (180), explain 116 (150), audit 0.19&nbsp;s (5), 1% sync 1.37&nbsp;s (2), index/body 0.867&times; (&lt;3.0&times;), binary ~18&nbsp;MB (&lt;25&nbsp;MB). See the <a href="https://github.com/prulloac/weave-docs/blob/main/architecture/performance.md">performance baseline</a> and <a href="architecture.html">Architecture</a>.</p>
+
+  <h3 id="ci-release-tags">Tag-driven releases</h3>
+  <p>An annotated <code>v&lt;semver&gt;</code> tag triggers the release workflow: full verification gate, six static targets (Linux, macOS, Windows on amd64 and arm64, <code>CGO_ENABLED=0</code>), archives with sorted lowercase SHA-256 checksums and build info, smoke tests on three targets, then a draft GitHub Release with notes from <code>cmd/release-notes</code> published manually by a maintainer. Archives (<code>weave_&lt;version&gt;_&lt;os&gt;_&lt;arch&gt;.tar.gz</code> or <code>.zip</code>) hold the binary, <code>README.md</code>, <code>LICENSE</code> and, when present, <code>THIRD_PARTY_NOTICES.md</code>; <code>weave_&lt;version&gt;_checksums.txt</code> and <code>weave_&lt;version&gt;_buildinfo.txt</code> are separate release assets published alongside the archives, not inside them. The tag version is injected so <code>weave version --json</code> never reports <code>dev</code>. <code>workflow_dispatch</code> is a build-only dry run; rerunning an existing release fails without overwriting assets. No secrets are required for normal releases.</p>
+  <pre data-lang="sh"><code class="language-sh">git tag -a v0.14.0 -m "v0.14.0"
+git push origin v0.14.0
+go run ./cmd/release-notes -from v0.13.0 -to HEAD   # -from exclusive, -to inclusive</code></pre>
+
+  <h3 id="ci-installers">User-level installers and shell completion</h3>
+  <pre data-lang="sh"><code class="language-sh">curl -fsSL https://raw.githubusercontent.com/prulloac/weave/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/prulloac/weave/main/scripts/install.sh \
+  | sh -s -- --version v0.13.0 --bin-dir "$HOME/bin" --no-modify-path
+
+weave completion bash > ~/.local/share/bash-completion/completions/weave
+weave completion zsh > "${fpath[1]}/_weave"
+weave completion fish > ~/.config/fish/completions/weave.fish</code></pre>
+  <p>Windows: <code>irm https://raw.githubusercontent.com/prulloac/weave/main/scripts/install.ps1 | iex</code>. Unix flags <code>--version</code>, <code>--bin-dir</code>, <code>--no-modify-path</code> (env <code>WEAVE_VERSION</code>, <code>WEAVE_BIN_DIR</code>, <code>WEAVE_NO_MODIFY_PATH=1</code>, optional <code>GITHUB_TOKEN</code>); PowerShell <code>-Version</code>, <code>-BinDir</code>, <code>-NoPath</code>. Defaults: <code>$XDG_BIN_HOME</code> or <code>~/.local/bin</code>, and <code>%LOCALAPPDATA%\Programs\weave\bin</code>. It verifies <code>checksums.txt</code>, updates PATH guardedly and never needs admin rights. Completions are generated; bare <code>weave</code> prints a start screen.</p>
+
+  <h3 id="ci-script-contract">Deterministic JSON and exit codes for scripts</h3>
+  <div class="table-wrap">
+    <table class="table-compact">
+      <thead><tr><th>Exit</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>0</code></td><td>Success; audit completed below its failure threshold.</td></tr>
+        <tr><td><code>1</code></td><td>Runtime or parse failure, no search match in JSON mode, schema violation, or audit/gate failure.</td></tr>
+        <tr><td><code>2</code></td><td>Usage error, invalid flag combination, missing database, or missing confirmation.</td></tr>
+        <tr><td><code>3</code></td><td>Permission, privacy-key or decryption failure.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="checks">
+    <li>Most result commands with <code>--json</code> write one <code>weave.cli/v1</code> envelope to stdout; warnings, hints and progress go to stderr (progress only on a TTY, never with <code>--json</code>). Exceptions at this snapshot: <code>completion</code> has no JSON mode, <code>workspace init --json</code>/<code>path --json</code> print bare objects, and some pre-dispatch/lock/missing-DB failures write stderr only (see <a href="reference.html#quirk-notes">reference quirks</a>). <code>--quiet</code> and <code>--verbose</code> are exclusive. Changes inside v1 are additive; validate against schemas, not human text.</li>
+    <li>A completed audit emits a success envelope containing the report even when findings cause exit <code>1</code>; inspect report <code>ok</code>, findings and exit status. Search with no hits exits <code>1</code> in JSON mode.</li>
+    <li>Contributor checks: <code>./scripts/verify.sh</code> runs the full gate, <code>go run ./cmd/schema-diff</code> enforces additive-only schema changes, and <code>go run ./cmd/contract-export</code> regenerates goldens. See <a href="reference.html">the reference</a>.</li>
+  </ul>
+</section>
+
+<section id="mcp-agents">
+  <h2 id="mcp-agents-heading">MCP for agents: serve knowledge safely over stdio or TCP</h2>
+  <p><strong>Goal:</strong> let an agent search, read, navigate and audit knowledge through MCP without filesystem paths or writes. <strong>Use it when</strong> an editor or agent runtime such as OpenCode should query a bundle or workspace read-only.</p>
+
+  <h3 id="mcp-start">Start a server</h3>
+  <pre data-lang="sh"><code class="language-sh">weave mcp --bundle ~/notes --db ~/.weave/index.db --stdio
+weave mcp --bundle ~/notes --db ~/.weave/index.db --watch --stdio
+weave mcp --workspace ~/weave-workspace --watch --stdio
+weave mcp --bundle ~/notes --db ~/.weave/index.db --listen 127.0.0.1:7331 --token change-me</code></pre>
+  <p><code>--bundle</code> or <code>--workspace</code> is required (exclusive); repeatable <code>--source &lt;alias=path&gt;</code> adds sources. <code>--db</code> selects persistence (omit only for transient reads); bundle-mode <code>--watch</code> and <code>--allow-write</code> require the literal <code>--db</code> flag (config/<code>WEAVE_DB</code> fallback applies only to other modes). <code>--stdio</code> and <code>--listen</code> are exclusive; default listen is <code>127.0.0.1:7331</code>. Non-loopback binds need a token, compared with <code>subtle.ConstantTimeCompare</code> against <code>initialize._meta.token</code> only in <code>initialize</code> (<code>UNAUTHORIZED</code> on mismatch; <code>notifications/initialized</code> and <code>ping</code> do not check it — see <a href="mcp.html#transports-auth">the transport caveat</a>). Transports use line-delimited JSON-RPC 2.0 (1&nbsp;MiB frames); TLS is yours; tools/resources before initialization return <code>NOT_INITIALIZED</code>, while <code>ping</code> answers before initialization.</p>
+
+  <h3 id="mcp-tools">Read-only defaults: tools and resources</h3>
+  <p>Read-only tools: <code>weave_sources</code>, <code>weave_search</code>, <code>weave_explain</code>, <code>weave_show</code>, <code>weave_list</code>, <code>weave_relate</code>, <code>weave_backlinks</code>, <code>weave_path</code>, <code>weave_audit</code> (optional <code>verify_keys</code>) and <code>weave_contract</code>; data tools take optional <code>source</code>. <code>weave_show</code> redacts encrypted bodies and returns blob resource URIs, not bytes. Resources cover bundle/workspace index, stats, sources, concepts, graph neighborhoods, blobs and <code>weave://source/{source}/...</code>. In workspace mode <code>weave://bundle/...</code> returns <code>RESOURCE_NOT_FOUND</code>; servers reject client paths.</p>
+
+  <h3 id="mcp-opencode">Connect OpenCode V2</h3>
+  <p>OpenCode V2 configures servers under <code>mcp.servers</code>; in WSL with OpenCode on Windows, launch via <code>wsl.exe</code>. Native Windows uses <code>weave.exe</code> and Windows paths.</p>
+  <pre data-lang="jsonc"><code class="language-jsonc">{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "weave": {
+        "type": "local",
+        "command": [
+          "wsl.exe",
+          "-d", "Ubuntu",
+          "--",
+          "/home/YOU/.local/bin/weave",
+          "mcp",
+          "--workspace", "/home/YOU/weave-workspace",
+          "--watch",
+          "--stdio"
+        ]
+      }
+    }
+  }
+}</code></pre>
+  <p>Open <code>/mcps</code> in OpenCode to inspect it; configuration reloads without restart.</p>
+
+  <h3 id="mcp-workspace-tools">Workspaces, routing and write/sensitive opt-ins</h3>
+  <p>Start agents with <code>weave_sources</code>, then list or search, then show. Pass <code>source</code> to scope a call:</p>
+  <pre data-lang="json"><code class="language-json">{"name": "weave_search",
+ "arguments": {"query": "token rotation", "source": "notes", "mode": "hybrid"}}</code></pre>
+  <p>Without <code>source</code>, tools merge active sources and reject ambiguous targets with <code>INVALID_REQUEST</code>; qualify as <code>alias:id</code>. Workspace <code>--watch</code> takes the writer lock (exit <code>1</code>, <code>INDEX_LOCKED</code>, if held), watches manifest and active roots, reconciles atomically, serves the last snapshot for <code>degraded</code> sources and never serves <code>indexing</code> or <code>removed</code>. Bundle watch needs the explicit <code>--db</code> flag and an indexed bundle, coalesces bursts, falls back to polling and exits <code>0</code> on SIGINT/SIGTERM. Neither mode fetches git remotes.</p>
+  <pre data-lang="sh"><code class="language-sh">weave mcp --bundle ~/notes --db ~/.weave/index.db --allow-write --stdio</code></pre>
+  <ul class="checks">
+    <li><code>--allow-write</code> adds <code>weave_store</code> to <code>tools/list</code>; without it, calls return an unknown-tool error (<code>INVALID_REQUEST</code>, <code>isError: true</code>). It needs the explicit <code>--db</code> flag and one bundle target; <code>--workspace</code> or <code>--source</code> exits <code>2</code>. The CLI writes the same documents with <code>weave store</code>.</li>
+    <li><code>weave_store</code> requires <code>content</code>, <code>type</code> and non-empty <code>keywords</code>, accepts optional metadata fields (<code>id</code>, <code>title</code>, <code>description</code>, <code>tags</code>, <code>status</code>, <code>frontmatter</code>) and rejects <code>source</code>/<code>path</code>/<code>db</code>. Without <code>id</code>, it generates <code>knowledge-&lt;slug&gt;-&lt;hash12&gt;</code> from type, title and content; reuse an ID to update. File-backed collisions fail <code>DOCUMENT_ID_CONFLICT</code>.</li>
+    <li>Inline documents have <code>origin: inline</code>, survive sync/ingest/rebuild, are refused by <code>weave mv</code>, and materialize only via <code>weave export</code>. Store validates only the base OKF profile (not type schemas) and stores bodies plaintext in SQLite unless exported encrypted.</li>
+    <li><code>--allow-sensitive</code> is independent of <code>--allow-write</code>: a server-wide policy letting <code>weave_show</code> and concept/source resources decrypt when keys resolve. It never makes encrypted documents searchable and leaves persistent tokenized/hashed bodies as aliases; in-memory inline-only/mixed bodies are returned untransformed at this snapshot (see <a href="mcp.html#sensitive-access">MCP caveats</a>). Keys resolve per request; failures return <code>PRIVACY_KEY_UNAVAILABLE</code> or <code>PRIVACY_DECRYPT_FAILED</code>.</li>
+  </ul>
+
+  <h3 id="mcp-security">Security checklist</h3>
+  <ul class="checks">
+    <li>Keep the read-only default; enable <code>--allow-write</code> only when needed and back up or export that database.</li>
+    <li>Bind to loopback; elsewhere set a token and terminate TLS at a trusted proxy. Keep redaction defaults and grant <code>--allow-sensitive</code> only to trusted agents.</li>
+    <li>Trust bundle-local extensions before serving, prefer <code>$PATH</code> installs, allow one writer per index, and refresh git sources explicitly.</li>
+  </ul>
+
+  <h3 id="mcp-troubleshooting">Common issues</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Symptom</th><th>Cause and fix</th></tr></thead>
+      <tbody>
+        <tr><td><code>WORKSPACE_NOT_FOUND</code> / <code>WORKSPACE_INVALID</code></td><td>No manifest, bad <code>version</code>/YAML, or duplicate alias/path. Fix <code>weave.workspace.yaml</code> or pass <code>--workspace</code>.</td></tr>
+        <tr><td>Invalid alias / <code>SOURCE_NOT_FOUND</code></td><td>Lowercase letters, digits and dashes; reserved: <code>contract</code>, <code>weave</code>, <code>workspace</code>. Check <code>weave source list</code>.</td></tr>
+        <tr><td><code>INDEX_LOCKED</code></td><td>Another writer holds the index; stop it or wait. Readers still serve.</td></tr>
+        <tr><td><code>degraded</code> / <code>indexing</code> source</td><td><code>degraded</code> still serves its last snapshot; <code>indexing</code> is unserved after a failed first index. Fix the root, then sync or run <code>weave ingest --workspace &lt;dir&gt; --json</code>.</td></tr>
+        <tr><td>Server never starts / auth errors</td><td>Use absolute paths, binary on the agent <code>PATH</code> (or via <code>wsl.exe</code>), and <code>--stdio</code>. Send <code>initialize</code> with <code>_meta.token</code>; bundle <code>--watch</code> needs the explicit <code>--db</code> flag.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Read <a href="mcp.html">MCP server</a> for the protocol contract, <a href="extensions.html">Extensions</a> for trust, <a href="reference.html">the reference</a> for tool schemas, and <a href="capabilities.html">Capabilities</a> for the full catalog.</p>
+</section>

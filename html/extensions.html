@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Extension ecosystem · Weave Documentation</title>
+  <meta name="description" content="Weave stays small by running optional capabilities as standalone weave-&lt;name&gt; subprocesses: enrichment, reranking, scoring, tokenizers, codecs, embeddings, source providers and crypto providers.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      document.documentElement.classList.add("js");
+      try {
+        var stored = localStorage.getItem("weave-docs-theme");
+        var theme = stored === "light" || stored === "dark" ? stored :
+          (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="site-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
+    <a class="brand" href="index.html" aria-label="Weave documentation home">
+      <span class="brand-mark"><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
+  <g fill="none" stroke-linecap="round" stroke-width="4.6">
+    <path d="M15 18c8 5 10 23 4 30" stroke="#6ac7b6"/>
+    <path d="M29 14c-5 9-4 26 4 36" stroke="#e8b27f"/>
+    <path d="M44 17c7 8 5 22-3 30" stroke="#6ac7b6"/>
+    <path d="M15 38c9 5 21 5 31-1" stroke="#e8b27f" opacity=".9"/>
+    <path d="M18 25c8 6 18 8 29 3" stroke="#d6e5de" opacity=".85"/>
+  </g>
+</svg></span>
+      <span class="brand-text">
+        <span class="brand-name">Weave</span>
+        <span class="brand-sub">Documentation</span>
+      </span>
+    </a>
+    <nav class="nav-tree" aria-label="Documentation pages">
+      <div class="nav-group"><p class="nav-group-label">Start</p><div class="nav-links"><a class="nav-link" href="index.html"><span class="nav-num">01</span><span>Overview</span></a><a class="nav-link" href="getting-started.html"><span class="nav-num">02</span><span>Getting started</span></a><a class="nav-link" href="capabilities.html"><span class="nav-num">03</span><span>Capabilities</span></a></div></div><div class="nav-group"><p class="nav-group-label">Understand</p><div class="nav-links"><a class="nav-link" href="architecture.html"><span class="nav-num">04</span><span>Architecture</span></a><a class="nav-link" href="data-schema.html"><span class="nav-num">05</span><span>Data &amp; schema</span></a><a class="nav-link" href="search-ranking.html"><span class="nav-num">06</span><span>Search &amp; ranking</span></a></div></div><div class="nav-group"><p class="nav-group-label">Extend &amp; integrate</p><div class="nav-links"><a class="nav-link" href="extensions.html" aria-current="page"><span class="nav-num">07</span><span>Extensions</span></a><a class="nav-link" href="mcp.html"><span class="nav-num">08</span><span>MCP server</span></a><a class="nav-link" href="guides.html"><span class="nav-num">09</span><span>Workflows &amp; recipes</span></a></div></div><div class="nav-group"><p class="nav-group-label">Reference</p><div class="nav-links"><a class="nav-link" href="reference.html"><span class="nav-num">10</span><span>CLI &amp; API reference</span></a></div></div>
+    </nav>
+    <div class="sidebar-footer">
+      <p><strong>Local-first by design.</strong> Offline docs with no telemetry, external fonts or CDN assets.</p>
+      <p>Snapshot: <code>weave dd51591 · docs 4760e21</code><br>Updated 19 December 2026</p>
+    </div>
+  </aside>
+  <div class="page-shell">
+    <header class="topbar">
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">☰ Menu</button>
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="index.html">Docs</a>
+        <span class="sep crumb-group">/</span>
+        <span class="crumb-group">Extend &amp; integrate</span>
+        <span class="sep sep-group">/</span>
+        <span class="current" aria-current="page">Extensions</span>
+      </nav>
+      <div class="topbar-actions">
+        <button class="search-trigger" id="search-open" type="button" aria-label="Search documentation" title="Search documentation" aria-haspopup="dialog" aria-controls="search-modal">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search documentation…</span><kbd>/</kbd>
+        </button>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle color theme" title="Toggle color theme">
+          <svg class="theme-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg><svg class="theme-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+        </button>
+      </div>
+    </header>
+    <main class="content" id="main" tabindex="-1">
+      <header class="page-header">
+        <p class="eyebrow">Extend &amp; integrate · 07 / 10</p>
+        <h1>Extension ecosystem</h1>
+        <p class="lede">Weave stays small by running optional capabilities as standalone weave-&lt;name&gt; subprocesses: enrichment, reranking, scoring, tokenizers, codecs, embeddings, source providers and crypto providers.</p>
+        <div class="page-meta">
+          <span class="meta-pill">weave dd51591 · docs 4760e21</span>
+          <span class="meta-pill">Updated 19 December 2026</span>
+          <span class="meta-pill">Static · accessible · offline</span>
+        </div>
+      </header>
+      <div class="content-grid">
+        <article class="prose" id="article">
+<section id="extension-model">
+  <h2 id="extension-model-heading">Why extensions exist<a class="anchor" href="#extension-model-heading" aria-label="Permalink to Why extensions exist">#</a></h2>
+  <p class="lead-in">Weave stays small by running optional capabilities as standalone <code>weave-&lt;name&gt;</code> subprocesses: enrichment, reranking, scoring, tokenizers, codecs, embeddings, source providers and crypto providers.</p>
+  <p>Core is a static <code>CGO_ENABLED=0</code> binary with no plugin ABI, daemon or in-process loader. It owns parsing, validation, SQLite, graph/search mechanics, privacy, envelopes and MCP. Domain behavior runs in standalone executables over a published stdin/stdout protocol: extensions version and release independently, timeouts and bounds isolate failures, and extensions never import core Go packages, receive the index path or write the bundle.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Why extensions exist # table">
+    <table>
+      <caption>Core versus extension ownership</caption>
+      <th scope="col"ead><tr><th scope="col">Area</th><th scope="col">Core</th><th scope="col">Extension</th></tr></thead>
+      <tbody>
+        <tr><td>Storage</td><td>DDL, migrations, transactions, extension-data quotas and sidecar blobs</td><td>No schema ownership or database writes; reads source files via <code>bundle_root</code>/<code>doc_path</code></td></tr>
+        <tr><td>Search and graph</td><td>Indexing, retrieval modes, rounding, default traversal, privacy</td><td>Project relations, tokenizer terms, rerank/scorer order, enrichment metadata</td></tr>
+        <tr><td>Domain logic</td><td>Validation, bounds, deterministic output, error mapping</td><td>AI providers, code parsers, git resolution, OCR/EXIF, compression, key operations</td></tr>
+        <tr><td>Network / output</td><td>No network by default or on an extension's behalf; commits accepted output</td><td>Own opt-in calls; returns JSON or writes temporary workspace files</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figure class="diagram">
+    <svg viewBox="0 0 860 300" role="img" aria-labelledby="boundary-title boundary-desc">
+      <title id="boundary-title">Extension call boundary</title>
+      <desc id="boundary-desc">CLI and operations call a bounded runner that starts standalone extension processes. Extensions return validated JSON or workspace files; only core writes SQLite and sidecar blobs. Extensions may read bundle files but never the index database directly.</desc>
+      <defs>
+        <marker id="arrow-boundary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--muted)"/>
+        </marker>
+        <marker id="arrow-boundary-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--accent)"/>
+        </marker>
+      </defs>
+      <rect class="dg-box-accent" x="16" y="64" width="150" height="66" rx="10"/>
+      <text class="dg-strong" x="91" y="92" text-anchor="middle">CLI / operations</text>
+      <text class="dg-small dg-muted" x="91" y="112" text-anchor="middle">weave.cli/v1 envelopes</text>
+      <line class="dg-line-accent" x1="168" y1="97" x2="224" y2="97" marker-end="url(#arrow-boundary-accent)"/>
+      <rect class="dg-box" x="228" y="50" width="190" height="94" rx="10"/>
+      <text class="dg-strong" x="323" y="78" text-anchor="middle">Bounded runner</text>
+      <text class="dg-small dg-muted" x="323" y="98" text-anchor="middle">resolve · trust · describe</text>
+      <text class="dg-small dg-muted" x="323" y="116" text-anchor="middle">timeout · size cap · validate</text>
+      <line class="dg-line" x1="420" y1="97" x2="468" y2="97" marker-end="url(#arrow-boundary)"/>
+      <rect class="dg-box-soft" x="472" y="34" width="370" height="126" rx="12"/>
+      <text class="dg-strong" x="657" y="60" text-anchor="middle">Standalone extension processes</text>
+      <text class="dg-small" x="657" y="82" text-anchor="middle">weave-ai · weave-code · weave-git · weave-image</text>
+      <text class="dg-small" x="657" y="100" text-anchor="middle">weave-codec-lz4 · weave-crypto-&lt;name&gt;</text>
+      <text class="dg-small dg-muted" x="657" y="122" text-anchor="middle">one process per call; JSON stdin/stdout; stderr diagnostics</text>
+      <text class="dg-small dg-muted" x="657" y="142" text-anchor="middle">workspace/files + manifest.json for artifacts</text>
+      <rect class="dg-box-warm" x="228" y="210" width="190" height="70" rx="10"/>
+      <text class="dg-strong" x="323" y="238" text-anchor="middle">SQLite + sidecar blobs</text>
+      <text class="dg-small dg-muted" x="323" y="258" text-anchor="middle">core-only writes</text>
+      <rect class="dg-box-warm" x="472" y="210" width="190" height="70" rx="10"/>
+      <text class="dg-strong" x="567" y="238" text-anchor="middle">Bundle files</text>
+      <text class="dg-small dg-muted" x="567" y="258" text-anchor="middle">extensions read via bundle_root</text>
+      <rect class="dg-box-soft" x="682" y="210" width="160" height="70" rx="10"/>
+      <text class="dg-strong" x="762" y="238" text-anchor="middle">Temporary workspace</text>
+      <text class="dg-small dg-muted" x="762" y="258" text-anchor="middle">removed after import</text>
+      <line class="dg-line-accent" x1="323" y1="174" x2="323" y2="206" marker-end="url(#arrow-boundary-accent)"/>
+      <text class="dg-small dg-muted" x="334" y="194">validated commit</text>
+      <line class="dg-line" x1="567" y1="208" x2="567" y2="166" marker-end="url(#arrow-boundary)"/>
+      <line class="dg-line" x1="762" y1="208" x2="762" y2="166" marker-end="url(#arrow-boundary)"/>
+      <text class="dg-small dg-muted" x="430" y="296" text-anchor="middle">No direct extension database access; failures keep previous data and add a warning</text>
+    </svg>
+    <figcaption>The runner is the only component that starts extension binaries; core validates output and commits accepted changes transactionally.</figcaption>
+  </figure>
+</section>
+
+<section id="ecosystem-map">
+  <h2 id="ecosystem-map-heading">Ecosystem map: roles and owners<a class="anchor" href="#ecosystem-map-heading" aria-label="Permalink to Ecosystem map: roles and owners">#</a></h2>
+  <p>Manifests declare seven JSON roles. Codecs and crypto providers use separate binaries and transports; <code>weave-skills</code> is a distribution repo, not an extension process.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Ecosystem map: roles and owners # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Role / kind</th><th scope="col">Manifest declaration</th><th scope="col">Transport</th><th scope="col">First-party</th></tr></thead>
+      <tbody>
+        <tr><td><code>enrichment</code></td><td><code>roles</code>, or legacy default (no source provider, default <code>analysis_modes</code>)</td><td><code>enrichment_request</code>/<code>response</code>, optional batch</td><td><code>weave-ai</code>, <code>weave-image</code></td></tr>
+        <tr><td><code>project</code></td><td><code>roles</code> or <code>analysis_modes: ["project"]</code></td><td><code>project_analysis_request</code>/<code>response</code></td><td><code>weave-code</code></td></tr>
+        <tr><td><code>source</code></td><td><code>roles</code> or <code>source_providers</code></td><td><code>weave.source/v1</code> source and diff</td><td><code>weave-git</code></td></tr>
+        <tr><td><code>rerank</code></td><td><code>roles</code></td><td><code>rerank_request</code>/<code>response</code></td><td><code>weave-ai</code> (any custom)</td></tr>
+        <tr><td><code>scorer</code></td><td><code>roles</code></td><td><code>scorer_request</code>/<code>response</code></td><td>Contract and fixtures only</td></tr>
+        <tr><td><code>embedder</code></td><td><code>roles</code></td><td><code>embedding_request</code>/<code>response</code></td><td><code>weave-ai</code></td></tr>
+        <tr><td><code>tokenizer</code></td><td><code>roles</code></td><td><code>tokenizer_request</code>/<code>response</code></td><td>Contract and fixtures only</td></tr>
+        <tr><td>Codec</td><td><code>kind: "codec"</code>, <code>directions</code>, <code>frame</code>; <code>weave-codec-&lt;name&gt;</code></td><td>Raw bytes via <code>compress</code>/<code>decompress</code></td><td><code>weave-codec-lz4</code> (<code>lz4</code>); built-ins <code>none</code>, <code>zstd</code></td></tr>
+        <tr><td>External crypto</td><td><code>weave-crypto-&lt;name&gt;</code>; optional manifest name <code>crypto-&lt;name&gt;</code></td><td><code>--capabilities</code>, <code>crypto_request</code>/<code>response</code></td><td>None; mock fixture, reference names <code>age</code>, <code>vault</code>, <code>kms</code></td></tr>
+        <tr><td>Agent skills</td><td>Not a manifest role or executable</td><td>Instructions over CLI/MCP contracts</td><td><code>weave-skills</code> (<code>weave-cli</code>)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="callout note">
+    <p class="callout-title">Roles versus legacy keys</p>
+    <p><code>roles</code> is additive and wins when present. Without it, <code>source_providers</code> implies <code>source</code>; <code>analysis_modes</code> containing <code>project</code> implies <code>project</code>; otherwise the extension is eligible as <code>enrichment</code>. Runtime selection checks the role list only when <code>roles</code> exists. Thus <code>weave-ai</code> (<code>analysis_modes: ["document"]</code>, no <code>roles</code>) also serves rerank and embedder.</p>
+  </aside>
+</section>
+
+<section id="discovery-trust">
+  <h2 id="discovery-trust-heading">Discovery, manifests and trust<a class="anchor" href="#discovery-trust-heading" aria-label="Permalink to Discovery, manifests and trust">#</a></h2>
+  <p>Extensions are named <code>weave-&lt;name&gt;</code> (<code>[a-z0-9][a-z0-9-]*</code>) and resolved <code>&lt;bundle-root&gt;/.weave/bin/weave-&lt;name&gt;</code> first, then <code>$PATH</code>. Bundle-local wins; non-executable matches are skipped; invalid/missing names give <code>EXTENSION_NOT_FOUND</code>, exit <code>2</code>. Codecs use <code>weave-codec-&lt;name&gt;</code> (built-ins <code>none</code>/<code>zstd</code> are unshadowable); crypto uses <code>weave-crypto-&lt;name&gt;</code> from bundle, <code>$PATH</code>, or <code>providers.&lt;name&gt;.binary</code> in <code>.weave/crypto.yaml</code>.</p>
+  <pre data-lang="sh"><code class="language-sh">weave extensions list ~/notes --short  # scan .weave/bin + PATH; names only
+mkdir -p ~/notes/.weave/bin
+cp ./weave-keywords ~/notes/.weave/bin/ &amp;&amp; chmod 0755 ~/notes/.weave/bin/weave-keywords
+weave extensions trust keywords ~/notes  # bundle-local only; PATH needs no grant
+weave extensions check keywords ~/notes --json</code></pre>
+  <p>Human <code>list</code> prints name, source (<code>bundle</code>/<code>path</code>), path and <code>searched:</code>; JSON emits one envelope. No matches prints an install hint to stderr and exits <code>0</code>. <code>--short</code> prints names only and does not alter <code>--json</code>. <code>weave codecs list [&lt;path&gt;] [--json]</code> shows codec <code>can_compress</code>/<code>can_decompress</code>. Weave has no download command; installers live in each repo.</p>
+
+  <h3 id="manifest-heading">Manifest (no manifest file)<a class="anchor" href="#manifest-heading" aria-label="Permalink to Manifest (no manifest file)">#</a></h3>
+  <p>The extension answers <code>--describe --json</code> with <code>weave.extension/v1</code>; no manifest file exists. Core rejects wrong <code>v</code>, mismatched <code>name</code>, and unsafe namespaces/relation kinds (<code>EXTENSION_PROTOCOL</code>); runtime role selection only requires the requested role to appear in <code>roles</code> (extra unknown role names are ignored there), while <code>weave extensions check</code> rejects unknown role names. Unknown fields are ignored, and an unreadable manifest degrades to per-document enrichment with explicit <code>--asset-types</code>.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Manifest (no manifest file) # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Field</th><th scope="col">Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>v</code>, <code>name</code></td><td>Required: <code>"weave.extension/v1"</code> and suffix match (with <code>codec-</code>/<code>crypto-</code> prefix where applicable).</td></tr>
+        <tr><td><code>version</code></td><td>Semver; required <code>&ge; 0.11.0</code> for <code>source</code>/<code>project</code> on core <code>&ge; 0.11.0</code>. <code>dev</code> core warns and accepts comparisons.</td></tr>
+        <tr><td><code>roles</code></td><td>Subset of the seven role names; unknown names fail validation.</td></tr>
+        <tr><td><code>protocols</code></td><td>Identifiers such as <code>weave.cli/v1</code>; unknown ones ignored at runtime, reported by <code>extensions check</code>.</td></tr>
+        <tr><td><code>requires</code></td><td><code>{name, min_version}</code> entries for <code>weave</code> or companions; enforced at selection and by checks.</td></tr>
+        <tr><td><code>capabilities</code></td><td>Informational except <code>batch</code> (batch enrichment) and <code>diff</code> (source diff).</td></tr>
+        <tr><td><code>cache_key</code></td><td>Opaque non-secret value feeding enrichment cache key and tokenizer identity.</td></tr>
+        <tr><td><code>asset_types</code></td><td>MIME types for blob discovery when <code>--asset-types</code> is absent.</td></tr>
+        <tr><td><code>analysis_modes</code>, <code>source_providers</code></td><td>Legacy aliases: default <code>["document"]</code>; <code>"project"</code>; provider names such as <code>["git"]</code>. <code>roles</code> wins.</td></tr>
+        <tr><td><code>source_extensions</code></td><td>Suffixes a project analyzer handles, e.g. <code>[".go",".py"]</code>.</td></tr>
+        <tr><td><code>document_namespaces</code>, <code>artifact_namespaces</code>, <code>relation_kinds</code></td><td>Output-boundary declarations: namespaces start with <code>_</code>; relation names <code>^[a-z][a-z0-9_]{0,63}$</code>, max 32, cannot redefine core <code>link</code>/<code>related</code>/<code>contains</code>.</td></tr>
+        <tr><td><code>kind</code>, <code>directions</code>, <code>frame</code></td><td>Codec manifest: <code>kind: "codec"</code>, <code>directions</code> subset of <code>compress</code>/<code>decompress</code>, <code>frame</code> boolean.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="trust-heading">Bundle-local trust and requirements<a class="anchor" href="#trust-heading" aria-label="Permalink to Bundle-local trust and requirements">#</a></h3>
+  <p>Trust lives in <code>~/.weave/trust.yaml</code> (or <code>$WEAVE_HOME/trust.yaml</code>), mapping extension name to absolute path and SHA-256. Moving/replacing changes path or hash and requires re-trust. A bundle's <code>.weave/trust.yaml</code> cannot grant trust and is silently ignored at this snapshot. <code>trust &lt;name&gt; [&lt;path&gt;]</code> grants; <code>untrust &lt;name&gt;</code> removes; <code>trusted [&lt;path&gt;] [--json]</code> ignores the path argument and reports each grant's path, hash and <code>matches</code> status (JSON field <code>matches</code>; human <code>matches|changed</code>). No interactive prompts.</p>
+  <ul>
+    <li><code>$PATH</code> extensions are not gated; placing one there is a user action.</li>
+    <li>Explicit bundle-local selection (<code>--with-enricher</code>, <code>--with-embedder</code>, <code>--embedder</code>, <code>--rerank</code>, <code>--scorer</code>, <code>--tokenizer</code>, <code>--git</code>, <code>--codec</code>, <code>--provider</code>, <code>extensions check</code>) fails before execution with <code>EXTENSION_UNTRUSTED</code>, exit <code>1</code>, plus a trust hint.</li>
+    <li>Automatic workspace git discovery skips an untrusted bundle-local provider with a warning; other sources continue.</li>
+    <li>An unsatisfied <code>requires</code> prevents loading; selection fails with <code>EXTENSION_REQUIREMENT_UNMET</code>, exit <code>1</code>, listing unmet entries. <code>extensions list</code> does not evaluate requirements.</li>
+  </ul>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Bundle-local trust and requirements # table">
+    <table class="table-compact">
+      <caption>Failure surfaces</caption>
+      <th scope="col"ead><tr><th scope="col">Condition</th><th scope="col">Code / exit / behavior</th></tr></thead>
+      <tbody>
+        <tr><td>Missing/invalid name or binary</td><td><code>EXTENSION_NOT_FOUND</code>, exit <code>2</code> before writes (specialized tokenizer/codec/embedder codes where noted).</td></tr>
+        <tr><td>Untrusted selection / unmet requirement</td><td><code>EXTENSION_UNTRUSTED</code> / <code>EXTENSION_REQUIREMENT_UNMET</code>, exit <code>1</code> before invocation.</td></tr>
+        <tr><td>Runtime timeout/exit/malformed or oversized output/wrong <code>v</code></td><td><code>EXTENSION_TIMEOUT</code>, <code>EXTENSION_FAILED</code>, <code>EXTENSION_PROTOCOL</code>: warning and fallback for enrichment/rerank/scorer.</td></tr>
+        <tr><td>Tokenizer errors</td><td><code>TOKENIZER_CHANGED</code>/<code>PROTOCOL</code>/<code>TIMEOUT</code>, exit <code>1</code>, no partial commit; <code>--no-db</code> search falls back built-in with warning.</td></tr>
+        <tr><td>Codec errors</td><td><code>CODEC_NOT_FOUND</code> exit <code>2</code>; <code>CODEC_FAILED</code>/<code>CODEC_TIMEOUT</code>/<code>CODEC_PROTOCOL</code> abort write; missing stored <code>CODEC_UNAVAILABLE</code>; corrupt <code>BODY_DECODE_FAILED</code>.</td></tr>
+        <tr><td>Source / crypto errors</td><td><code>SOURCE_UNSUPPORTED</code> exit <code>2</code>; provider failures exit <code>1</code>. Crypto fails closed: <code>PRIVACY_KEY_UNAVAILABLE</code> (encrypt aborts, decrypt exit <code>3</code>) or <code>PRIVACY_PROVIDER_UNSUPPORTED</code>.</td></tr>
+        <tr><td>Extension data invalid/too large/quota</td><td><code>EXTENSION_DATA_INVALID</code>/<code>TOO_LARGE</code>/<code>QUOTA</code>; warned on ingest/sync, previous data kept, document still written.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="protocol">
+  <h2 id="protocol-heading">Protocol and transport<a class="anchor" href="#protocol-heading" aria-label="Permalink to Protocol and transport">#</a></h2>
+  <p>JSON roles use one process per invocation: core writes one newline-terminated JSON request to stdin, reads one JSON response from stdout, and captures stderr as unparsed diagnostics. Exit <code>0</code> is success; other exits fail. Children inherit environment and cwd. Envelopes use <code>"v": "weave.cli/v1"</code> (source providers: <code>"weave.source/v1"</code>); codecs use raw bytes. Unknown response fields are ignored; wrong <code>v</code> or malformed JSON is <code>EXTENSION_PROTOCOL</code>.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 840 340" role="img" aria-labelledby="seq-title seq-desc">
+      <title id="seq-title">Discovery to invocation sequence</title>
+      <desc id="seq-desc">Core resolves bundle-local then PATH executable, checks trust, reads manifest, validates roles and requirements, invokes one request or opt-in batch, validates replies and commits in input order.</desc>
+      <defs>
+        <marker id="arrow-seq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--muted)"/>
+        </marker>
+        <marker id="arrow-seq-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--accent)"/>
+        </marker>
+      </defs>
+      <rect class="dg-box-accent" x="16" y="14" width="164" height="40" rx="8"/>
+      <text class="dg-strong" x="98" y="39" text-anchor="middle">weave core</text>
+      <rect class="dg-box" x="398" y="14" width="164" height="40" rx="8"/>
+      <text class="dg-strong" x="480" y="39" text-anchor="middle">weave-&lt;name&gt;</text>
+      <rect class="dg-box-warm" x="656" y="14" width="168" height="40" rx="8"/>
+      <text class="dg-strong" x="740" y="39" text-anchor="middle">SQLite / sidecar</text>
+      <line class="dg-line dg-dash" x1="98" y1="56" x2="98" y2="304"/>
+      <line class="dg-line dg-dash" x1="480" y1="56" x2="480" y2="304"/>
+      <line class="dg-line dg-dash" x1="740" y1="56" x2="740" y2="304"/>
+      <line class="dg-line" x1="98" y1="76" x2="478" y2="76" marker-end="url(#arrow-seq)"/>
+      <text class="dg-small" x="108" y="71">1 resolve .weave/bin then PATH; 2 check bundle-local trust; 3 run --describe --json</text>
+      <line class="dg-line-accent" x1="480" y1="106" x2="100" y2="106" marker-end="url(#arrow-seq-accent)"/>
+      <text class="dg-small" x="108" y="121">manifest → validate roles, requires, descriptor minimum, cache_key</text>
+      <line class="dg-line" x1="98" y1="152" x2="478" y2="152" marker-end="url(#arrow-seq)"/>
+      <text class="dg-small" x="108" y="147">4 one stdin request, or batch_request of up to 128 only if capability batch</text>
+      <line class="dg-line-accent" x1="480" y1="182" x2="100" y2="182" marker-end="url(#arrow-seq-accent)"/>
+      <text class="dg-small" x="108" y="197">5 one stdout response (results in request order for batches); timeout/size bounds apply</text>
+      <line class="dg-line" x1="98" y1="228" x2="478" y2="228" marker-end="url(#arrow-seq)"/>
+      <text class="dg-small" x="108" y="223">6 validate response; failure keeps previous enrichment or core result with warning</text>
+      <line class="dg-line-accent" x1="100" y1="262" x2="738" y2="262" marker-end="url(#arrow-seq-accent)"/>
+      <text class="dg-small" x="108" y="277">7 merge metadata, import workspace files, write rows in one transaction in input order</text>
+      <text class="dg-small dg-muted" x="108" y="296">8 remove temporary workspace; core only writes SQLite and sidecar blobs</text>
+    </svg>
+    <figcaption>Discovery, trust and requirements happen before any invocation. Batch and parallel execution change scheduling, never input-order merging.</figcaption>
+  </figure>
+  <p>Enrichment request example:</p>
+  <pre data-lang="json"><code class="language-json">{
+  "v": "weave.cli/v1",
+  "type": "enrichment_request",
+  "doc_id": "docs/adr-004.md",
+  "doc_path": "docs/adr-004.md",
+  "media_type": "text/markdown",
+  "bundle_root": "/home/user/notes",
+  "workspace": "/tmp/weave-extension-12345",
+  "title": "Database Storage Selection",
+  "frontmatter": {"type": "adr", "keywords": ["database", "storage"]},
+  "body": "We decided to adopt pure-Go SQLite..."
+}</code></pre>
+  <pre data-lang="json"><code class="language-json">{
+  "v": "weave.cli/v1",
+  "inferred_title": "...", "inferred_description": "...",
+  "inferred_text": "...", "inferred_text_source": "ocr",
+  "inferred_content_metadata": {"v": 1, "text": "...", "text_source": "ocr"},
+  "inferred_keywords": ["sqlite", "cgo-free", "wal"],
+  "warnings": [], "custom_metadata": {"summary": "..."}
+}</code></pre>
+  <ul>
+    <li><code>doc_id</code>, <code>title</code>, <code>frontmatter</code> are always present; <code>doc_path</code>, <code>bundle_root</code>, <code>workspace</code>, <code>media_type</code> (default <code>text/markdown</code>) are additive. <code>body</code> is privacy-redacted and capped at 64 KiB; binary blobs send an empty body and the extension reads bytes via <code>bundle_root</code>/<code>doc_path</code>.</li>
+    <li><code>workspace</code> is a temp dir with empty <code>files/</code>, removed after the call; its files become <a href="#extension-data">extension data</a> when a manifest exists.</li>
+    <li>Keywords are trimmed, 1&ndash;128 bytes, case-insensitively de-duplicated, max 32, appended after declared keywords (declared wins). Title/description fill empty fields only. Inferred text fills <code>content_metadata.text</code> only for binary blobs lacking text. <code>inferred_content_metadata</code> merges keys preserving <code>v</code> and an existing non-empty <code>text</code>; other same-named keys are overwritten by the response (for example <code>attributes</code> is replaced, not deep-merged). <code>custom_metadata</code> goes to <code>enrichments.data_json</code>. Extensions cannot set <code>content_kind</code>, <code>media_type</code>, <code>content_hash</code>, <code>body_raw</code>, <code>body_compressed</code>, <code>body_codec</code>, <code>file_path</code>.</li>
+    <li><code>warnings</code> entries count once; a failed/timed-out/malformed call adds one warning and the write succeeds. <code>ingest</code> and <code>rebuild</code> delete file-origin rows (cascade-deleting their enrichments) before invoking the enricher, so a failed or omitted enricher does not retain previous enrichment or inferred keywords for those documents. <code>sync</code> retains existing enrichment rows for surviving documents.</li>
+  </ul>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Protocol and transport # table">
+    <table class="table-compact">
+      <caption>Timeouts and frame limits (current runtime)</caption>
+      <th scope="col"ead><tr><th scope="col">Surface</th><th scope="col">Timeout</th><th scope="col">Bounds / notes</th></tr></thead>
+      <tbody>
+        <tr><td>Enrichment, rerank, embedder, tokenizer</td><td>5 s</td><td>1 MiB envelopes; tokenizer text 1 MiB, max 4096 terms (128 B, 32 expansions/term, 4096 total), oversized input is protocol error; embedding text 8 KiB.</td></tr>
+        <tr><td>Batch enrichment</td><td>Per batch</td><td>128 requests, 32 MiB envelope.</td></tr>
+        <tr><td>Scorer</td><td>10 s</td><td>8 MiB request, 1 MiB response.</td></tr>
+        <tr><td>Project analysis</td><td>120 s</td><td>64 MiB request/response.</td></tr>
+        <tr><td>Source / diff</td><td>120 s</td><td>1 MiB source; 16 MiB diff; max 1000 docs, 5000 relations, 100 artifacts.</td></tr>
+        <tr><td>Codec</td><td>5 s</td><td>64 MiB input/output, bounded decompression.</td></tr>
+        <tr><td>Crypto provider</td><td>5 s</td><td>~1 MiB stdout; capabilities cached per provider.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><code>--timeout</code> overrides role/codec defaults (invalid: <code>INVALID_REQUEST</code>, exit <code>2</code>) and requires an extension role, codec-capable command or <code>extensions check</code>. Stderr is capped at 4 KiB. Artifacts: 100 items, 512 B paths, 4 MiB each, 8 MiB total.</p>
+  <aside class="callout tip">
+    <p class="callout-title">Optional batching</p>
+    <p>Only enrichers declaring <code>"batch"</code> in <code>capabilities</code> receive <code>batch_request</code> (up to 128 nested requests) and return <code>batch_response</code> results in request order. Each item is a response or <code>{"ok": false, "error": {"code": "...", "message": "..."}}</code>; one failure affects only that document. Timeout, exit, malformed envelope or wrong count fails the batch. Without <code>batch</code>, core invokes once per document.</p>
+  </aside>
+</section>
+
+<section id="roles">
+  <h2 id="roles-heading">Role behavior<a class="anchor" href="#roles-heading" aria-label="Permalink to Role behavior">#</a></h2>
+  <h3 id="role-enrichment-heading">Enrichment<a class="anchor" href="#role-enrichment-heading" aria-label="Permalink to Enrichment">#</a></h3>
+  <p>Selected with <code>--with-enricher &lt;name&gt;</code> on <code>ingest</code>/<code>rebuild</code>/<code>sync</code>; never run on reads or dry runs. Inference merges as in <a href="#protocol">Protocol</a>; protocol/runtime failures add one warning and the write succeeds. On <code>ingest</code>/<code>rebuild</code>, previous file-document enrichments are already deleted before the enricher runs, so a failure leaves no prior enrichment for those rows; only <code>sync</code> retains rows for surviving documents.</p>
+
+  <h3 id="role-project-heading">Project analysis<a class="anchor" href="#role-project-heading" aria-label="Permalink to Project analysis">#</a></h3>
+  <p>Declared by <code>roles: ["project"]</code> or <code>analysis_modes: ["project"]</code>; runs once per write. Request has <code>bundle_root</code>, ID-ordered <code>files</code> (<code>id</code>, <code>path</code>, <code>media_type</code>, <code>content_hash</code>) and <code>options</code> (<code>symbol_documents</code>, relations); no bytes are sent, so the analyzer reads <code>bundle_root/path</code> and may cache by hash. Response has <code>documents</code>, optional <code>external_documents</code>, <code>relations</code>, <code>artifacts</code>, <code>warnings</code>. Returned docs map to requested files at most once; omitted files warn as skipped; relations must be registered; artifacts fit declared namespaces/bounds. Default 120 s; protocol errors always abort, and strict or implicit-default writes abort on other failures; only an explicit <code>--permissive</code> (or explicitly configured <code>ingest_mode: permissive</code>) warns and continues with scanned file docs.</p>
+
+  <h3 id="role-source-heading">Source provider<a class="anchor" href="#role-source-heading" aria-label="Permalink to Source provider">#</a></h3>
+  <p>Speaks <code>weave.source/v1</code>. Core passes stable <code>source_id</code>, canonical <code>uri</code>, <code>ref</code>, <code>cache_dir</code>, opaque <code>provider_options</code>. Response has <code>snapshot</code> (absolute <code>path</code>, matching <code>source_id</code>, non-empty stable <code>revision</code>, optional <code>ref</code>/<code>uri</code>/<code>read_only</code>), <code>documents</code>, <code>relations</code>, <code>artifacts</code>, <code>source_metadata</code>, <code>warnings</code>. At least one synthetic document is required; IDs/paths use declared <code>_</code> namespaces; relations need one of <code>to</code>/<code>to_path</code>; read-only snapshots stay inside <code>cache_dir</code>. <code>source_diff_request</code>/<code>response</code> needs capability <code>diff</code> and returns path-sorted <code>added</code>/<code>removed</code>/<code>modified</code>/<code>renamed</code> changes with optional patches or <code>binary: true</code>.</p>
+
+  <h3 id="role-scoring-heading">Rerank and scorer<a class="anchor" href="#role-scoring-heading" aria-label="Permalink to Rerank and scorer">#</a></h3>
+  <p><strong>Rerank</strong> (<code>--rerank &lt;name&gt;</code>) sends <code>query</code> and top-K candidates with normalized <code>keyword_score</code>, <code>lexical_score</code>, <code>fuzzy_score</code>. Response must cover each ID once with one finite numeric score; finite values outside <code>[0,1]</code> are clamped, while NaN/Inf, missing/wrong/duplicate IDs or malformed JSON are protocol errors. Final score is <code>0.5 * core + 0.5 * rerank</code>, sorted score desc then ID, adding <code>rerank_score</code>; runtime failure warns and keeps core order; missing extension exits <code>2</code>.</p>
+  <p><strong>Scorer</strong> (<code>--scorer &lt;name&gt;</code> on <code>search</code>/<code>explain</code>; CLI-only) sends <code>query</code>, <code>mode</code>, <code>candidate_k</code>, and per candidate <code>id</code>, <code>path</code>, optional <code>title</code>, <code>description</code>, <code>type</code>, <code>status</code>, up to 64 <code>keywords</code>, masked <code>snippet</code> (2 KiB), normalized <code>scores</code> (<code>keyword</code>, <code>lexical</code>, <code>fuzzy</code>, <code>core</code>). Raw frontmatter, bodies, privacy metadata, keys and encrypted docs are excluded; tokenized/hashed text is sent in stored searchable form. Response must return one finite numeric score per candidate ID (finite values outside <code>[0,1]</code> are clamped; NaN/Inf or invalid coverage is a protocol error). <code>--scorer-weight &lt;0..1&gt;</code> defaults <code>0.5</code>: <code>final = (1-w)*core + w*scorer</code>; weight <code>0</code> skips the call (retrieval still uses <code>candidate_k</code> and the response is not re-truncated to top-K at this snapshot), <code>1</code> uses scorer alone. <code>--candidate-k &lt;1..100&gt;</code> defaults <code>100</code>, must be <code>&ge; --top-k</code>, selects core candidates only, output truncates to top-K. Mutually exclusive with <code>--rerank</code> and semantic mode. Failures warn and keep core results (exit <code>0</code>); missing scorer exits <code>2</code>. Hits gain <code>scorer_score</code>, responses add <code>scorer</code>, <code>explain_scorer</code> adds core/scorer/final scores alongside core evidence.</p>
+
+  <h3 id="role-embedder-heading">Embedder<a class="anchor" href="#role-embedder-heading" aria-label="Permalink to Embedder">#</a></h3>
+  <p><code>--with-embedder &lt;name&gt;</code> on writes stores persistent vectors; <code>--embedder &lt;name&gt;</code> on <code>search --mode semantic</code> embeds the query. Request has privacy-handled <code>text</code> (8 KiB max), <code>media_type</code>, optional <code>model</code>; document text comes after enrichment from body text (or blob <code>content_metadata.text</code>), title and description. Response returns non-empty <code>model</code>, positive <code>dim</code>, base64 little-endian float32 <code>vector</code> of <code>dim*4</code> finite values; core normalizes before storage. Model must match request <code>model</code> when set, else selects the space. Subprocess/protocol, non-finite and length errors skip that embedding with one warning and the write succeeds. A zero-norm vector passes protocol validation but fails <code>normalizeVector</code>, returning <code>invalid embedding vector</code> and rolling back the write (<code>INVALID_REQUEST</code>, exit <code>2</code>) at this snapshot. Semantic search needs persistent storage.</p>
+
+  <h3 id="role-tokenizer-heading">Tokenizer<a class="anchor" href="#role-tokenizer-heading" aria-label="Permalink to Tokenizer">#</a></h3>
+  <p><code>--tokenizer &lt;name&gt;</code> on <code>ingest</code>/<code>rebuild</code>/<code>sync</code>/<code>search</code>. Request has privacy-handled <code>text</code>, required <code>mode</code> (<code>index</code>/<code>query</code>), optional <code>language</code> (omitted today), opaque <code>options</code>. Response returns ordered <code>terms</code> and query-only <code>expansions</code> (stems/synonyms). Terms replace built-ins for keyword/BM25 indexing and queries; fuzzy/semantic unchanged. Index records name, version, optional cache_key and ID. Persistent search uses the recorded identity; mismatch or changed identity is <code>TOKENIZER_CHANGED</code> (exit <code>1</code>, hint <code>weave rebuild &lt;path&gt; --tokenizer &lt;name&gt;</code>). <code>ingest</code> without flag resets built-in; <code>rebuild</code>/<code>sync</code> keep recorded. <code>search --no-db</code> falls back built-in with warning. Write failures are <code>TOKENIZER_PROTOCOL</code>/<code>TOKENIZER_TIMEOUT</code>, no partial commit; missing is <code>TOKENIZER_NOT_FOUND</code>, exit <code>2</code>.</p>
+
+  <h3 id="role-codec-crypto-heading">Codecs and crypto providers<a class="anchor" href="#role-codec-crypto-heading" aria-label="Permalink to Codecs and crypto providers">#</a></h3>
+  <p><strong>Codecs</strong> run <code>weave-codec-&lt;name&gt; compress</code>/<code>decompress</code> as raw byte pipes. Built-ins <code>none</code> (passthrough, <code>can_compress: false</code>, valid explicit choice) and <code>zstd</code> (default for binary blobs). Text stays raw with NULL <code>body_codec</code> and ignores <code>--codec</code> with warning. Binary rows store per-row <code>body_codec</code>; unknown codec fails before write <code>CODEC_NOT_FOUND</code> exit <code>2</code>; runtime failures abort <code>CODEC_FAILED</code>/<code>CODEC_TIMEOUT</code>; missing stored codecs fail reads <code>CODEC_UNAVAILABLE</code>. <code>extensions check codec-&lt;name&gt;</code> verifies manifest, optional requirements, compress, determinism and decompress round-trip on 4096 bytes.</p>
+  <p><strong>Crypto providers</strong>: built-in <code>local</code> or external <code>weave-crypto-&lt;name&gt;</code> via <code>--provider</code> or <code>.weave/crypto.yaml</code> (<code>default_provider</code>, <code>providers.&lt;name&gt;.binary</code>). Core calls <code>--capabilities</code> expecting <code>crypto_capabilities</code> (<code>provider</code>, <code>operations</code>, <code>algorithms</code>, optional <code>key_ids</code>) and validates operations/algorithms. <code>crypto_request</code> carries operation/provider/algorithm/key id (plus key_version for decrypt) and payload; response echoes provider/key_id/operation/key_version with ciphertext/plaintext/token/digest. Mismatches fail closed; changing the default never re-encrypts existing docs; <code>audit --verify-keys</code> checks capabilities without decrypting.</p>
+</section>
+
+<section id="batching-caching">
+  <h2 id="batching-caching-heading">Batching, caching, parallelism and fallback<a class="anchor" href="#batching-caching-heading" aria-label="Permalink to Batching, caching, parallelism and fallback">#</a></h2>
+  <h3 id="parallelism-heading">Parallel invocation<a class="anchor" href="#parallelism-heading" aria-label="Permalink to Parallel invocation">#</a></h3>
+  <p><code>--extension-parallelism N</code> (<code>1..8</code>, default <code>1</code>) is valid on <code>ingest</code>/<code>rebuild</code>/<code>sync</code>; other values/commands are <code>INVALID_REQUEST</code>, exit <code>2</code>. Each item still gets its own process, pipes and timeout; there is no shared worker. Batch-capable enrichers split into batches of up to 128 and workers overlap chunks; non-batch work overlaps per-document calls. Results, warnings, keyword merges and extension-data writes apply in input order after calls settle, producing output identical to sequential execution. Failures are not retried and do not cancel in-flight work. MCP stays sequential.</p>
+  <h3 id="cache-key-heading">Enrichment cache<a class="anchor" href="#cache-key-heading" aria-label="Permalink to Enrichment cache">#</a></h3>
+  <p>Stored enrichment rows keep a cache key and <code>has_files</code> in <code>data_json</code>; no schema change. The key is SHA-256 of canonical JSON over enricher name, manifest <code>version</code> (or <code>unversioned</code>), manifest <code>cache_key</code> when present, <code>doc_id</code>, <code>doc_path</code>, <code>media_type</code>, <code>title</code>, <code>frontmatter</code> and the privacy-redacted request <code>body</code>; it excludes <code>bundle_root</code> and <code>workspace</code>. Reuse requires a matching key and <code>has_files: false</code> (results that wrote files are never reused). Reuse invokes nothing, adds no warning, and still applies merge rules. <code>--force</code> bypasses lookup and re-invokes, valid only on <code>ingest</code>/<code>rebuild</code>/<code>sync</code> with an enricher, else <code>INVALID_REQUEST</code> exit <code>2</code>. Failures are never cached. Project analysis, rerank, scorer and embeddings are not cached here.</p>
+  <h3 id="fallback-summary-heading">Failure effects at a glance<a class="anchor" href="#fallback-summary-heading" aria-label="Permalink to Failure effects at a glance">#</a></h3>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Failure effects at a glance # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Role</th><th scope="col">Failure behavior</th></tr></thead>
+      <tbody>
+        <tr><td>Enrichment</td><td>Per document: one warning and the write succeeds. On <code>ingest</code>/<code>rebuild</code>, old file-document enrichments are deleted before the call; only <code>sync</code> retains prior rows for surviving documents.</td></tr>
+        <tr><td>Project analysis</td><td>Protocol errors always abort. Strict and implicit-default writes also abort on non-protocol failures; an explicit <code>--permissive</code> or explicitly configured <code>ingest_mode: permissive</code> warns and continues without project output (base/scanned docs remain).</td></tr>
+        <tr><td>Rerank / scorer</td><td>Warn once, keep unchanged core ordering/results, exit <code>0</code>. Scorer weight <code>0</code> skips invocation (still retrieves <code>candidate_k</code> candidates).</td></tr>
+        <tr><td>Embedder</td><td>Subprocess/protocol/non-finite/length errors warn and skip that document's embedding; the write succeeds. A zero-norm vector fails <code>normalizeVector</code> and rolls back the write with <code>INVALID_REQUEST</code>.</td></tr>
+        <tr><td>Tokenizer</td><td>Write/query errors fail with tokenizer codes; <code>--no-db</code> search falls back built-in with warning.</td></tr>
+        <tr><td>Source</td><td>Protocol errors and strict/implicit-default failures fail the write. With explicit <code>--permissive</code> (or explicit <code>ingest_mode: permissive</code>), failed sources are skipped and marked <code>degraded</code> while healthy sources continue; if none resolve the write fails <code>EXTENSION_FAILED</code> (<code>all sources are degraded</code>) and prior rows remain. Workspace <code>source add</code> reports <code>SOURCE_DEGRADED</code> and exits <code>0</code>.</td></tr>
+        <tr><td>Codec / crypto</td><td>Fail the operation with specialized codes; crypto fails closed.</td></tr>
+        <tr><td>Extension data</td><td>Invalid/quota errors on import warn, keep previous data, document write succeeds.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="extension-data">
+  <h2 id="extension-data-heading">Extension data: opaque artifacts<a class="anchor" href="#extension-data-heading" aria-label="Permalink to Extension data: opaque artifacts">#</a></h2>
+  <p>Weave has no native asset model. An enricher publishes opaque files from its temporary workspace and binds them to the current document. Core validates paths, hashes and quotas, stores metadata in SQLite and bytes in a content-addressed sidecar, and never parses, indexes or transforms the bytes. Artifacts are excluded from search/graph and read via explicit APIs, raw export and MCP <code>weave://extension/&lt;name&gt;/&lt;key&gt;</code>.</p>
+  <pre data-lang="json"><code class="language-json">{
+  "v": "weave.extension-data/v1",
+  "items": [
+    {"key": "images/architecture.png", "path": "files/architecture.png",
+     "media_type": "image/png", "metadata": {"caption": "Index layout"}}
+  ]
+}</code></pre>
+  <p>The extension writes <code>manifest.json</code> at workspace root and files under <code>workspace/files/</code>; <code>items</code> holds 0&ndash;256 entries. <code>key</code> is 1&ndash;256 bytes of <code>[A-Za-z0-9._/-]</code>, slash-separated, with no <code>.</code>/<code>..</code>/empty segments or duplicates. <code>path</code> resolves under <code>files/</code> to a regular file; symlinks, hardlinks, devices, sockets, FIFOs and escapes are rejected. <code>media_type</code> is an opaque label up to 128 B; <code>metadata</code> is optional JSON up to 8 KiB; optional <code>sha256</code> must match. Any invalid entry fails the import and keeps previous data. Valid empty <code>items</code> removes that extension's data for the document and GCs unreferenced blobs; no manifest leaves old data intact.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Extension data: opaque artifacts # table">
+    <table class="table-compact">
+      <caption>Fixed limits</caption>
+      <th scope="col"ead><tr><th scope="col">Limit</th><th scope="col">Value</th></tr></thead>
+      <tbody>
+        <tr><td>Manifest / metadata / key / media type</td><td>1 MiB / 8 KiB / 256 B / 128 B</td></tr>
+        <tr><td>Items per doc / single file</td><td>256 / 32 MiB</td></tr>
+        <tr><td>Workspace total / doc data / bundle data</td><td>256 MiB / 128 MiB / 1 GiB</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Rows live in <code>extension_data</code> (schema v6+): <code>bundle_root</code>, <code>extension</code>, <code>doc_id</code>, <code>key</code>, <code>sha256</code>, <code>size</code>, <code>media_type</code>, <code>metadata_json</code>, <code>created_at</code>. Identical bytes dedupe at <code>&lt;database-directory&gt;/weave-extension-data/&lt;bundle-hash&gt;/&lt;sha256&gt;</code>, with <code>bundle-hash</code> = first 16 hex chars of SHA-256 over normalized absolute bundle root. Files are <code>0600</code>, dirs <code>0700</code>, written via temp file, fsync and rename; absolute blob paths are never stored. Quota/validation failures during ingest/sync warn, keep previous data and still write the document. Raw <code>export</code> copies to <code>_extensions/&lt;extension&gt;/&lt;key&gt;</code> plus <code>_extensions/manifest.json</code> and fails on missing blobs; encrypted export excludes artifacts with one warning. MCP returns base64 blob bytes; <code>show</code> returns metadata only.</p>
+  <pre data-lang="sh"><code class="language-sh">weave extensions data list ~/notes --extension images --doc photo.png --json
+weave extensions data get ~/notes images images/architecture.png --out architecture.png --json
+weave extensions data gc ~/notes --dry-run --json</code></pre>
+  <ul>
+    <li><code>list &lt;path&gt; [--extension &lt;name&gt;] [--doc &lt;id&gt;] [--json]</code>: metadata only, requires persistent storage.</li>
+    <li><code>get &lt;path&gt; &lt;extension&gt; &lt;key&gt; --out &lt;file&gt; [--force] [--json]</code>: writes bytes. Missing <code>--out</code> is <code>INVALID_REQUEST</code> (<code>OUTPUT_REQUIRED</code>); existing file without <code>--force</code> is <code>OUTPUT_EXISTS</code>; ambiguous key needs <code>--doc</code>; missing is <code>EXTENSION_DATA_NOT_FOUND</code>.</li>
+    <li><code>gc &lt;path&gt; [--dry-run] [--json]</code>: removes blobs with no metadata row. Normal cleanup already GCs automatically; database deletion/vacuum does not remove the sidecar directory.</li>
+    <li>Artifacts are untrusted content: no scanning, sandboxing or encryption by Weave. Search/graph never returns them; add enrichment keywords to affect text search.</li>
+  </ul>
+</section>
+
+<section id="authoring">
+  <h2 id="authoring-heading">Authoring and lifecycle<a class="anchor" href="#authoring-heading" aria-label="Permalink to Authoring and lifecycle">#</a></h2>
+  <p><code>weave extensions new --role &lt;role&gt; &lt;name&gt; [--out &lt;dir&gt;] [--json]</code> scaffolds one of the seven roles: <code>enrichment</code>, <code>project</code>, <code>source</code>, <code>rerank</code>, <code>scorer</code>, <code>embedder</code>, <code>tokenizer</code>. <code>--role codec</code> is <code>INVALID_REQUEST</code>. Default target is <code>./&lt;name&gt;</code>. Existing targets/symlinks and missing parents fail with <code>INVALID_REQUEST</code> (<code>OUTPUT_EXISTS</code>) without overwriting; no <code>--force</code>. Permission failures exit <code>3</code> and clean partial output. No network, invocation, bundle, database, config or trust store is touched.</p>
+  <pre data-lang="text"><code class="language-text">keywords/
+  weave-keywords                     # 0755 self-contained POSIX shell script
+  fixtures/enrichment-request.json   # 0644 canonical request
+  fixtures/enrichment-response.json  # 0644 canonical response</code></pre>
+  <p>There is no manifest file: the executable answers <code>--describe --json</code> with <code>v</code>, <code>name</code>, <code>version</code>, <code>protocols</code>, <code>roles</code>. Version is <code>0.11.0</code> for <code>project</code>/<code>source</code>, else <code>0.1.0</code>; protocol is <code>weave.source/v1</code> for <code>source</code>, else <code>weave.cli/v1</code>. Only the role's request/response fixtures are copied (not batch/source-diff fixtures). Output lists created files and a <code>next:</code> line; JSON returns <code>name</code>, <code>role</code>, absolute <code>directory</code>, sorted relative <code>files</code>.</p>
+  <pre data-lang="sh"><code class="language-sh">weave extensions new --role enrichment keywords
+mkdir -p ~/notes/.weave/bin
+cp keywords/weave-keywords ~/notes/.weave/bin/ &amp;&amp; weave extensions trust keywords ~/notes
+weave extensions check keywords ~/notes --json
+weave ingest ~/notes --with-enricher keywords --json</code></pre>
+  <p>A complete minimal enricher (save as executable <code>weave-keywords</code>):</p>
+  <pre data-lang="sh"><code class="language-sh">#!/bin/sh
+set -eu
+if [ "${1:-}" = "--describe" ]; then
+  printf '%s' '{"v":"weave.extension/v1","name":"keywords","version":"0.1.0","protocols":["weave.cli/v1"],"roles":["enrichment"]}'
+  exit 0
+fi
+cat &gt;/dev/null
+printf '%s' '{"v":"weave.cli/v1","inferred_keywords":["sqlite","cgo-free","wal"],"custom_metadata":{"summary":"Selection of pure-Go SQLite."}}'</code></pre>
+  <p><code>weave extensions check &lt;name&gt; [&lt;path&gt;] [--timeout 5s] [--json]</code> resolves/trusts the extension, validates manifest and requirements, then sends each declared role's canonical request through the runtime validator. It never reads bundle documents, writes state or makes network calls beyond the extension; discovery checks <code>&lt;path&gt;/.weave/bin</code> first and then <code>$PATH</code> using the standard trust rules. Sorted checks include <code>manifest</code>, <code>requirements</code> when applicable, <code>protocols</code> when declared, <code>batch</code> for batch enrichers, and each role. Unknown extension exits <code>2</code>; failed checks exit <code>1</code> while the outer envelope stays <code>ok: true</code>. Codecs use <code>weave extensions check codec-&lt;name&gt;</code> with round-trip checks. Fixtures live in <code>contract/v1/golden/extension-ipc/</code> with <code>extension-ipc.schema.json</code>. See the <a href="https://github.com/prulloac/weave/blob/main/docs/guides/extension-authoring.md">authoring guide</a>.</p>
+  <ul class="checks">
+    <li>Diagnostics on stderr, one valid JSON response on stdout, exit <code>0</code> on success.</li>
+    <li>Declare only implemented roles; use <code>cache_key</code> for output changes without version bumps; keep secrets out of manifest and examples.</li>
+    <li>Tag semver <code>vX.Y.Z</code>; align manifest <code>version</code> and binary <code>weave-&lt;name&gt;</code>. Read only provided paths; publish artifacts only via <code>workspace/files</code> + <code>manifest.json</code>.</li>
+  </ul>
+  <ul class="crosses">
+    <li>No direct SQLite/DDL, bundle/source writes, executing bundle code or build tools.</li>
+    <li>No daemon, persistent state or streaming; Weave does not sandbox or sign extensions.</li>
+  </ul>
+</section>
+
+<section id="trust-security">
+  <h2 id="trust-security-heading">Trust and security notes<a class="anchor" href="#trust-security-heading" aria-label="Permalink to Trust and security notes">#</a></h2>
+  <p>Extensions are arbitrary local code and inherit the process environment and working directory. Weave does not sandbox, containerize or sign them. Bundle-local binaries require a per-user path/SHA-256 trust grant; <code>$PATH</code> binaries rely on the user's install decision; moving or modifying a trusted binary forces re-trust; bundle files cannot grant trust. Automatic workspace source discovery skips untrusted providers with a warning. Codec and crypto binaries in the bundle use the same gate under identities <code>codec-&lt;name&gt;</code> and <code>crypto-&lt;name&gt;</code>. Timeouts, frame bounds, workspace removal and output validation limit accidental or malicious overreach, not a determined attacker running as your user.</p>
+  <p><strong>Redaction before text IPC.</strong> <code>RedactForAI</code> builds enrichment request bodies and cache keys: if frontmatter has <code>privacy.ai.send: true</code>, send unchanged; otherwise a declared policy (<code>encrypt</code>, <code>tokenize</code>, <code>hash</code>, <code>mixed</code>) sends <code>[redacted]</code>; if only inline directives exist, each protected span and its markers become <code>[redacted]</code> while surrounding prose remains. Plain docs pass unchanged; title/keywords/frontmatter are public metadata. <code>weave-ai</code>'s <code>allow_sensitive</code> is advisory and cannot undo redaction. Encrypted bodies are excluded from search/snippets; tokenized/hashed content stays in stored searchable form; scorer requests exclude encrypted docs, raw frontmatter and bodies. Vision is separate: <code>weave-image</code> sends images, OCR and EXIF directly to <code>weave-ai</code>, bypassing core text redaction, so enable it deliberately. Extensions never receive key material, ciphertext or the index path; crypto providers receive operation payloads over stdin and must keep keys out of argv, logs, errors and database rows.</p>
+  <p><strong>Output boundary.</strong> Synthetic IDs and artifact paths must start with declared <code>_</code> namespaces; namespace/relation collisions across active extensions are protocol errors; duplicate IDs, overwriting parsed docs, traversal paths and unknown relation kinds fail before any partial commit. Core owns export and traversal mechanics; extensions supply domain vocabulary.</p>
+</section>
+
+<section id="first-party-extensions">
+  <h2 id="first-party-extensions-heading">First-party extension profiles<a class="anchor" href="#first-party-extensions-heading" aria-label="Permalink to First-party extension profiles">#</a></h2>
+  <p>First-party repository tags in this checkout (pinned submodule commits may be ahead): <code>weave-ai v0.9.0</code>, <code>weave-code v0.11.0</code>, <code>weave-git v0.12.0</code>, <code>weave-image v0.8.0</code>, <code>weave-codec-lz4 v0.8.0</code>, <code>weave-skills v0.8.0</code> (core <code>v0.13.0-29-gdd51591</code>, docs <code>4760e21</code>). Each extension repo ships checksum-verifying, user-level <code>scripts/install.sh</code>/<code>install.ps1</code> (no sudo; <code>--bin-dir</code>/<code>--no-modify-path</code>) and release archives. A bundle-local copy always needs <code>weave extensions trust &lt;name&gt; &lt;bundle&gt;</code> first.</p>
+
+  <section id="weave-ai">
+    <h3 id="weave-ai-heading">weave-ai — AI enrichment, rerank, embeddings and vision<a class="anchor" href="#weave-ai-heading" aria-label="Permalink to weave-ai — AI enrichment, rerank, embeddings and vision">#</a></h3>
+    <p><strong>Repo:</strong> <a href="https://github.com/prulloac/weave-ai">github.com/prulloac/weave-ai</a>, tag v0.9.0. <strong>Purpose:</strong> reference AI extension for enrichment, reranking, embeddings and vision via Ollama (default <code>http://127.0.0.1:11434</code>), OpenAI-compatible (<code>https://api.openai.com/v1</code>) or Gemini (<code>https://generativelanguage.googleapis.com</code>). <strong>Manifest:</strong> <code>v</code>, <code>name: "ai"</code>, <code>version</code>, <code>protocols: ["weave.cli/v1"]</code>, <code>analysis_modes: ["document"]</code>; no <code>roles</code>/<code>requires</code>. <strong>Config:</strong> <code>.weave/ai.yaml</code> in cwd or <code>WEAVE_AI_CONFIG</code>; defaults: <code>provider</code> (ollama, <code>WEAVE_AI_PROVIDER</code>), <code>model</code> (<code>qwen2.5:7b</code>, <code>WEAVE_AI_MODEL</code>), <code>vision_model</code> (defaults to model), <code>embedding_model</code> (Ollama <code>nomic-embed-text</code>, OpenAI <code>text-embedding-3-small</code>, Gemini <code>text-embedding-004</code>), <code>base_url</code>, <code>api_key_env</code> (<code>WEAVE_AI_API_KEY</code>), <code>allow_sensitive</code> (false), <code>timeout</code> (30s), with <code>WEAVE_AI_*</code> overrides. Keys come from the named env var and never print or log. <strong>Describe:</strong> <code>weave-ai --describe</code> prints provider, models, endpoint, <code>vision: true</code>, <code>embedding: true</code>, protocol and consent note, never the key; <code>--describe --json</code> returns the manifest without config/secrets. Caps: 32 MiB stdin, 20 MiB decoded image, 64 KiB body, 256 KiB EXIF, 8 KiB embedding text, 1 MiB output text. <strong>Usage:</strong> <code>--with-enricher ai</code>, <code>--rerank ai</code>, <code>--with-embedder ai</code>, <code>search --mode semantic --embedder ai</code>. <strong>Caveats:</strong> network calls only when invoked; protected text is redacted unless <code>privacy.ai.send: true</code>; <code>allow_sensitive</code> cannot recover it; vision image/EXIF bypasses text redaction; malformed provider output degrades with warnings. Install: <code>curl -fsSL https://raw.githubusercontent.com/prulloac/weave-ai/main/scripts/install.sh | sh</code> or <code>go install github.com/prulloac/weave-ai@latest</code>.</p>
+  </section>
+
+  <section id="weave-code">
+    <h3 id="weave-code-heading">weave-code — static project analysis for code<a class="anchor" href="#weave-code-heading" aria-label="Permalink to weave-code — static project analysis for code">#</a></h3>
+    <p><strong>Repo:</strong> <a href="https://github.com/prulloac/weave-code">github.com/prulloac/weave-code</a>, tag v0.11.0. <strong>Purpose:</strong> one project-wide pass turning source files into documents, symbols, external dependency docs and relations using static pure-Go parsers; no compilers, package managers, language servers, network or source execution. <strong>Manifest:</strong> <code>version</code>, <code>requires: weave &ge; 0.11.0</code>, <code>source_extensions</code> for Go, Python, JavaScript/JSX, TypeScript/TSX, Rust, C, C++, Java, Scala, Dart and Zig, <code>analysis_modes: ["project"]</code>, <code>artifact_namespaces: ["_code/"]</code>, relation kinds <code>imports</code>, <code>declares</code>, <code>inherits</code>, <code>implements</code> (default) plus <code>references</code>, <code>calls</code> (opt-in via <code>--relation</code>). <strong>Outputs:</strong> <code>Code</code> doc per source file; optional <code>CodeSymbol</code> docs <code>&lt;file&gt;#&lt;symbol&gt;</code>; <code>CodeExternal</code> docs under <code>_code/external/&lt;language&gt;/&lt;qualified-name&gt;</code> only after multiple references; artifacts <code>_code/symbols.json</code> and <code>_code/relations.json</code>. <strong>Config:</strong> <code>.weave/code.yaml</code> or <code>WEAVE_CODE_CONFIG</code> sets <code>symbol_documents</code> (false; also <code>WEAVE_CODE_SYMBOL_DOCUMENTS=1</code>), <code>parse_generated</code> (false) and <code>ignore</code> globs. <strong>Limits:</strong> 4 MiB/file, 512 MiB/10,000 files per project, 2,000 symbols/file, 1M relations, 64 keywords/doc, 120 s; the spec permits an extension-owned cache under <code>WEAVE_CACHE_DIR</code>, but the current binary performs a fresh in-memory pass each invocation. <strong>Usage:</strong> <code>weave ingest ~/repo --with-enricher code</code>; <code>weave list ~/repo --type CodeSymbol</code>; <code>weave relate ~/repo src/main.go#main --relation imports,declares,calls</code>. <strong>Caveats:</strong> triggers only when named; generated/minified files and build/vendor dirs skipped by default; parse failures fall back to lexical metadata; single-reference externals stay metadata; source bodies follow blob privacy. Check as <code>weave extensions check code</code>.</p>
+  </section>
+
+  <section id="weave-git">
+    <h3 id="weave-git-heading">weave-git — git snapshots, provenance and source diff<a class="anchor" href="#weave-git-heading" aria-label="Permalink to weave-git — git snapshots, provenance and source diff">#</a></h3>
+    <p><strong>Repo:</strong> <a href="https://github.com/prulloac/weave-git">github.com/prulloac/weave-git</a>, tag v0.12.0. <strong>Purpose:</strong> materializes local/remote git repos into commit-pinned read-only snapshots under <code>WEAVE_CACHE_DIR</code>, discovers project manifests and optional history, and serves snapshot diff over <code>weave.source/v1</code>. <strong>Manifest:</strong> <code>name: "git"</code>, <code>version</code>, <code>requires: weave &ge; 0.11.0</code>, <code>source_providers: ["git"]</code>, capabilities <code>repository</code>, <code>ref-resolution</code>, <code>cache-gc</code>, <code>diff</code>, document namespaces <code>_repo</code>, <code>_project</code>, <code>_package/</code>, <code>_commit/</code>, artifact namespace <code>_sources/</code>, relation kinds <code>depends_on</code>, <code>parent_of</code>. <strong>Behavior:</strong> local paths with <code>--git</code>; <code>git+https</code>, <code>git+ssh</code>, <code>git+file</code>, SCP-like URIs using system <code>git</code> mirrors under <code>$WEAVE_CACHE_DIR/git</code>; worktrees omit <code>.git</code>. Options on <code>ingest</code>/<code>rebuild</code>/<code>sync</code>: <code>--ref</code>, <code>--worktree</code> (local-only checkout, dirty warning), <code>--submodules</code>, <code>--lfs</code> (needs <code>git-lfs</code>), <code>--history</code>, <code>--history-limit</code> (default 20, max 100), <code>--provider-option key=value</code>; <code>source add</code> accepts these except <code>--provider-option</code>; workspace sources accept <code>git:</code> and <code>ref:</code>. Emits <code>_repo</code> from README/manifests, <code>Project</code>/<code>ExternalPackage</code> nodes from <code>go.mod</code>, <code>package.json</code>, <code>Cargo.toml</code>, <code>pyproject.toml</code>, optional <code>Commit</code> nodes, and deterministic host URLs in <code>source_metadata</code> without hosting APIs. <strong>Diff:</strong> <code>weave source diff &lt;alias&gt; --workspace &lt;dir&gt; --from &lt;ref&gt; --to &lt;ref&gt; [--format json|patch] [--path &lt;glob&gt;] [--out &lt;file&gt;]</code>; JSON changes carry metadata only (no <code>patch</code> field with this built-in), <code>--format patch</code> emits hunks, and binary changes carry <code>binary: true</code> with no patch; read-only and deterministic. <strong>Maintenance:</strong> <code>weave-git gc --cache-dir &lt;dir&gt; [--keep &lt;id&gt; ...] [--dry-run] [--json]</code> removes stale staging/cache and runs <code>git gc</code>; mirrors are never deleted. <strong>Caveats:</strong> remote fetch needs system <code>git</code>; submodules/LFS/history are opt-in; credentials use git config/SSH agent and never enter the index; unsafe symlinks skipped; limits 4 MiB/file, 512 MiB/10,000 files; permissive remote fallback uses cached commits. Trust as <code>git</code>; check with <code>weave extensions check git</code>.</p>
+  </section>
+
+  <section id="weave-image">
+    <h3 id="weave-image-heading">weave-image — OCR, EXIF and vision for image blobs<a class="anchor" href="#weave-image-heading" aria-label="Permalink to weave-image — OCR, EXIF and vision for image blobs">#</a></h3>
+    <p><strong>Repo:</strong> <a href="https://github.com/prulloac/weave-image">github.com/prulloac/weave-image</a>, tag v0.8.0. <strong>Purpose:</strong> enriches images with local OCR, EXIF, dimensions and optional <code>weave-ai</code> vision. <strong>Manifest:</strong> <code>asset_types: ["image/jpeg","image/png","image/webp","image/gif"]</code>, <code>requires: weave &ge; 0.8.0</code>, <code>capabilities: ["vision","ocr","exif"]</code>; no <code>version</code>/<code>roles</code>, so treated as enricher. <code>weave-ai &ge; 0.8.0</code> is a runtime/installer dependency, not manifest <code>requires</code>; missing/old AI warns <code>MISSING_DEPENDENCY</code> and keeps local metadata. <strong>Flow:</strong> reads <code>bundle_root</code>/<code>doc_path</code> directly (bytes never cross core IPC), checks magic/declared type, tries Tesseract OCR, extracts JPEG/PNG/WebP EXIF and dimensions, then calls <code>weave-ai</code> with <code>vision_request</code> (image, OCR, EXIF). Local OCR wins; declared title/description win; AI fills empties and appends keywords; EXIF/dimensions stored; <code>custom_metadata</code> records provider/model/source/confidence/timing. <strong>Enforced limits:</strong> 32 MiB input blob, 20 MiB vision image cap (<code>IMAGE_TOO_LARGE</code> skips AI) and 10 MiB subprocess output; the spec's 1 MiB OCR text and 256 KiB EXIF sizes are targets, not currently enforced by the binary. HEIC/AVIF unsupported; GIF has no EXIF; animated images analyze first frame. OCR lang <code>--ocr-lang</code> or <code>WEAVE_IMAGE_OCR_LANG</code>, default <code>eng</code>. <strong>Usage:</strong> <code>weave ingest ~/photos --assets --with-enricher image</code>; <code>weave show ~/photos photo.png --out photo.png</code>. <strong>Describe/install:</strong> <code>--describe</code> reports capabilities, dependencies and the EXIF notice; core enforces the manifest <code>requires: weave &ge; 0.8.0</code>, while the installer checks/installs <code>weave-ai &ge; 0.8.0</code> unless <code>--no-ai</code> and does not version-check the core <code>weave</code> binary. <strong>Caveats:</strong> EXIF may contain GPS/timestamps and vision bypasses core redaction; failures warn while documents remain; media mismatch warns and uses detected type; unsupported format <code>UNSUPPORTED_IMAGE</code>; trust as <code>image</code>; check as <code>weave extensions check image</code>.</p>
+  </section>
+
+  <section id="weave-codec-lz4">
+    <h3 id="weave-codec-lz4-heading">weave-codec-lz4 — LZ4 body codec<a class="anchor" href="#weave-codec-lz4-heading" aria-label="Permalink to weave-codec-lz4 — LZ4 body codec">#</a></h3>
+    <p><strong>Repo:</strong> <a href="https://github.com/prulloac/weave-codec-lz4">github.com/prulloac/weave-codec-lz4</a>, tag v0.8.0. <strong>Purpose:</strong> supplies codec <code>lz4</code> over raw byte pipes while core ships only <code>none</code>/<code>zstd</code>. <strong>Manifest:</strong> <code>kind: "codec"</code>, <code>name: "lz4"</code>, release <code>version</code>, <code>directions: ["compress","decompress"]</code>, <code>frame: true</code>. Commands: <code>weave codecs list ~/notes --json</code>; <code>weave ingest ~/notes --assets --asset-types application/pdf --codec lz4</code>; <code>weave rebuild ~/notes --codec lz4</code>; check with <code>weave extensions check codec-lz4 --timeout 30s</code>. Deterministic, 64 MiB input/output bound, no partial plaintext on decode failure. <strong>Caveats:</strong> missing explicit codec fails <code>CODEC_NOT_FOUND</code> before write; text content ignores <code>--codec</code>; existing LZ4 rows require the extension until rebuilt; trust bundle copies as <code>codec-lz4</code>; built-ins cannot be shadowed.</p>
+  </section>
+
+  <section id="weave-skills">
+    <h3 id="weave-skills-heading">weave-skills — agent skill distribution, not an extension process<a class="anchor" href="#weave-skills-heading" aria-label="Permalink to weave-skills — agent skill distribution, not an extension process">#</a></h3>
+    <p><strong>Repo:</strong> <a href="https://github.com/prulloac/weave-skills">github.com/prulloac/weave-skills</a> (tag v0.8.0; skill metadata version <code>0.9.0</code>, <code>weave &gt;= 0.13.0</code>, <code>weave.contract/v1</code>). <strong>What it is:</strong> standalone repo containing the <code>weave-cli</code> OpenCode skill, references, installers and conformance scripts. It has no Go module or engine code, is never discovered or launched by the extension runner, and consumes only published CLI/MCP contracts. <strong>Rule taught:</strong> reads use MCP tools; workspace/lifecycle writes use CLI; MCP stays read-only unless <code>--allow-write</code> enables inline stored knowledge; destructive actions need confirmation. <strong>Install/check:</strong> <code>./install.sh</code>, <code>./install.sh --project</code>, <code>--target &lt;dir&gt;</code>, or <code>install.ps1 [-Project]</code>; <code>./scripts/check.sh</code> validates layout/frontmatter/Markdown; <code>WEAVE_BIN=weave ./scripts/conformance.sh</code> runs documented commands and MCP stdio handshake in isolated state. <strong>Caveats:</strong> installing a skill installs neither Weave nor extensions; it requires a compatible Weave binary.</p>
+  </section>
+
+  <p><strong>External crypto providers:</strong> none ship here. Core has built-in <code>local</code> (env <code>WEAVE_KEY_*</code> and <code>.weave/security.yaml</code>) and tests the external contract with a mock <code>weave-crypto-mock</code>. Reference names <code>age</code>, <code>vault</code>, <code>kms</code> describe intended key stores; configure any name in <code>.weave/crypto.yaml</code> with its binary and implement the <code>--capabilities</code> plus crypto request/response protocol. Provider-specific settings stay in the provider's own config/environment; core reads only <code>default_provider</code> and <code>binary</code>.</p>
+</section>
+
+        </article>
+        <aside class="toc" aria-label="On this page">
+          <p class="toc-title">On this page</p>
+          <nav id="toc-nav" aria-label="Section navigation">
+<a class="level-2" href="#extension-model-heading">Why extensions exist</a>
+<a class="level-2" href="#ecosystem-map-heading">Ecosystem map: roles and owners</a>
+<a class="level-2" href="#discovery-trust-heading">Discovery, manifests and trust</a>
+<a class="level-3" href="#manifest-heading">Manifest (no manifest file)</a>
+<a class="level-3" href="#trust-heading">Bundle-local trust and requirements</a>
+<a class="level-2" href="#protocol-heading">Protocol and transport</a>
+<a class="level-2" href="#roles-heading">Role behavior</a>
+<a class="level-3" href="#role-enrichment-heading">Enrichment</a>
+<a class="level-3" href="#role-project-heading">Project analysis</a>
+<a class="level-3" href="#role-source-heading">Source provider</a>
+<a class="level-3" href="#role-scoring-heading">Rerank and scorer</a>
+<a class="level-3" href="#role-embedder-heading">Embedder</a>
+<a class="level-3" href="#role-tokenizer-heading">Tokenizer</a>
+<a class="level-3" href="#role-codec-crypto-heading">Codecs and crypto providers</a>
+<a class="level-2" href="#batching-caching-heading">Batching, caching, parallelism and fallback</a>
+<a class="level-3" href="#parallelism-heading">Parallel invocation</a>
+<a class="level-3" href="#cache-key-heading">Enrichment cache</a>
+<a class="level-3" href="#fallback-summary-heading">Failure effects at a glance</a>
+<a class="level-2" href="#extension-data-heading">Extension data: opaque artifacts</a>
+<a class="level-2" href="#authoring-heading">Authoring and lifecycle</a>
+<a class="level-2" href="#trust-security-heading">Trust and security notes</a>
+<a class="level-2" href="#first-party-extensions-heading">First-party extension profiles</a>
+<a class="level-3" href="#weave-ai-heading">weave-ai — AI enrichment, rerank, embeddings and vision</a>
+<a class="level-3" href="#weave-code-heading">weave-code — static project analysis for code</a>
+<a class="level-3" href="#weave-git-heading">weave-git — git snapshots, provenance and source diff</a>
+<a class="level-3" href="#weave-image-heading">weave-image — OCR, EXIF and vision for image blobs</a>
+<a class="level-3" href="#weave-codec-lz4-heading">weave-codec-lz4 — LZ4 body codec</a>
+<a class="level-3" href="#weave-skills-heading">weave-skills — agent skill distribution, not an extension process</a>
+          </nav>
+        </aside>
+      </div>
+      <nav class="page-nav" aria-label="Previous and next pages">
+        <a class="prev" href="search-ranking.html"><span class="dir">← Previous</span><span class="title">Search &amp; ranking</span></a>
+        <a class="next" href="mcp.html"><span class="dir">Next →</span><span class="title">MCP server</span></a>
+      </nav>
+      <footer class="site-footer">
+        <p><strong>Weave documentation</strong> · Snapshot weave dd51591 · docs 4760e21 · Updated 19 December 2026. This site runs entirely offline.</p>
+        <p>Behavioral contracts live in <a href="https://github.com/prulloac/weave-docs/tree/main/specs">weave-docs/specs</a>; implementation and tests live in <a href="https://github.com/prulloac/weave">prulloac/weave</a>. Report documentation issues in the Weave issue tracker.</p>
+      </footer>
+    </main>
+  </div>
+</div>
+<div class="nav-scrim" id="nav-scrim" hidden></div>
+<div class="search-modal" id="search-modal" hidden>
+  <div class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-title">
+    <div class="search-head">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <h2 class="sr-only" id="search-title">Search documentation</h2>
+      <input id="search-input" type="search" placeholder="Search features, commands, tables, concepts…" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search documentation" aria-autocomplete="list" aria-expanded="true" aria-controls="search-results" aria-activedescendant="">
+      <button class="search-close" id="search-close" type="button" aria-label="Close search">Esc</button>
+    </div>
+    <div class="search-results" id="search-results" role="listbox" aria-label="Search results"></div>
+    <p class="sr-only" id="search-status" role="status" aria-live="polite"></p>
+    <div class="search-foot">
+      <span>↑ ↓ navigate</span><span>Enter open</span><span>Esc close</span><span>Works offline</span>
+    </div>
+  </div>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/docs.js" defer></script>
+</body>
+</html>

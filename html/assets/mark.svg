@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Weave">
+  <rect width="64" height="64" rx="14" fill="#10231f"/>
+  <g fill="none" stroke-linecap="round" stroke-width="4.2">
+    <path d="M15 18c8 5 10 23 4 30" stroke="#6ac7b6"/>
+    <path d="M29 14c-5 9-4 26 4 36" stroke="#e8b27f"/>
+    <path d="M44 17c7 8 5 22-3 30" stroke="#6ac7b6"/>
+    <path d="M15 38c9 5 21 5 31-1" stroke="#e8b27f" opacity=".9"/>
+    <path d="M18 25c8 6 18 8 29 3" stroke="#d6e5de" opacity=".85"/>
+  </g>
+</svg>

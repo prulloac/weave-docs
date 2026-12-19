@@ -1,0 +1,900 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data model and SQLite schema · Weave Documentation</title>
+  <meta name="description" content="How OKF documents become concepts, links, searchable indexes and durable SQLite rows — with every table, index, JSON shape and migration from schema v1 to v13.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      document.documentElement.classList.add("js");
+      try {
+        var stored = localStorage.getItem("weave-docs-theme");
+        var theme = stored === "light" || stored === "dark" ? stored :
+          (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="site-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
+    <a class="brand" href="index.html" aria-label="Weave documentation home">
+      <span class="brand-mark"><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
+  <g fill="none" stroke-linecap="round" stroke-width="4.6">
+    <path d="M15 18c8 5 10 23 4 30" stroke="#6ac7b6"/>
+    <path d="M29 14c-5 9-4 26 4 36" stroke="#e8b27f"/>
+    <path d="M44 17c7 8 5 22-3 30" stroke="#6ac7b6"/>
+    <path d="M15 38c9 5 21 5 31-1" stroke="#e8b27f" opacity=".9"/>
+    <path d="M18 25c8 6 18 8 29 3" stroke="#d6e5de" opacity=".85"/>
+  </g>
+</svg></span>
+      <span class="brand-text">
+        <span class="brand-name">Weave</span>
+        <span class="brand-sub">Documentation</span>
+      </span>
+    </a>
+    <nav class="nav-tree" aria-label="Documentation pages">
+      <div class="nav-group"><p class="nav-group-label">Start</p><div class="nav-links"><a class="nav-link" href="index.html"><span class="nav-num">01</span><span>Overview</span></a><a class="nav-link" href="getting-started.html"><span class="nav-num">02</span><span>Getting started</span></a><a class="nav-link" href="capabilities.html"><span class="nav-num">03</span><span>Capabilities</span></a></div></div><div class="nav-group"><p class="nav-group-label">Understand</p><div class="nav-links"><a class="nav-link" href="architecture.html"><span class="nav-num">04</span><span>Architecture</span></a><a class="nav-link" href="data-schema.html" aria-current="page"><span class="nav-num">05</span><span>Data &amp; schema</span></a><a class="nav-link" href="search-ranking.html"><span class="nav-num">06</span><span>Search &amp; ranking</span></a></div></div><div class="nav-group"><p class="nav-group-label">Extend &amp; integrate</p><div class="nav-links"><a class="nav-link" href="extensions.html"><span class="nav-num">07</span><span>Extensions</span></a><a class="nav-link" href="mcp.html"><span class="nav-num">08</span><span>MCP server</span></a><a class="nav-link" href="guides.html"><span class="nav-num">09</span><span>Workflows &amp; recipes</span></a></div></div><div class="nav-group"><p class="nav-group-label">Reference</p><div class="nav-links"><a class="nav-link" href="reference.html"><span class="nav-num">10</span><span>CLI &amp; API reference</span></a></div></div>
+    </nav>
+    <div class="sidebar-footer">
+      <p><strong>Local-first by design.</strong> Offline docs with no telemetry, external fonts or CDN assets.</p>
+      <p>Snapshot: <code>weave dd51591 · docs 4760e21</code><br>Updated 19 December 2026</p>
+    </div>
+  </aside>
+  <div class="page-shell">
+    <header class="topbar">
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">☰ Menu</button>
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="index.html">Docs</a>
+        <span class="sep crumb-group">/</span>
+        <span class="crumb-group">Understand</span>
+        <span class="sep sep-group">/</span>
+        <span class="current" aria-current="page">Data &amp; schema</span>
+      </nav>
+      <div class="topbar-actions">
+        <button class="search-trigger" id="search-open" type="button" aria-label="Search documentation" title="Search documentation" aria-haspopup="dialog" aria-controls="search-modal">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search documentation…</span><kbd>/</kbd>
+        </button>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle color theme" title="Toggle color theme">
+          <svg class="theme-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg><svg class="theme-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+        </button>
+      </div>
+    </header>
+    <main class="content" id="main" tabindex="-1">
+      <header class="page-header">
+        <p class="eyebrow">Understand · 05 / 10</p>
+        <h1>Data model and SQLite schema</h1>
+        <p class="lede">How OKF documents become concepts, links, searchable indexes and durable SQLite rows — with every table, index, JSON shape and migration from schema v1 to v13.</p>
+        <div class="page-meta">
+          <span class="meta-pill">weave dd51591 · docs 4760e21</span>
+          <span class="meta-pill">Updated 19 December 2026</span>
+          <span class="meta-pill">Static · accessible · offline</span>
+        </div>
+      </header>
+      <div class="content-grid">
+        <article class="prose" id="article">
+<section id="okf-model">
+  <h2 id="okf-model-heading">The OKF bundle and concept model<a class="anchor" href="#okf-model-heading" aria-label="Permalink to The OKF bundle and concept model">#</a></h2>
+  <p class="lead-in">How OKF documents become concepts, links, searchable indexes and durable SQLite rows — with every table, index, JSON shape and migration from schema v1 to v13.</p>
+  <p>A Weave <strong>bundle</strong> is an ordinary directory of Markdown files using the <strong>OKF</strong> (Open Knowledge Format) v0.2 profile. Markdown is the source of truth; SQLite is a bundle-scoped, rebuildable index. Parsing (<code>engine/okf</code>) produces a <code>contractv1.Bundle</code> of <code>OkfConcept</code> values, resolved links and validation. Go types live in <code>weave/contract/v1/types.go</code>; the authoritative JSON schema is <code>weave/contract/v1/schema/defs.schema.json</code>.</p>
+
+  <h3 id="okf-layout">Directory layout and walk rules<a class="anchor" href="#okf-layout" aria-label="Permalink to Directory layout and walk rules">#</a></h3>
+  <ul>
+    <li><code>&lt;root&gt;/index.md</code> is the optional bundle index (only root counts; nested <code>index.md</code> is skipped). Frontmatter <code>okf_version</code>/<code>okfVersion</code> accepts only <code>0.2</code> (others warn). List items become <code>IndexEntry{title,target,description?}</code> via a list-item pattern, else extracted links. <code>log.md</code> is skipped.</li>
+    <li>Every other <code>.md</code> file is a concept; files parse in parallel (default 32 workers) and concepts sort by <code>id</code>. Traversal skips <code>.git</code>/<code>node_modules</code> and follows directory symlinks one level with a realpath cycle guard.</li>
+    <li>Invalid UTF-8/unreadable files become invalid <code>ConceptValidation</code> entries (<code>has_frontmatter/has_type/has_keywords=false</code>, parse warning); parsing continues. Non-Markdown files enter only via blob scanning (<code>--assets</code>/<code>--asset-types</code>). <code>.weave/types/</code> holds optional type schemas.</li>
+  </ul>
+
+  <h3 id="okf-frontmatter">Frontmatter profile<a class="anchor" href="#okf-frontmatter" aria-label="Permalink to Frontmatter profile">#</a></h3>
+  <p>Frontmatter is YAML between <code>---</code> delimiters decoded with <code>yaml.v3</code>; maps normalize to <code>map[string]any</code> and unknown keys stay in <code>frontmatter</code>.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Frontmatter profile # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Field</th><th scope="col">Required</th><th scope="col">Exact parsing rule</th></tr></thead>
+      <tbody>
+        <tr><td><code>type</code></td><td>Yes</td><td>Non-empty trimmed string; missing/non-string sets <code>has_type=false</code>; permissive substitutes <code>"Document"</code>.</td></tr>
+        <tr><td><code>keywords</code></td><td>Yes</td><td>YAML list of non-empty strings (a scalar is rejected). Empty/blank/non-string items yield nil and <code>has_keywords=false</code>; matched case-insensitively after tokenization.</td></tr>
+        <tr><td><code>title</code>, <code>description</code></td><td>No</td><td>Optional scalars stringified via <code>fmt.Sprint</code>; absent when missing. Missing each warns <code>missing optional field</code>.</td></tr>
+        <tr><td><code>tags</code></td><td>No</td><td>List (items stringified) or single string → one-item list; other shapes nil. Missing warns.</td></tr>
+        <tr><td><code>status</code></td><td>No</td><td>Only <code>draft|stable|deprecated</code>; other values nil. Missing warns.</td></tr>
+        <tr><td><code>related</code></td><td>No</td><td>List of bundle-relative targets → <code>related</code> edges; unresolved → dangling edge and <code>BROKEN_RELATED</code>.</td></tr>
+        <tr><td><code>privacy</code></td><td>No</td><td><code>{policy,provider?,key_id?,encoded?}</code>; policy <code>encrypt|tokenize|hash</code>; <code>encoded:true</code> only with <code>encrypt</code>. See <a href="#storage-policies">storage policies</a>.</td></tr>
+        <tr><td>Other keys</td><td>No</td><td>Preserved verbatim for per-type validation.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Strict parsing excludes files with missing/malformed frontmatter and records a warning (<code>missing frontmatter</code>, <code>invalid frontmatter</code>). Valid documents missing <code>type</code> or <code>keywords</code> remain concepts for graph/fuzzy search but are excluded from keyword search. Blobs are exempt from the Markdown profile.</p>
+
+  <h3 id="okf-identity">IDs, paths and content kinds<a class="anchor" href="#okf-identity" aria-label="Permalink to IDs, paths and content kinds">#</a></h3>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="IDs, paths and content kinds # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Content kind</th><th scope="col">ID / path</th><th scope="col">Body</th></tr></thead>
+      <tbody>
+        <tr><td><code>document</code> (default)</td><td>ID = relative path minus trailing <code>.md</code> (<code>notes/oauth.md</code> → <code>notes/oauth</code>); path keeps <code>.md</code></td><td>Text in <code>body_raw</code></td></tr>
+        <tr><td><code>blob</code></td><td>ID and path = full relative path with suffix</td><td><code>body_raw</code> if text; else <code>body_compressed</code> + <code>body_codec</code></td></tr>
+        <tr><td><code>symbol</code></td><td>Extension-assigned synthetic ID/path</td><td><code>body_raw</code> signature/summary; excluded from raw export</td></tr>
+        <tr><td><code>document</code>, inline</td><td>Safe/generated ID; path <code>&lt;id&gt;.md</code></td><td><code>body_raw</code> Markdown; <code>media_type=text/markdown</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><code>media_type</code> defaults to <code>text/markdown</code>. Blobs get a lowercase MIME type detected from extension/magic bytes (unknown binaries <code>application/octet-stream</code>). Blob <code>content_metadata</code> is <code>{"v":1,"text?":"...","text_source?":"ocr|transcript|pdf-text|...","attributes?":{...}}</code>. Spec bounds are 1 MiB text, 1–64 byte source, 256 KiB attributes and 2 MiB total, but core/assets currently enforces only the 32 MiB/file and 1 GiB/bundle blob limits; the 1 MiB extension response cap bounds normal enrichment metadata. Unknown attributes are preserved and bytes are never written into metadata. The filter is stored in <code>bundles.asset_types_json</code>.</p>
+
+  <h3 id="okf-links">Links, relations and graph edges<a class="anchor" href="#okf-links" aria-label="Permalink to Links, relations and graph edges">#</a></h3>
+  <p><code>OkfLink</code> is <code>{raw, target, resolved?, resolves_in_bundle}</code>. The scanner handles inline, titled, angle-bracket and full/collapsed/shortcut reference links; ignores images, code fences, inline code and autolinks. It strips <code>#fragment</code>/<code>?query</code>: leading <code>/</code> is root-relative, else relative to the concept directory; URLs and pure fragments stay unresolved (<code>resolved</code> omitted) and broken targets keep <code>resolves_in_bundle=false</code>.</p>
+  <ul>
+    <li><code>link</code> edges target <code>*resolved</code> minus <code>.md</code> when resolved, else raw <code>target</code> with <code>dangling=1</code>.</li>
+    <li><code>related</code> entries strip <code>.md</code>, leading <code>/</code> and <code>./</code>; a bare name in a nested concept tries the sibling directory first, then root; missing → <code>dangling=1</code>.</li>
+    <li>Extension <code>Relations</code> entries are <code>{to, kind, raw?}</code>; kind matches <code>^[a-z][a-z0-9_]{0,63}$</code> (built-ins include <code>imports,declares,references,calls,inherits,implements,contains,depends_on,parent_of</code>). The in-memory graph drops relations without a target node; stored edges keep <code>dangling=1</code>.</li>
+  </ul>
+  <p>In-memory edges dedupe on <code>(from,to,source)</code>. Storage uses <code>edge_type = link|related|&lt;extension kind&gt;</code> with PK <code>(bundle_root, source_id, target_id, edge_type)</code>. Default traversal relations are <code>[link, related, contains]</code> plus <code>extension_relations.is_default</code> kinds unless explicit relations are requested.</p>
+
+  <h3 id="okf-validation">Validation result shape<a class="anchor" href="#okf-validation" aria-label="Permalink to Validation result shape">#</a></h3>
+  <pre data-lang="json"><code class="language-json">{
+  "valid": true,
+  "concepts": [
+    {"id":"notes/oauth","has_frontmatter":true,"has_type":true,"has_keywords":true,"warnings":[]}
+  ],
+  "warnings": []
+}</code></pre>
+  <p>Stored in <code>bundles.validation_json</code> and returned by <code>weave parse</code>. <code>valid</code> requires every concept to have frontmatter, type and keywords. <code>permissive</code> is omitted when false and re-derived from <code>bundles.mode</code>. Warnings cover missing optional fields, broken links and privacy diagnostics; audit findings derive separately.</p>
+
+  <h3 id="okf-type-schemas">Per-type frontmatter schemas (<code>.weave/types</code>)<a class="anchor" href="#okf-type-schemas" aria-label="Permalink to Per-type frontmatter schemas ( .weave/types )">#</a></h3>
+  <ul>
+    <li><code>&lt;bundle&gt;/.weave/types/&lt;type&gt;.schema.json</code>; type matches <code>^[a-z0-9][a-z0-9._-]*$</code>. Only <code>*.schema.json</code> loads; types without files use the base profile.</li>
+    <li>JSON Schema 2020-12 via <code>jsonschema/v6</code>. Relative <code>$ref</code> under <code>.weave/types</code> works; absolute/remote refs (<code>http(s):</code>, <code>file:</code>, <code>//host</code>) fail <code>TYPE_SCHEMA_UNSUPPORTED</code>; no network.</li>
+    <li>Validates the frontmatter map only; base <code>type</code>/<code>keywords</code> remain. Unknown properties pass unless <code>additionalProperties:false</code>.</li>
+    <li><code>ingest</code>/<code>sync</code>/<code>rebuild</code> (including <code>--dry-run</code>) validate before writing. Schema load failure aborts before any document even with <code>--permissive</code> (<code>TYPE_SCHEMA_INVALID</code>, exit 1). Strict violations fail <code>TYPE_SCHEMA_INVALID</code>; permissive warns and indexes. <code>audit</code> emits severity <code>error</code> (including <code>audit --no-db</code>); <code>parse</code>/<code>search</code> <code>--no-db</code> reads and <code>weave store</code> skip type schemas.</li>
+  </ul>
+
+  <h3 id="okf-privacy-directives">Privacy directives and spans<a class="anchor" href="#okf-privacy-directives" aria-label="Permalink to Privacy directives and spans">#</a></h3>
+  <p>File directives live in frontmatter (<code>privacy.policy</code>, optional <code>provider/key_id</code>, <code>encoded:true</code> for an existing <code>enc:v1:</code> envelope). Inline directives are HTML comments in prose, e.g. <code>&lt;!-- weave:tokenize key_id="tenant-salt" --&gt;…&lt;!-- /weave:tokenize --&gt;</code>; code is ignored. Invalid nesting/tags/attributes emit <code>PRIVACY_DIRECTIVE_INVALID</code>; frontmatter plus inline emits <code>PRIVACY_DIRECTIVE_CONFLICT</code> and frontmatter wins. Parse stays plaintext; transformation happens on write. Spans serialize as <code>[{"policy":"tokenize","provider":"hmac-sha256","key_id":"...","start":0,"end":0}]</code>.</p>
+</section>
+
+<section id="contract-model">
+  <h2 id="contract-model-heading">Contract and JSON model<a class="anchor" href="#contract-model-heading" aria-label="Permalink to Contract and JSON model">#</a></h2>
+  <p>Machine output uses <code>weave.contract/v1</code> (domain types) and <code>weave.cli/v1</code> (CLI/subprocess envelopes). Changes are additive inside v1: no field removal, no type change, new fields optional. <code>weave contract --json</code> lists operations and errors; full field lists are in the <a href="reference.html">CLI and API reference</a>.</p>
+
+  <h3 id="contract-envelopes">Envelope shapes<a class="anchor" href="#contract-envelopes" aria-label="Permalink to Envelope shapes">#</a></h3>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Envelope shapes # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Shape</th><th scope="col">Fields</th><th scope="col">Rules</th></tr></thead>
+      <tbody>
+        <tr><td><code>SuccessEnvelope</code></td><td><code>id?</code>, <code>contract</code>, <code>cli</code>, <code>ok</code>, <code>result</code></td><td><code>contract="weave.contract/v1"</code>, <code>cli="weave.cli/v1"</code>, <code>ok=true</code>; one JSON envelope on stdout, diagnostics on stderr; schema forbids extra properties.</td></tr>
+        <tr><td><code>FailureEnvelope</code></td><td><code>id?</code>, <code>contract</code>, <code>cli</code>, <code>ok</code>, <code>error</code></td><td><code>ok=false</code>; <code>error</code> is <code>OperationError</code>.</td></tr>
+        <tr><td><code>OperationError</code></td><td><code>code</code>, <code>message</code>, <code>details?</code></td><td><code>code</code> is one of 42 <code>ErrorCode</code> values; <code>details</code> is an arbitrary object (e.g. conflict <code>id</code>, <code>path</code>, <code>origin</code>, <code>content_kind</code>).</td></tr>
+        <tr><td>Watch JSONL</td><td><code>WatchEvent</code> lines</td><td><code>weave sync --watch --events --json</code> prints one initial success envelope, then lines <code>{event:"sync", at, added, updated, removed, errors}</code> with RFC 3339 UTC <code>at</code>.</td></tr>
+        <tr><td>Extension IPC</td><td><code>weave.cli/v1</code>, <code>weave.source/v1</code></td><td>Versioned role envelopes (<code>enrichment_request</code>, <code>embedding_request</code>, <code>tokenizer_request</code>, project/source requests); codec extensions use raw byte pipes.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="contract-results">Key result type families<a class="anchor" href="#contract-results" aria-label="Permalink to Key result type families">#</a></h3>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Key result type families # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Family</th><th scope="col">Result type and principal fields</th></tr></thead>
+      <tbody>
+        <tr><td>Parse / graph</td><td><code>Bundle{root,okf_version?,concepts[],index?,validation}</code>; <code>Graph{nodes[],edges[],dangling}</code>; <code>GraphNode{id,path,type,title,keywords,status?,tags?,source?,in_degree,out_degree}</code>; <code>GraphEdge{from,to,source,raw?}</code>; multi-source <code>SourceBundles</code>/<code>SourceGraphs</code>.</td></tr>
+        <tr><td>Navigation</td><td><code>ListResults[]</code>; <code>ShowResult</code> (metadata, body, links, backlinks, optional privacy, extension data, body form/codec, sizes, hash, blob URI); <code>BacklinksResult</code>; <code>PathResult</code>; <code>RelateResult</code>.</td></tr>
+        <tr><td>Search</td><td><code>SearchResponse{query,mode,top_k,filters?,keyword[],fuzzy[],hybrid[],lexical?,semantic?,scorer?}</code>; hit families <code>KeywordHit</code>, <code>FuzzyHit</code>, <code>HybridHit</code>, <code>LexicalHit</code>, <code>SemanticHit</code> share <code>id,title,path,type</code>; optional rerank/scorer scores; <code>ScorerInfo</code>. Full fields in <a href="reference.html">reference</a>.</td></tr>
+        <tr><td>Explain</td><td><code>ExplainResult{query,mode,top_k,id,rank,found,keyword,fuzzy,hybrid,lexical?,explain_scorer?,source?}</code> with token/field evidence (<code>ExplainKeyword</code>, <code>ExplainFuzzy</code>, <code>ExplainHybrid</code>, <code>ExplainLexical</code>).</td></tr>
+        <tr><td>Audit / reports</td><td><code>AuditReport{path,ok,fail_on,summary,findings[]}</code>; summary counts concepts, validity, edges, orphans, broken links, missing keywords/index targets/unindexed; finding <code>{code,severity,message,concept?,source?,target?}</code> (17 codes). <code>IngestReport</code>/<code>SyncReport</code> cover db,bundle,mode,documents,counts,warnings,errors,synthetic,sources.</td></tr>
+        <tr><td>Store / export</td><td><code>StoreResult{bundle,db,id,path,origin,created,updated,content_hash}</code>; <code>ExportReport{source,out,format,documents,blobs?,encrypted,tokenized,hashed,extension_data?,extension_data_skipped?,dry_run?,confirmation_required?}</code>.</td></tr>
+        <tr><td>Config / extras</td><td><code>ConfigShow{config_path,exists,entries[]}</code>, <code>ConfigEntry{key,value,source,origin?}</code> (<code>ConfigSource default|file|env|flag</code>; <code>ConfigValue</code> string|boolean|integer), <code>ConfigGet</code>, <code>ConfigPath</code>, <code>ConfigInit</code>, <code>ConfigPaths</code>; <code>ExtensionList</code>, <code>ExtensionCheckReport</code>, <code>ExtensionDataListResult</code>, <code>CodecList</code>, <code>MoveResult</code>, <code>SourceDiffResult</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="contract-errors">Stable error codes<a class="anchor" href="#contract-errors" aria-label="Permalink to Stable error codes">#</a></h3>
+  <p><code>ErrorCode</code> has 42 values; the CLI maps them to messages and exit codes. <code>OperationName</code> has 20 values: <code>contract, parse, graph, search, list, show, backlinks, path, version, audit, relate, explain, ingest, rebuild, sync, mv, store, extensions, export, codecs</code>.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Stable error codes # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Group</th><th scope="col">Representative codes (full list in reference)</th></tr></thead>
+      <tbody>
+        <tr><td>Usage / I/O (5)</td><td><code>INVALID_REQUEST</code>, <code>INVALID_ROOT</code>, <code>PERMISSION_DENIED</code>, <code>PARSE_ERROR</code>, <code>INTERNAL</code></td></tr>
+        <tr><td>Lookup / mutation (7)</td><td><code>CONCEPT_NOT_FOUND</code>, <code>PATH_NOT_FOUND</code>, <code>DOCUMENT_ID_CONFLICT</code>, <code>DESTINATION_EXISTS</code>, <code>MOVE_FAILED</code>, <code>CONFIRMATION_REQUIRED</code>, <code>BUNDLE_NOT_INDEXED</code></td></tr>
+        <tr><td>Privacy (4)</td><td><code>PRIVACY_DIRECTIVE_INVALID</code>, <code>PRIVACY_KEY_UNAVAILABLE</code>, <code>PRIVACY_PROVIDER_UNSUPPORTED</code>, <code>PRIVACY_DECRYPT_FAILED</code></td></tr>
+        <tr><td>Extensions / sources / schemas / tokenizers (14)</td><td><code>EXTENSION_*</code> (6), <code>SOURCE_*</code> (2), <code>TYPE_SCHEMA_*</code> (2), <code>TOKENIZER_*</code> (4)</td></tr>
+        <tr><td>Data / assets / codecs (12)</td><td><code>EXTENSION_DATA_*</code> (4), <code>ASSET_TYPES_REQUIRED</code>, <code>BLOBS_REQUIRE_DB</code>, <code>CODEC_*</code> (5), <code>BODY_DECODE_FAILED</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Some CLI/workspace boundaries also document <code>WORKSPACE_NOT_FOUND</code>, <code>WORKSPACE_INVALID</code>, <code>INDEX_LOCKED</code>, <code>SOURCE_DEGRADED</code>; <code>OUTPUT_REQUIRED</code>/<code>OUTPUT_EXISTS</code> are stable messages on <code>INVALID_REQUEST</code>.</p>
+
+  <h3 id="contract-mcp">MCP schemas and resources<a class="anchor" href="#contract-mcp" aria-label="Permalink to MCP schemas and resources">#</a></h3>
+  <p>MCP wraps the same operations and payloads. Tool input schemas are objects with <code>additionalProperties:false</code>, explicit required fields, fixed bundle/db, no <code>path</code>/<code>db</code> arguments. Tools: <code>weave_search</code> (<code>query</code>; <code>mode?</code> keyword/fuzzy/hybrid/bm25; <code>top_k?</code> 1–100; <code>source?</code>), <code>weave_explain</code> (<code>query</code>, <code>id?</code>, <code>mode?</code>, <code>top_k?</code>), <code>weave_relate</code> (<code>id</code>, <code>depth?</code> 0–5, <code>direction?</code>, <code>relations?</code>), <code>weave_audit</code> (<code>fail_on?</code>, <code>verify_keys?</code>), <code>weave_list</code> (<code>types?</code>, <code>tags?</code>, <code>status?</code>, <code>limit?</code>), <code>weave_show</code>/<code>weave_backlinks</code> (<code>id</code>), <code>weave_path</code> (<code>from</code>,<code>to</code>), <code>weave_sources</code>, <code>weave_contract</code>. <code>weave_store</code> exists only with <code>--allow-write</code>, persistent <code>--db</code> and one bundle: required <code>content,type,keywords</code>; optional <code>id,title,description,tags,status,frontmatter</code>.</p>
+  <p>Resources: <code>weave://bundle/index|stats</code>, <code>weave://workspace/sources|concepts|stats</code>, per-item <code>weave://extension/&lt;name&gt;/&lt;key&gt;</code>; templates <code>weave://concept/{id}</code>, <code>weave://blob/{id}</code>, <code>weave://graph/neighborhood/{id}</code>, <code>weave://extension/{name}/{key}</code> and <code>weave://source/{source}/…</code> variants. Errors use <code>{code,message}</code> with stable codes; tool errors set <code>isError:true</code>. See <a href="mcp.html">MCP server</a>.</p>
+
+  <h3 id="contract-determinism">Determinism rules<a class="anchor" href="#contract-determinism" aria-label="Permalink to Determinism rules">#</a></h3>
+  <ul>
+    <li>Concepts sort by <code>id</code>; graph nodes by <code>id</code>; graph edges by <code>(from,to,source)</code>; validation entries by <code>id</code>.</li>
+    <li>Search and explain results sort by score descending, then <code>id</code> ascending; <code>matched_keywords</code> are deduplicated/sorted; matched fields follow the field enum order.</li>
+    <li>Scores and contributions round to four decimals (<code>RoundScore</code>: <code>math.Round(score*10000)/10000</code>). Stored/in-memory paths are POSIX slash-separated; <code>bundle_root</code> is absolute and cleaned.</li>
+    <li>Empty search/navigation lists serialize as <code>[]</code>; optional fields use <code>omitempty</code>.</li>
+    <li>Only timestamps vary: <code>updated_at/created_at/last_synced</code> (Unix seconds), export <code>generated_at</code> (RFC 3339 UTC), watch <code>at</code>.</li>
+  </ul>
+</section>
+
+<section id="memory-model">
+  <h2 id="memory-model-heading">In-memory model<a class="anchor" href="#memory-model-heading" aria-label="Permalink to In-memory model">#</a></h2>
+  <p>Commands run transiently with <code>--no-db</code>, and persistent reads still build an in-memory view for graph/navigation and fallbacks. The immutable <code>Bundle</code> feeds graph and search builders.</p>
+  <ul>
+    <li><code>contractv1.Bundle</code>: <code>Root</code>, <code>OkfVersion?</code>, <code>Concepts[]</code> sorted by ID, <code>Index[]</code>, <code>Validation</code>.</li>
+    <li><code>OkfConcept</code> JSON: <code>id,path,origin?,frontmatter,type,keywords,title?,description?,tags?,status?,body,links,relations?,privacy?,content_kind?,media_type?,content_metadata?</code>. Runtime-only: <code>BodyBytes,BodyText,BodyForm,BodyCodec,Size,StoredSize,ContentHash</code>.</li>
+    <li><code>graph.Graph</code>: <code>Nodes</code>, <code>Outgoing</code>/<code>Incoming</code>, <code>Dangling map[string][]OkfLink</code>. Build adds resolved link edges, related edges and extension relations whose target exists; missing targets go to <code>Dangling</code>. Duplicate <code>(from,to,source)</code> collapse; degrees count afterwards.</li>
+    <li><code>engine.Engine</code>: bundle + graph. <code>Open</code> parses and <code>FromBundle</code> builds the graph eagerly; search is lazy via <code>sync.Once</code> (<code>SearchIndex()</code> builds the full index; keyword-only mode builds a separate keyword index). Persistent read fast paths query SQLite directly and construct an engine only when needed.</li>
+  </ul>
+  <h3 id="memory-search-index">Search index after Wave 5<a class="anchor" href="#memory-search-index" aria-label="Permalink to Search index after Wave 5">#</a></h3>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Search index after Wave 5 # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Purpose and compaction rule</th></tr></thead>
+      <tbody>
+        <tr><td><code>Documents</code></td><td><code>[]Document</code></td><td>One projection per included concept (sorted by ID; <code>privacy.policy=encrypt</code> excluded; tokenize/hash/mixed keep transformed text): <code>ID,Title,Description,Type,Status,Tags,Path,Keywords,KeywordOrigin</code> and unexported <code>body</code> holding original Markdown. Stripped text is not kept; snippets materialize it on demand.</td></tr>
+        <tr><td><code>KeywordPostings</code></td><td><code>map[string]map[int]bool</code></td><td>Tokenized keyword → document positions. Duplicate normalized keyword tokens are indexed once per document; missing-keyword documents have no keyword postings.</td></tr>
+        <tr><td><code>TokenPostings</code></td><td><code>map[SearchField]map[string][]int32</code></td><td>For <code>title, description, body</code>: unique lowercased tokens (body = <code>StripMarkdown</code> then <code>Tokenize</code>) → ascending 0-based document positions. Compact <code>int32</code> positions replace per-document token copies.</td></tr>
+        <tr><td><code>TrigramIndex</code></td><td><code>map[SearchField]map[string]map[string]bool</code></td><td>Optional field → trigram → token set, built only when <code>BuildOptions.Trigrams</code> is true. Default engine leaves it empty and fuzzy candidate search scans the field vocabulary; when populated, tokens of at least 3 runes use trigram candidates, shorter ones exact/prefix.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Tokenization is <code>search.Tokenize</code>: lowercase and split on non-letter/non-number runs. <code>StripMarkdown</code> removes fences (keeping contents), unwraps link/image labels, drops autolinks, heading markers and emphasis/code markers; it is the shared field text normalizer.</p>
+
+  <h3 id="memory-cache">Bundle parse cache<a class="anchor" href="#memory-cache" aria-label="Permalink to Bundle parse cache">#</a></h3>
+  <ul>
+    <li>Opt-in via <code>Options.Cache</code>; CLI enables it unless <code>--no-cache</code> (permissive parsing disables caching). Directory is <code>Options.CacheDir</code>, then <code>WEAVE_CACHE_DIR</code>, else <code>os.UserCacheDir()/weave/okf</code> (XDG/OS cache rules).</li>
+    <li>One JSON manifest per root: <code>&lt;cache-dir&gt;/&lt;first 24 hex of SHA-256(absRoot)&gt;.json</code>, <code>version:1</code>, <code>files[absPath] = {mtime_ns,size,outcome}</code> storing concept/validation, index entries, version.</li>
+    <li>Hit requires exact <code>mtime_ns</code> and <code>size</code>; mismatched version/malformed JSON discards the manifest. Only successful non-skipped outcomes without index errors are stored; deleted files are pruned. Saves use temp file + rename, best-effort; cache failures never fail a parse.</li>
+  </ul>
+</section>
+
+<section id="sqlite-schema">
+  <h2 id="sqlite-schema-heading">SQLite schema v13 overview<a class="anchor" href="#sqlite-schema-heading" aria-label="Permalink to SQLite schema v13 overview">#</a></h2>
+  <p>The default index is <code>~/.weave/index.db</code> (<code>--db</code>, <code>WEAVE_DB</code>, config override). One database stores many bundles keyed by absolute normalized <code>bundle_root</code>; every bundle-scoped table is filtered by that key. Opening creates <code>~/.weave</code> mode <code>0700</code> if needed and uses one connection slot with <code>PRAGMA journal_mode=WAL</code>, <code>PRAGMA foreign_keys=ON</code>, <code>PRAGMA busy_timeout=5000</code>, DSN <code>_txlock=immediate</code> and bounded <code>SQLITE_BUSY</code> retry. Schema version lives in <code>PRAGMA user_version</code> = <strong>13</strong>.</p>
+  <div class="stat-grid">
+    <div class="stat"><p class="stat-label">Schema</p><p class="stat-value">v13</p><p class="stat-hint"><code>PRAGMA user_version</code></p></div>
+    <div class="stat"><p class="stat-label">Declared tables</p><p class="stat-value">13</p><p class="stat-hint">2 are FTS5 virtual tables</p></div>
+    <div class="stat"><p class="stat-label">Explicit indexes</p><p class="stat-value">5</p><p class="stat-hint">2 partial, added in v13</p></div>
+    <div class="stat"><p class="stat-label">Embedding spaces</p><p class="stat-value">vec0</p><p class="stat-hint">One dynamic table per tuple</p></div>
+  </div>
+  <p>Declared tables: <code>bundles</code>, <code>documents</code>, <code>edges</code>, <code>fts_documents</code>, <code>fts_trigrams</code>, <code>search_tokens</code>, <code>extension_data</code>, <code>enrichments</code>, <code>document_embeddings</code>, <code>embedding_indexes</code>, <code>sources</code>, <code>extension_artifacts</code>, <code>extension_relations</code>, plus SQLite shadow tables for FTS5 and dynamic <code>vec_embeddings_*</code> virtual tables. <code>search_vocabulary</code> existed in v5–v12 and was dropped in v13. DDL is core-owned; extensions never create tables or run migrations.</p>
+  <div class="callout note">
+    <p class="callout-title">Sidecars beside SQLite</p>
+    <p>Extension-data bytes live under <code>&lt;db-dir&gt;/weave-extension-data/&lt;sha256(root)[:16]&gt;/&lt;sha256&gt;</code> (files <code>0600</code>, dirs <code>0700</code>); the parse cache lives in the OS cache directory. Deleting the DB leaves the sidecar.</p>
+  </div>
+</section>
+
+<section id="erd">
+  <h2 id="erd-heading">Entity relationships<a class="anchor" href="#erd-heading" aria-label="Permalink to Entity relationships">#</a></h2>
+  <figure class="diagram">
+    <svg viewBox="0 0 940 620" role="img" aria-labelledby="erd-title erd-desc">
+      <title id="erd-title">SQLite schema v13 entity relationship diagram</title>
+      <desc id="erd-desc">Bundles own documents; documents cascade to edges, enrichments and embeddings, and are referenced by extension data, FTS and search tokens. Sources map aliases to bundle roots without a foreign key. Embedding indexes map spaces to dynamic vec0 tables.</desc>
+      <defs>
+        <marker id="arrow-erd-cascade" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--accent)"/>
+        </marker>
+        <marker id="arrow-erd-logical" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--muted)"/>
+        </marker>
+      </defs>
+
+      <rect class="dg-box-soft" x="12" y="12" width="220" height="106" rx="10"/>
+      <text class="dg-strong" x="24" y="34">sources</text>
+      <text class="dg-small" x="24" y="54">alias PK · path UNIQUE</text>
+      <text class="dg-small" x="24" y="70">status · generation</text>
+      <text class="dg-small" x="24" y="86">content_hash · provider · metadata</text>
+
+      <rect class="dg-box-accent" x="12" y="156" width="220" height="100" rx="10"/>
+      <text class="dg-strong" x="24" y="178">bundles</text>
+      <text class="dg-small" x="24" y="198">bundle_root PK</text>
+      <text class="dg-small" x="24" y="214">mode · okf_version · updated_at</text>
+      <text class="dg-small" x="24" y="230">index_json · validation_json</text>
+      <text class="dg-small" x="24" y="246">asset_types_json · tokenizer_*</text>
+
+      <rect class="dg-box-accent" x="12" y="314" width="248" height="246" rx="10"/>
+      <text class="dg-strong" x="24" y="336">documents</text>
+      <text class="dg-small" x="24" y="356">bundle_root + id PK · file_path UNIQUE</text>
+      <text class="dg-small" x="24" y="372">origin · content_hash · doc_type</text>
+      <text class="dg-small" x="24" y="388">title · description · status · tags_json</text>
+      <text class="dg-small" x="24" y="404">keywords_json · frontmatter_json · links</text>
+      <text class="dg-small" x="24" y="420">content_kind · media_type · metadata</text>
+      <text class="dg-small" x="24" y="436">body_raw OR body_compressed + codec</text>
+      <text class="dg-small" x="24" y="452">size · stored_size · updated_at</text>
+      <text class="dg-small" x="24" y="468">privacy_policy · provider · key_id</text>
+      <text class="dg-small" x="24" y="484">provider_name · key_version</text>
+      <text class="dg-small" x="24" y="500">redacted · privacy_spans_json</text>
+
+      <rect class="dg-box-warm" x="320" y="20" width="230" height="92" rx="10"/>
+      <text class="dg-strong" x="332" y="42">edges</text>
+      <text class="dg-small" x="332" y="62">bundle_root · source_id · target_id</text>
+      <text class="dg-small" x="332" y="78">edge_type PK · dangling</text>
+      <text class="dg-small dg-muted" x="332" y="96">FK source cascade</text>
+
+      <rect class="dg-box" x="320" y="145" width="230" height="122" rx="10"/>
+      <text class="dg-strong" x="332" y="167">fts_documents (FTS5)</text>
+      <text class="dg-small" x="332" y="187">rowid = documents.rowid</text>
+      <text class="dg-small" x="332" y="203">bundle_root, id UNINDEXED · title</text>
+      <text class="dg-small" x="332" y="219">keywords · description · body</text>
+      <text class="dg-small dg-muted" x="332" y="235">porter unicode61</text>
+      <text class="dg-small dg-muted" x="332" y="253">sibling: fts_trigrams (trigram)</text>
+
+      <rect class="dg-box" x="320" y="286" width="230" height="100" rx="10"/>
+      <text class="dg-strong" x="332" y="308">search_tokens</text>
+      <text class="dg-small" x="332" y="328">bundle_root · field · token PK</text>
+      <text class="dg-small" x="332" y="344">postings BLOB</text>
+      <text class="dg-small dg-muted" x="332" y="362">delta-encoded uvarint indexes</text>
+      <text class="dg-small dg-muted" x="332" y="378">covering PK = vocabulary</text>
+
+      <rect class="dg-box" x="320" y="422" width="230" height="76" rx="10"/>
+      <text class="dg-strong" x="332" y="444">extension_artifacts</text>
+      <text class="dg-small" x="332" y="462">bundle_root · path PK</text>
+      <text class="dg-small" x="332" y="478">media_type · content_json</text>
+
+      <rect class="dg-box" x="320" y="520" width="230" height="76" rx="10"/>
+      <text class="dg-strong" x="332" y="542">extension_relations</text>
+      <text class="dg-small" x="332" y="560">bundle_root · kind PK</text>
+      <text class="dg-small" x="332" y="576">is_default · extension</text>
+
+      <rect class="dg-box-warm" x="640" y="20" width="288" height="78" rx="10"/>
+      <text class="dg-strong" x="652" y="42">enrichments</text>
+      <text class="dg-small" x="652" y="60">bundle_root · doc_id · enricher_id PK</text>
+      <text class="dg-small" x="652" y="76">data_json · FK doc cascade</text>
+
+      <rect class="dg-box-warm" x="640" y="126" width="288" height="88" rx="10"/>
+      <text class="dg-strong" x="652" y="148">document_embeddings</text>
+      <text class="dg-small" x="652" y="166">bundle_root · doc_id · model · dim PK</text>
+      <text class="dg-small" x="652" y="182">vector BLOB · content_hash</text>
+      <text class="dg-small" x="652" y="198">created_at · FK doc cascade</text>
+
+      <rect class="dg-box" x="640" y="244" width="288" height="88" rx="10"/>
+      <text class="dg-strong" x="652" y="266">extension_data</text>
+      <text class="dg-small" x="652" y="284">bundle_root · extension · doc_id · key PK</text>
+      <text class="dg-small" x="652" y="300">sha256 · size · media_type · metadata</text>
+      <text class="dg-small dg-muted" x="652" y="318">no FK · lifecycle + GC managed</text>
+
+      <rect class="dg-box" x="640" y="368" width="288" height="80" rx="10"/>
+      <text class="dg-strong" x="652" y="390">embedding_indexes</text>
+      <text class="dg-small" x="652" y="408">model · dim · metric · element_type PK</text>
+      <text class="dg-small" x="652" y="424">table_name · active · created_at</text>
+
+      <rect class="dg-box-accent" x="640" y="506" width="288" height="90" rx="10"/>
+      <text class="dg-strong" x="652" y="528">vec_embeddings_&lt;hash&gt;_&lt;dim&gt;</text>
+      <text class="dg-small" x="652" y="546">bundle_root PARTITION KEY</text>
+      <text class="dg-small" x="652" y="562">doc_key PK = root + "/" + doc_id</text>
+      <text class="dg-small" x="652" y="578">doc_id · content_hash · embedding</text>
+
+      <line class="dg-line dg-dash" x1="122" y1="118" x2="122" y2="156" marker-end="url(#arrow-erd-logical)"/>
+      <text class="dg-small dg-muted" x="130" y="141">path ≈ root</text>
+
+      <line class="dg-line-accent" x1="122" y1="256" x2="122" y2="314" marker-end="url(#arrow-erd-cascade)"/>
+      <text class="dg-small dg-muted" x="130" y="290">1 : N cascade</text>
+
+      <path class="dg-line-accent" d="M260 344 L300 344 L300 62 L320 62" fill="none" marker-end="url(#arrow-erd-cascade)"/>
+      <path class="dg-line" d="M260 376 L290 376 L290 190 L320 190" fill="none" marker-end="url(#arrow-erd-logical)"/>
+      <path class="dg-line" d="M260 410 L300 410 L300 330 L320 330" fill="none" marker-end="url(#arrow-erd-logical)"/>
+      <path class="dg-line-accent" d="M260 362 L592 362 L592 58 L640 58" fill="none" marker-end="url(#arrow-erd-cascade)"/>
+      <path class="dg-line-accent" d="M260 392 L604 392 L604 166 L640 166" fill="none" marker-end="url(#arrow-erd-cascade)"/>
+      <path class="dg-line" d="M260 462 L612 462 L612 282 L640 282" fill="none" marker-end="url(#arrow-erd-logical)"/>
+      <line class="dg-line-accent" x1="784" y1="448" x2="784" y2="506" marker-end="url(#arrow-erd-cascade)"/>
+      <text class="dg-small dg-muted" x="792" y="482">creates</text>
+    </svg>
+    <figcaption>Solid accent arrows: SQLite foreign-key cascades. Muted/dashed arrows: logical bindings managed by the store.</figcaption>
+  </figure>
+</section>
+
+<section id="table-reference">
+  <h2 id="table-reference-heading">Table-by-table reference<a class="anchor" href="#table-reference-heading" aria-label="Permalink to Table-by-table reference">#</a></h2>
+  <p>Definitions follow <code>weave/storage/sqlite/schema.go</code>. Boolean flags are <code>INTEGER</code> 0/1; types are SQLite affinities (no STRICT tables); unmarked columns are nullable.</p>
+
+  <p>Relational rules: primary keys are composite except <code>bundles</code>, <code>sources</code>; <code>bundles</code> cascades to <code>documents</code>; <code>documents</code> cascades to <code>edges</code> (via source only), <code>enrichments</code> and <code>document_embeddings</code>. <code>extension_data</code>, <code>extension_artifacts</code>, <code>extension_relations</code>, <code>search_tokens</code>, FTS tables and <code>sources</code> declare no foreign keys. Details per table follow.</p>
+  <h3 id="table-bundles"><code>bundles</code><a class="anchor" href="#table-bundles" aria-label="Permalink to bundles">#</a></h3>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="bundles # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Column</th><th scope="col">Type / default</th><th scope="col">Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>bundle_root</code></td><td>TEXT PK NOT NULL</td><td>Absolute normalized root</td></tr>
+        <tr><td><code>mode</code></td><td>TEXT NOT NULL <code>'strict'</code></td><td><code>strict|permissive</code>; reused by sync</td></tr>
+        <tr><td><code>okf_version</code></td><td>TEXT</td><td><code>'0.2'</code> or NULL</td></tr>
+        <tr><td><code>index_json</code>, <code>validation_json</code></td><td>TEXT NOT NULL</td><td><code>[]IndexEntry</code>; <code>Validation</code> (inline merged)</td></tr>
+        <tr><td><code>asset_types_json</code></td><td>TEXT NOT NULL <code>'[]'</code></td><td>Blob filter; <code>[]</code> = Markdown-only</td></tr>
+        <tr><td><code>tokenizer_name</code>, <code>tokenizer_version</code>, <code>tokenizer_cache_key</code>, <code>tokenizer_id</code></td><td>TEXT NOT NULL <code>''</code></td><td>Tokenizer identity; built-in ingest writes <code>builtin</code>, <code>weave.contract/v1</code>, <code>''</code>, <code>''</code>; store rows leave empty</td></tr>
+        <tr><td><code>updated_at</code></td><td>INTEGER NOT NULL</td><td>Unix seconds</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="table-documents"><code>documents</code><a class="anchor" href="#table-documents" aria-label="Permalink to documents">#</a></h3>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="documents # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Column</th><th scope="col">Type / constraint / default</th><th scope="col">Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>bundle_root</code></td><td>TEXT NOT NULL; PK; FK → <code>bundles(bundle_root)</code> CASCADE</td><td>Owning bundle</td></tr>
+        <tr><td><code>id</code></td><td>TEXT NOT NULL; PK</td><td>Concept ID or blob path</td></tr>
+        <tr><td><code>file_path</code></td><td>TEXT NOT NULL; UNIQUE(bundle_root,file_path)</td><td>POSIX relative path with suffix; inline <code>&lt;id&gt;.md</code></td></tr>
+        <tr><td><code>origin</code></td><td>TEXT NOT NULL <code>'file'</code></td><td><code>file</code> or <code>inline</code> (v12)</td></tr>
+        <tr><td><code>content_hash</code></td><td>TEXT NOT NULL</td><td>Lowercase hex SHA-256 of raw file or inline bytes</td></tr>
+        <tr><td><code>title</code>, <code>description</code>, <code>status</code></td><td>TEXT NOT NULL; TEXT; TEXT</td><td>Empty title when absent; optional description; status enum</td></tr>
+        <tr><td><code>doc_type</code></td><td>TEXT</td><td>OKF type (empty string for blobs)</td></tr>
+        <tr><td><code>keywords_json</code></td><td>TEXT NOT NULL</td><td>Stored/enriched <code>[]string</code></td></tr>
+        <tr><td><code>search_keywords_json</code></td><td>TEXT NOT NULL <code>'[]'</code></td><td>Tokenizer keyword terms (v11)</td></tr>
+        <tr><td><code>frontmatter_json</code>, <code>tags_json</code>, <code>links_json</code></td><td>TEXT NOT NULL</td><td>Serialized map, <code>[]string</code>, <code>[]OkfLink</code></td></tr>
+        <tr><td><code>content_kind</code></td><td>TEXT NOT NULL <code>'document'</code></td><td><code>document|blob|symbol</code></td></tr>
+        <tr><td><code>media_type</code></td><td>TEXT NOT NULL <code>'text/markdown'</code></td><td>Lowercase MIME type</td></tr>
+        <tr><td><code>content_metadata</code></td><td>TEXT NOT NULL <code>'{}'</code></td><td>Versioned JSON; writers emit <code>{"v":1}</code> when empty</td></tr>
+        <tr><td><code>body_raw</code></td><td>TEXT</td><td>Text body or ciphertext</td></tr>
+        <tr><td><code>body_compressed</code></td><td>BLOB</td><td>Binary blob body (codec may be <code>none</code>)</td></tr>
+        <tr><td><code>body_codec</code></td><td>TEXT</td><td><code>zstd</code>, <code>none</code> or extension codec; NULL with <code>body_raw</code></td></tr>
+        <tr><td><code>size</code>, <code>stored_size</code></td><td>INTEGER NOT NULL <code>0</code></td><td>Original bytes; stored column length</td></tr>
+        <tr><td><code>privacy_policy</code></td><td>TEXT <code>'none'</code></td><td><code>none|encrypt|tokenize|hash|mixed</code></td></tr>
+        <tr><td><code>privacy_provider</code>, <code>privacy_key_id</code></td><td>TEXT <code>''</code></td><td>Algorithm; key identifier only (v2)</td></tr>
+        <tr><td><code>privacy_provider_name</code>, <code>privacy_key_version</code></td><td>TEXT <code>''</code>; INTEGER <code>0</code></td><td>External provider name; key version (v3)</td></tr>
+        <tr><td><code>redacted</code></td><td>INTEGER <code>0</code></td><td>1 when ciphertext (v2)</td></tr>
+        <tr><td><code>privacy_spans_json</code></td><td>TEXT <code>'[]'</code></td><td>Span metadata; offsets zeroed post-transform (v2)</td></tr>
+        <tr><td><code>updated_at</code></td><td>INTEGER NOT NULL</td><td>Unix seconds</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><strong>Body CHECKs:</strong> <code>CHECK ((body_raw IS NULL) != (body_compressed IS NULL))</code> (exactly one body column non-null) and <code>CHECK ((body_raw IS NOT NULL AND body_codec IS NULL) OR (body_compressed IS NOT NULL AND body_codec IS NOT NULL))</code> (<code>body_codec</code> NULL iff raw, non-NULL iff compressed). No CHECK constrains <code>privacy_policy</code>, <code>content_kind</code> or <code>origin</code>; writers enforce those enums.</p>
+
+  <h3 id="table-edges"><code>edges</code><a class="anchor" href="#table-edges" aria-label="Permalink to edges">#</a></h3>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="edges # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Column</th><th scope="col">Type / constraint / default</th><th scope="col">Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>bundle_root</code>, <code>source_id</code>, <code>target_id</code>, <code>edge_type</code></td><td>TEXT NOT NULL; composite PK; FK <code>(bundle_root, source_id) → documents(bundle_root, id)</code> ON DELETE CASCADE</td><td>Directed edge; <code>target_id</code> has no FK so dangling targets remain. <code>edge_type</code> is <code>link</code>, <code>related</code> or an extension kind.</td></tr>
+        <tr><td><code>dangling</code></td><td>INTEGER <code>0</code></td><td>1 when target does not resolve in the bundle.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="table-fts">FTS5 tables: <code>fts_documents</code>, <code>fts_trigrams</code><a class="anchor" href="#table-fts" aria-label="Permalink to FTS5 tables: fts_documents , fts_trigrams">#</a></h3>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="FTS5 tables: fts_documents , fts_trigrams # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Table / columns</th><th scope="col">Definition and behavior</th></tr></thead>
+      <tbody>
+        <tr><td><code>fts_documents(bundle_root UNINDEXED, id UNINDEXED, title, keywords, description, body)</code></td><td><code>USING fts5(..., tokenize = 'porter unicode61')</code>; rowid = <code>documents.rowid</code>; shadow tables <code>_data/_idx/_content/_docsize/_config</code>.</td></tr>
+        <tr><td><code>fts_trigrams(bundle_root UNINDEXED, id UNINDEXED, field UNINDEXED, token)</code></td><td><code>USING fts5(..., tokenize = 'trigram')</code>; <code>field</code> intended <code>title|description|body</code>. Reserved: write paths create it and delete inline rows but currently insert no rows; fuzzy uses the in-memory trigram map and <code>search_tokens</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="table-search-tokens"><code>search_tokens</code><a class="anchor" href="#table-search-tokens" aria-label="Permalink to search_tokens">#</a></h3>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="search_tokens # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Column</th><th scope="col">Type / constraint</th><th scope="col">Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>bundle_root</code>, <code>field</code>, <code>token</code></td><td>TEXT NOT NULL; composite PK</td><td><code>field</code> is <code>title|description|body</code>; <code>token</code> from <code>search.Tokenize</code> (body stripped of Markdown).</td></tr>
+        <tr><td><code>postings</code></td><td>BLOB NOT NULL</td><td>Ascending 0-based document positions, delta-encoded as unsigned varints; no header/count; empty lists are deleted rather than stored.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>No foreign keys; regenerated per bundle on ingest/rebuild/store and incrementally maintained by sync. The PK is a covering index for the vocabulary scan.</p>
+
+  <h3 id="table-search-vocabulary"><code>search_vocabulary</code> (v5–v12, dropped in v13)<a class="anchor" href="#table-search-vocabulary" aria-label="Permalink to search_vocabulary (v5–v12, dropped in v13)">#</a></h3>
+  <p>Was <code>(bundle_root, field, token, PRIMARY KEY(bundle_root,field,token))</code>, a duplicate of the <code>search_tokens</code> key. Dropped because the covering PK of <code>search_tokens</code> answers vocabulary queries while saving space.</p>
+
+  <h3 id="table-extension-data"><code>extension_data</code><a class="anchor" href="#table-extension-data" aria-label="Permalink to extension_data">#</a></h3>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="extension_data # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Column</th><th scope="col">Type / constraint / default</th><th scope="col">Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>bundle_root</code>, <code>extension</code>, <code>doc_id</code>, <code>key</code></td><td>TEXT NOT NULL; composite PK; no FK</td><td>Extension, doc ID, opaque key (1–256 bytes, slash-separated, no empty/<code>.</code>/<code>..</code> segments, <code>[A-Za-z0-9._/-]</code>).</td></tr>
+        <tr><td><code>sha256</code>, <code>size</code></td><td>TEXT NOT NULL; INTEGER NOT NULL</td><td>Content hash (sidecar filename) and byte size</td></tr>
+        <tr><td><code>media_type</code>, <code>metadata_json</code></td><td>TEXT; TEXT NOT NULL</td><td>Opaque label (1–128 bytes, never sniffed); JSON metadata ≤ 8 KiB (<code>{}</code> when empty).</td></tr>
+        <tr><td><code>created_at</code></td><td>INTEGER NOT NULL</td><td>Unix seconds.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Indexes <code>idx_extension_data_doc(bundle_root,doc_id)</code> and <code>idx_extension_data_blob(bundle_root,sha256)</code>. Limits: 256 manifest items, 1 MiB manifest, 32 MiB/file, 256 MiB workspace, 128 MiB/doc, 1 GiB/bundle. Bytes dedupe by hash; cleanup is explicit DELETE + <code>GCExtensionData</code>.</p>
+
+  <h3 id="table-enrichments"><code>enrichments</code><a class="anchor" href="#table-enrichments" aria-label="Permalink to enrichments">#</a></h3>
+  <p><code>bundle_root</code>, <code>doc_id</code>, <code>enricher_id</code> (TEXT NOT NULL, composite PK; FK <code>(bundle_root,doc_id)</code> → documents ON DELETE CASCADE) and <code>data_json</code> (TEXT NOT NULL): provider payload; stored <code>inferred_keywords</code> merge back on bundle load.</p>
+
+  <h3 id="table-embeddings"><code>document_embeddings</code> and <code>embedding_indexes</code><a class="anchor" href="#table-embeddings" aria-label="Permalink to document_embeddings and embedding_indexes">#</a></h3>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="document_embeddings and embedding_indexes # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Table / column</th><th scope="col">Type / constraint / default</th><th scope="col">Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>document_embeddings</code>: <code>bundle_root</code>, <code>doc_id</code>, <code>model</code>, <code>dim</code></td><td>TEXT, TEXT, TEXT, INTEGER NOT NULL; composite PK; FK <code>(bundle_root,doc_id)</code> CASCADE</td><td>Durable source per document/model/dimension</td></tr>
+        <tr><td><code>vector</code></td><td>BLOB NOT NULL</td><td>In <code>document_embeddings</code>: normalized float32 little-endian, <code>4*dim</code> bytes; rejects NaN/Inf/zero norm</td></tr>
+        <tr><td><code>content_hash</code>, <code>created_at</code></td><td>TEXT NOT NULL, INTEGER NOT NULL</td><td>In <code>document_embeddings</code>: hash at embedding time; Unix seconds; mismatch → <code>EMBEDDING_STALE</code></td></tr>
+        <tr><td><code>embedding_indexes</code>: <code>model</code>, <code>dim</code>, <code>metric</code>, <code>element_type</code></td><td>TEXT, INTEGER, TEXT, TEXT NOT NULL; composite PK</td><td>Space tuple; <code>cosine</code>, <code>float32</code></td></tr>
+        <tr><td><code>table_name</code>, <code>active</code>, <code>created_at</code></td><td>In <code>embedding_indexes</code>: TEXT NOT NULL; INTEGER NOT NULL <code>1</code>; INTEGER NOT NULL</td><td><code>vec_embeddings_&lt;12 hex&gt;_&lt;dim&gt;</code>; active flag; Unix seconds</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="table-sources"><code>sources</code><a class="anchor" href="#table-sources" aria-label="Permalink to sources">#</a></h3>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="sources # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Column</th><th scope="col">Type / constraint / default</th><th scope="col">Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>alias</code></td><td>TEXT PK NOT NULL</td><td>Stable alias (<code>[a-z0-9][a-z0-9-]*</code>; reserved <code>contract,weave,workspace</code>).</td></tr>
+        <tr><td><code>path</code></td><td>TEXT NOT NULL UNIQUE</td><td>Absolute normalized root or provider snapshot path.</td></tr>
+        <tr><td><code>status</code>, <code>generation</code>, <code>last_synced</code></td><td>TEXT <code>'indexing'</code>; INTEGER <code>0</code>; INTEGER <code>0</code></td><td><code>indexing|active|degraded|removed</code>; manifest generation; last sync Unix seconds.</td></tr>
+        <tr><td><code>content_hash</code>, <code>provider</code>, <code>metadata_json</code></td><td>TEXT <code>''</code>; TEXT <code>'path'</code>; TEXT <code>'{}'</code></td><td>Manifest/commit hash; <code>path|git|…</code> (v9); git metadata carries <code>uri,ref_name,commit_sha,host,owner,name,worktree</code> (v9).</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>No FK to <code>bundles</code>; <code>alias → path = bundle_root</code>. Remove marks <code>removed</code>; <code>--prune</code> deletes source, bundle <code>vec0</code> and <code>bundles</code> rows (cascading docs/edges/enrichments/embeddings). FTS, postings and extension tables are not removed by that prune.</p>
+
+  <h3 id="table-extension-artifacts"><code>extension_artifacts</code> and <code>extension_relations</code><a class="anchor" href="#table-extension-artifacts" aria-label="Permalink to extension_artifacts and extension_relations">#</a></h3>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="extension_artifacts and extension_relations # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Table / column</th><th scope="col">Type / constraint / default</th><th scope="col">Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>extension_artifacts</code>: <code>bundle_root</code>, <code>path</code></td><td>TEXT NOT NULL; composite PK</td><td>Cleaned relative POSIX export path</td></tr>
+        <tr><td><code>media_type</code>, <code>content_json</code></td><td>In <code>extension_artifacts</code>: TEXT NOT NULL <code>'application/json'</code>; TEXT NOT NULL <code>'null'</code></td><td>Type and serialized content (≤4 MiB each, ≤8 MiB and 100 items total)</td></tr>
+        <tr><td><code>extension_relations</code>: <code>bundle_root</code>, <code>kind</code></td><td>TEXT NOT NULL; composite PK</td><td>Registered relation kind</td></tr>
+        <tr><td><code>is_default</code>, <code>extension</code></td><td>In <code>extension_relations</code>: INTEGER NOT NULL <code>0</code>; TEXT NOT NULL <code>''</code></td><td>1 joins default traversal; declaring extension</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>No foreign keys. Ingest replaces both; sync replaces only when supplied.</p>
+
+  <h3 id="table-vec0">Dynamic <code>vec0</code> spaces<a class="anchor" href="#table-vec0" aria-label="Permalink to Dynamic vec0 spaces">#</a></h3>
+  <p><code>vec0</code> table name: <code>vec_embeddings_&lt;12 hex of sha256(model\0dim\0metric\0element_type)&gt;_&lt;dim&gt;</code>. Columns: <code>bundle_root TEXT PARTITION KEY</code>; <code>doc_key TEXT PRIMARY KEY</code> (<code>root+"/"+doc_id</code>); <code>doc_id TEXT</code>; <code>content_hash TEXT</code>; <code>embedding float[dim] distance_metric=cosine</code>. Core creates with <code>IF NOT EXISTS</code>, deletes <code>doc_key</code> before insert (no <code>INSERT OR REPLACE</code> in vec0) and inserts via <code>vec_f32(?)</code>; search never creates tables. Requires bundled <code>modernc.org/sqlite/vec</code> (sqlite-vec v0.1.9); plain <code>sqlite3</code> may need the extension. Drop removes bundle rows and drops table/registry row only when no source rows remain.</p>
+
+  <h3 id="table-indexes">Explicit indexes<a class="anchor" href="#table-indexes" aria-label="Permalink to Explicit indexes">#</a></h3>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Explicit indexes # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Index</th><th scope="col">Columns</th><th scope="col">Predicate / purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>idx_edges_bundle_target</code></td><td><code>edges(bundle_root, target_id)</code></td><td>Incoming-edge/backlink lookups.</td></tr>
+        <tr><td><code>idx_extension_data_doc</code></td><td><code>extension_data(bundle_root, doc_id)</code></td><td>References per document; cleanup by document.</td></tr>
+        <tr><td><code>idx_extension_data_blob</code></td><td><code>extension_data(bundle_root, sha256)</code></td><td>Blob reference checks during GC.</td></tr>
+        <tr><td><code>idx_documents_search_ids</code></td><td><code>documents(bundle_root, id)</code></td><td><code>WHERE privacy_policy='none'</code> — partial index for fuzzy search document-ID ordering; excludes error/privacy policies from the index.</td></tr>
+        <tr><td><code>idx_documents_privacy_refs</code></td><td><code>documents(bundle_root, privacy_policy)</code></td><td><code>WHERE privacy_policy IN ('tokenize','hash','mixed')</code> — partial index for privacy reference/alias lookup; ignores <code>none</code> and <code>encrypt</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Implicit <code>sqlite_autoindex_*</code> entries exist for composite PKs, <code>UNIQUE(bundle_root,file_path)</code> and FTS shadow tables.</p>
+</section>
+
+<section id="storage-policies">
+  <h2 id="storage-policies-heading">Storage policies<a class="anchor" href="#storage-policies-heading" aria-label="Permalink to Storage policies">#</a></h2>
+
+  <h3 id="policy-body">Bodies, codecs and decoding<a class="anchor" href="#policy-body" aria-label="Permalink to Bodies, codecs and decoding">#</a></h3>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Bodies, codecs and decoding # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Content</th><th scope="col">Columns</th><th scope="col">Rules</th></tr></thead>
+      <tbody>
+        <tr><td>Text-readable (all documents, inline and symbol rows, text blobs)</td><td><code>body_raw</code>; <code>body_compressed</code>/<code>body_codec</code> NULL; <code>size=stored_size</code></td><td>Text-like MIME with valid UTF-8/no NUL, or generic valid-UTF-8/no-NUL/printable heuristic. A <code>--codec</code> on text is ignored with a warning.</td></tr>
+        <tr><td>Binary blob</td><td><code>body_compressed</code> + <code>body_codec</code>; <code>body_raw</code> NULL</td><td>Default <code>zstd</code>, always applied even if output grows. Built-ins <code>zstd</code> and <code>none</code> (<code>none</code> stores raw bytes in the compressed column). <code>lz4</code>/others need <code>weave-codec-&lt;name&gt;</code>; missing requested codec fails before write with <code>CODEC_NOT_FOUND</code>.</td></tr>
+        <tr><td>Encrypted / tokenized / hashed / mixed text</td><td><code>body_raw</code>; <code>body_codec</code> NULL</td><td>Ciphertext is never compressed; transformed text is text-readable.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><code>size</code>/<code>content_hash</code> describe original bytes; <code>stored_size</code> is stored length. Reads use <code>body_raw</code> (<code>BodyForm="raw"</code>) or decode <code>body_compressed</code> with stored <code>body_codec</code> (<code>BodyForm="compressed"</code>). Missing codec → <code>CODEC_UNAVAILABLE</code>; corrupt/truncated/missing body → <code>BODY_DECODE_FAILED</code>. v6→v7 migration decodes via stored codec; a missing codec aborts it.</p>
+
+  <h3 id="policy-privacy">Privacy policies and key handling<a class="anchor" href="#policy-privacy" aria-label="Permalink to Privacy policies and key handling">#</a></h3>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Privacy policies and key handling # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Policy</th><th scope="col">Stored body</th><th scope="col">Search and output</th></tr></thead>
+      <tbody>
+        <tr><td><code>none</code></td><td>Plaintext</td><td><code>redacted=0</code>; all indexes and snippets include it.</td></tr>
+        <tr><td><code>encrypt</code></td><td><code>enc:v1:&lt;base64(nonce||ciphertext)&gt;</code> (AES-256-GCM, random 12-byte nonce)</td><td><code>privacy_provider='aes-256-gcm'</code>, <code>redacted=1</code>; omitted from FTS, keyword/fuzzy/BM25/semantic and snippets; metadata/graph remain. <code>show --decrypt</code> returns plaintext or key/decrypt error. <code>encoded:true</code> stores an export envelope verbatim.</td></tr>
+        <tr><td><code>tokenize</code></td><td>Alphanumeric runs become <code>tok&lt;hmac-sha256-hex&gt;</code>; punctuation/whitespace preserved</td><td><code>privacy_provider='hmac-sha256'</code>; stays in FTS; BM25 query alias expansion finds terms (keyword mode does not expand aliases); no body snippets; no fuzzy/trigram matches on protected content.</td></tr>
+        <tr><td><code>hash</code></td><td>Whole body <code>hash&lt;hmac-sha256-hex&gt;</code> over trimmed, whitespace-collapsed, lowercased text</td><td>Exact BM25 alias match only (keyword mode does not expand aliases); no prefix/fuzzy; no body snippets.</td></tr>
+        <tr><td><code>mixed</code></td><td>Inline spans transformed per policy; surrounding prose plaintext</td><td>Stored policy <code>mixed</code>; <code>privacy_spans_json</code> holds spans (offsets 0 post-transform); <code>privacy_key_id</code> = first span key when absent; BM25 aliases expand per distinct <code>(key_id,policy)</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><code>privacy_provider_name</code>/<code>privacy_key_version</code> record external provider identity/version. Only policy, algorithm, <code>key_id</code>, provider name, version, flags and spans are stored — <strong>no key material ever enters the database</strong>. Keys resolve from <code>WEAVE_KEY_&lt;NORMALIZED_KEY_ID&gt;</code>, then <code>keys.&lt;key_id&gt;</code>/<code>keys.&lt;NORMALIZED_ID&gt;</code> in <code>&lt;root&gt;/.weave/security.yaml</code> (64 hex decoded; exact 32-byte base64 decoded; else SHA-256 to 32 bytes). Missing keys fail strict ingest/sync/show with <code>PRIVACY_KEY_UNAVAILABLE</code>; permissive ingest skips with a warning.</p>
+  <div class="callout warn">
+    <p class="callout-title">Persistent fuzzy search and privacy (important snapshot limitation)</p>
+    <p>Any concept with a non-nil frontmatter privacy directive makes <code>populateSearchTokens</code> leave the bundle's <code>search_tokens</code> empty; <code>updateSearchTokens</code> clears them when a changed concept has privacy. Persistent fuzzy/hybrid/explain then gets <code>ErrSearchIndexUnavailable</code> and falls back to the in-memory engine; plain bundles keep the persistent fast path.</p>
+    <p><strong>Inline-only directives are not handled safely by persistent fuzzy indexing.</strong> <code>parse</code> populates <code>concept.Privacy</code> only from frontmatter, so a bundle containing only inline <code>&lt;!-- weave:... --&gt;</code> spans still populates <code>search_tokens</code> from the parsed prose (including protected spans), while fuzzy IDs filter to <code>privacy_policy = 'none'</code> and exclude <code>mixed</code> rows; this can leak protected tokens into the database and misalign or false-match persistent fuzzy/hybrid/explain results. Avoid persistent fuzzy/hybrid/explain for bundles using inline privacy directives at this snapshot; use BM25 with resolved keys for protected-content lookup. Also, privacy alias expansion exists only in the BM25/FTS query path, not keyword mode.</p>
+  </div>
+
+  <h3 id="policy-inline">Stored knowledge: <code>origin='inline'</code> vs <code>'file'</code><a class="anchor" href="#policy-inline" aria-label="Permalink to Stored knowledge: origin=&#x27;inline&#x27; vs &#x27;file&#x27;">#</a></h3>
+  <p><code>origin</code> is <code>'file'</code> for migrated and ingest/sync/rebuild/blob/synthetic rows; only <code>weave store</code>/MCP <code>weave_store</code> (<code>--allow-write</code>) writes <code>'inline'</code>. Inline rows are always <code>content_kind='document'</code>, <code>media_type='text/markdown'</code>, <code>content_metadata='{"v":1}'</code>, <code>privacy_policy='none'</code>, <code>body_raw=content</code>, compressed/codec NULL, <code>file_path='&lt;id&gt;.md'</code>, <code>doc_type=type</code>, <code>search_keywords_json=keywords_json</code>; plaintext and never require/create a file.</p>
+  <ul>
+    <li><strong>ID rules:</strong> explicit ID 1–255 bytes UTF-8, slash-separated segments matching <code>[A-Za-z0-9][A-Za-z0-9._-]*</code>, no leading/trailing/empty/<code>.</code>/<code>..</code> segments, no backslash/control chars, not ending <code>.md</code>, not <code>index</code>, first segment not <code>.weave|.git|node_modules|_extensions</code>. Omitted ID = <code>knowledge-&lt;slug&gt;-&lt;hash12&gt;</code>: slug from trimmed title else type (lowercase ASCII, non-alnum runs → <code>-</code>, trim, max 48, trim trailing <code>-</code>, fallback <code>note</code>); hash = first 12 hex of SHA-256 of <code>"weave-store-v1\n"+enc(type)+enc(title)+enc(content)</code>, <code>enc(s)=len(bytes)+":"+s</code>, omitted title empty (example in <a href="#data-examples">data examples</a>).</li>
+    <li><strong>Limits and lifecycle:</strong> content required UTF-8 ≤1 MiB, body-only (never frontmatter); type non-empty; keywords non-empty array; tags optional; status <code>draft|stable|deprecated</code>; <code>frontmatter</code> object ≤64 KiB rejecting <code>type,keywords,title,description,tags,status,id,path,file_path,origin,privacy</code>. Links extract relative to <code>&lt;id&gt;.md</code>; <code>related</code> resolves by graph rules; type schemas are skipped. Reusing an inline ID updates in place; file-backed ID/path or physical <code>&lt;root&gt;/&lt;id&gt;.md</code> collision fails <code>DOCUMENT_ID_CONFLICT</code> (exit 1). Sync/ingest/rebuild touch only file rows, preserve inline rows even when root is missing, reject file collisions, exclude inline rows from sync buckets but count them in <code>documents</code>. Store creates a missing bundle row, rebuilds edges, replaces FTS for the ID, clears stale enrichments/embeddings/vec0 rows and repopulates <code>search_tokens</code> in one transaction.</li>
+  </ul>
+
+  <h3 id="policy-embeddings">Embeddings<a class="anchor" href="#policy-embeddings" aria-label="Permalink to Embeddings">#</a></h3>
+  <p><code>document_embeddings</code> is durable source per <code>(bundle_root,doc_id,model,dim)</code>; vectors are normalized little-endian float32 (<code>4*dim</code> bytes), rejecting NaN/Inf/zero norm; same model at two dimensions gives two rows/spaces. <code>embedding_indexes</code> maps each tuple to one <code>vec0</code> table created by core on first embedding (<code>INSERT OR IGNORE</code>). Search requires an active cosine float32 space and never creates tables; KNN returns <code>doc_id,content_hash,distance</code>, score = <code>1-distance</code>, metadata joined from <code>documents</code>. Input is title + description + body (or <code>content_metadata.text</code> for binary blobs), newline-joined, truncated to 8 KiB. Subprocess/protocol, non-finite and length failures warn and skip that document's embedding while the write succeeds; a zero-norm vector passes transport validation but fails <code>normalizeVector</code>, returning <code>invalid embedding vector</code> and rolling back the write (<code>INVALID_REQUEST</code>). Hash mismatch → <code>EMBEDDING_STALE</code>; registry/vec0 count mismatch → <code>EMBEDDING_INDEX_MISMATCH</code>. Writes share one transaction; doc deletes cascade source rows while vec0 rows are explicitly deleted. Embeddings are not exported.</p>
+
+  <h3 id="policy-extension-data">Extension data sidecar<a class="anchor" href="#policy-extension-data" aria-label="Permalink to Extension data sidecar">#</a></h3>
+  <p>Manifest <code>v:"weave.extension-data/v1"</code> (≤256 items) imports all-or-nothing in the document transaction; invalid manifest/quota keeps the previous set with one warning. Blobs copy atomically to the content-addressed sidecar; identical bytes share one file; no absolute path is stored in SQLite. Document deletion/rebuild/GC removes unreferenced files; metadata queries use the two <code>idx_extension_data_*</code> indexes.</p>
+</section>
+
+<section id="search-indexes">
+  <h2 id="search-indexes-heading">Search indexes and query patterns<a class="anchor" href="#search-indexes-heading" aria-label="Permalink to Search indexes and query patterns">#</a></h2>
+
+  <h3 id="search-fts">FTS5 lexical index<a class="anchor" href="#search-fts" aria-label="Permalink to FTS5 lexical index">#</a></h3>
+  <ul>
+    <li><strong>Population:</strong> every document except <code>privacy_policy='encrypt'</code> gets one row whose rowid equals <code>documents.rowid</code>. <code>title</code>, space-joined <code>keywords_json</code>, <code>description</code>, and <code>body</code> (<code>body_raw</code> passed through <code>StripMarkdown</code>, or <code>content_metadata.text</code> when <code>body_raw</code> is NULL) are inserted. With a tokenizer extension, each field string is replaced by its index terms joined with spaces. Ingest/rebuild clears the bundle and repopulates; sync deletes changed/removed rows by rowid and re-inserts changed IDs; inline store/update replaces one document's row.</li>
+    <li><strong>Query:</strong> built-in builder splits on spaces/tabs, treats leading <code>-</code> as negation, preserves quoted phrases and double-quotes each term. Positive terms are OR-ed as one parenthesized group; negatives become <code>NOT (...)</code>. A tokenizer renders AND groups of term alternatives/expansions. Privacy alias terms are OR-ed in when keys resolve.</li>
+    <li><strong>Scoring:</strong> <code>-bm25(fts_documents, 0.0, 0.0, 10.0, 8.0, 4.0, 1.0)</code> gives weights <code>bundle_root=0, id=0, title=10, keywords=8, description=4, body=1</code>. Order raw DESC, <code>id</code> ASC, limit top-K (1–100, default 10); returned scores normalize by max raw hit and round to 4 decimals. Filtered queries join <code>documents d</code> on bundle/id and apply metadata predicates before top-K; the unfiltered path selects top-K rowids first, then metadata by rowid.</li>
+  </ul>
+
+  <h3 id="search-token-postings">Fuzzy token postings<a class="anchor" href="#search-token-postings" aria-label="Permalink to Fuzzy token postings">#</a></h3>
+  <ul>
+    <li><strong>Build:</strong> documents sort by concept ID; position is the 0-based index in that sorted list (when no privacy directive is present). Field texts: title (falls back to ID), description (empty fallback), body (<code>StripMarkdown</code>); <code>Tokenize</code>, dedupe per document, append position to each token's list. Positions are ascending and unique.</li>
+    <li><strong>Encoding:</strong> <code>postings</code> is consecutive differences (<code>value-previous</code>, starting 0) encoded with <code>binary.AppendUvarint(uint64(uint32(delta)))</code>. No header/count; truncated tails stop decoding; empty lists delete the row.</li>
+    <li><strong>Maintenance:</strong> ingest/rebuild/store and sync with additions/removals call <code>populateSearchTokens</code> (delete bundle rows, rebuild). Update-only sync calls <code>updateSearchTokens</code>: load postings, remove changed positions, append new ones, rewrite dirty tokens; empty table triggers repopulate; any changed concept with privacy clears all bundle rows.</li>
+    <li><strong>Read/fallback:</strong> fuzzy loads IDs (<code>WHERE privacy_policy='none' ORDER BY id</code>), vocabulary (<code>SELECT field,token FROM search_tokens WHERE bundle_root=?</code>, covering PK), scores similarities with weights <code>title 1.00, description 0.60, body 0.30</code> normalized by 1.90, and fetches candidate postings in sorted chunks of 900. Empty vocabulary returns <code>ErrSearchIndexUnavailable</code> and falls back in-memory. Note: only frontmatter privacy sets <code>concept.Privacy</code> and clears postings; inline-only directives currently leave raw parsed tokens in <code>search_tokens</code> and can misalign the <code>privacy_policy='none'</code> ID list (see the privacy callout above). Keyword search bypasses <code>search_tokens</code>, reading <code>keywords_json</code>/<code>search_keywords_json</code> (optional LIKE prefilter, excludes <code>encrypt</code>) and does not expand privacy aliases.</li>
+  </ul>
+
+  <h3 id="search-partial-indexes">Partial indexes and query patterns<a class="anchor" href="#search-partial-indexes" aria-label="Permalink to Partial indexes and query patterns">#</a></h3>
+  <p><code>idx_documents_search_ids</code> indexes only <code>privacy_policy='none'</code> rows on <code>(bundle_root,id)</code>, matching the fuzzy ID query's predicate/order so IDs are read without touching payloads or non-plain rows. <code>idx_documents_privacy_refs</code> indexes only <code>tokenize|hash|mixed</code> rows on <code>(bundle_root,privacy_policy)</code>, matching the privacy-reference lookup used for query alias expansion. Both stay small by excluding rows those queries never select. The <code>search_tokens</code> covering PK eliminates the dropped vocabulary table and its secondary entries.</p>
+  <p>Most of this section is a live view over the tables above. Key query shapes: vocabulary via <code>search_tokens</code> covering PK; candidate postings by PK point lookup (sorted chunks of 900); fuzzy IDs via partial <code>idx_documents_search_ids</code>; privacy refs via partial <code>idx_documents_privacy_refs</code>; BM25 via FTS5 MATCH + rowid metadata (filtered joins apply predicates before top-K); backlinks via <code>idx_edges_bundle_target</code>; semantic KNN via partitioned <code>vec0</code> after registry lookup. Wave 5 results (10k corpus: keyword 52 ms, fuzzy 72 ms, BM25 61 ms, hybrid 68 ms, explain 116 ms; SQLite 107.05 MB; index/body ratio 0.87×) are discussed in <a href="architecture.html">architecture</a> and <a href="search-ranking.html">search &amp; ranking</a>.</p>
+</section>
+
+<section id="migrations">
+  <h2 id="migrations-heading">Migrations: v1 to v13<a class="anchor" href="#migrations-heading" aria-label="Permalink to Migrations: v1 to v13">#</a></h2>
+  <p><code>PRAGMA user_version</code> tracks schema evolution independently of product/contract versions. On <code>Open</code>: version 0 runs <code>createSchema</code> and sets 13; older versions run pending migrations then set 13; newer versions are refused (<code>unsupported database schema version N</code>, <code>INVALID_REQUEST</code>, exit 2). <code>OpenExisting</code> requires exactly 13. Migrations are core-owned, forward-only, additive; extensions never run DDL. A failed migration returns before advancing <code>user_version</code>; v6→v7 rewrites documents transactionally with foreign keys disabled/re-enabled.</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Migrations: v1 to v13 # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Version</th><th scope="col">Exact change</th></tr></thead>
+      <tbody>
+        <tr><td>v1</td><td>Baseline: <code>bundles(bundle_root PK, mode, okf_version, index_json, validation_json, updated_at)</code>; <code>documents</code> with metadata and single <code>body_compressed BLOB NOT NULL</code> + <code>body_codec TEXT NOT NULL DEFAULT 'none'</code> and <code>privacy_policy</code>; <code>edges</code>; FTS5 <code>fts_documents</code>/<code>fts_trigrams</code>; <code>enrichments</code>.</td></tr>
+        <tr><td>v2</td><td>Add <code>documents.privacy_provider TEXT DEFAULT ''</code>, <code>privacy_key_id TEXT DEFAULT ''</code>, <code>redacted INTEGER DEFAULT 0</code>, <code>privacy_spans_json TEXT DEFAULT '[]'</code>.</td></tr>
+        <tr><td>v3</td><td>Add <code>documents.privacy_provider_name TEXT DEFAULT ''</code>, <code>privacy_key_version INTEGER DEFAULT 0</code>.</td></tr>
+        <tr><td>v4</td><td>Create <code>search_tokens(bundle_root,field,token,postings BLOB, PK(bundle_root,field,token))</code>.</td></tr>
+        <tr><td>v5</td><td>Create <code>search_vocabulary(bundle_root,field,token, PK(...))</code>.</td></tr>
+        <tr><td>v6</td><td>Create <code>extension_data</code> and indexes <code>idx_extension_data_doc</code>, <code>idx_extension_data_blob</code>.</td></tr>
+        <tr><td>v7</td><td>Add <code>bundles.asset_types_json</code> (<code>'[]'</code>) if absent. Rebuild <code>documents</code> via <code>documents_v7</code>: add <code>content_kind 'document'</code>, <code>media_type 'text/markdown'</code>, <code>content_metadata '{"v":1}'</code>, <code>body_raw</code>, <code>body_compressed</code>, <code>body_codec</code>, <code>size</code>, <code>stored_size</code> and both body CHECKs. Decode every old compressed body with its codec into <code>body_raw</code> (compressed/codec NULL, sizes set). Then create <code>document_embeddings</code> and <code>embedding_indexes</code>, and repopulate <code>fts_documents</code> for every bundle.</td></tr>
+        <tr><td>v8</td><td>Create <code>sources</code> and backfill from existing bundles: sanitized lowercase basename alias (<code>-2</code>… on collision; reserved names → <code>bundle</code>), status <code>active</code>, <code>generation=1</code>, <code>provider='path'</code>.</td></tr>
+        <tr><td>v9</td><td>Idempotently add <code>sources.provider TEXT NOT NULL DEFAULT 'path'</code> and <code>metadata_json TEXT NOT NULL DEFAULT '{}'</code> after <code>PRAGMA table_info</code> check.</td></tr>
+        <tr><td>v10</td><td>Create <code>extension_artifacts</code> and <code>extension_relations</code> keyed by <code>bundle_root</code>.</td></tr>
+        <tr><td>v11</td><td>Idempotently add <code>bundles.tokenizer_name/version/cache_key/id</code> (TEXT NOT NULL DEFAULT <code>''</code>) and <code>documents.search_keywords_json TEXT NOT NULL DEFAULT '[]'</code>.</td></tr>
+        <tr><td>v12</td><td>Idempotently add <code>documents.origin TEXT NOT NULL DEFAULT 'file'</code>.</td></tr>
+        <tr><td>v13</td><td><code>DROP TABLE IF EXISTS search_vocabulary</code>; create partial indexes <code>idx_documents_search_ids</code> <code>(bundle_root,id) WHERE privacy_policy='none'</code> and <code>idx_documents_privacy_refs</code> <code>(bundle_root,privacy_policy) WHERE privacy_policy IN ('tokenize','hash','mixed')</code>. New postings are delta uvarints; v13 SQL does not rewrite existing <code>search_tokens</code> rows. Only <code>Open</code>-based commands (<code>ingest</code>, <code>rebuild</code>, <code>store</code>, workspace <code>source add</code>) migrate a v12 database; <code>sync</code> and all read commands use <code>OpenExisting</code> and fail <code>INVALID_REQUEST: unsupported database schema version 12</code> until it is migrated. After migration, run <code>weave rebuild &lt;root&gt;</code> before trusting persistent fuzzy/hybrid results; any other <code>Open</code> path that migrates the schema without rebuilding leaves old fixed-width postings that are silently misdecoded (non-empty stale rows are not detected; only an empty token table falls back in-memory).</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><code>ensureExtensionTables</code> reasserts the two extension tables with <code>IF NOT EXISTS</code> on existing v13 databases. Newer versions are rejected, older ones migrate, downgrade is unsupported.</p>
+  <aside class="callout warn">
+    <p class="callout-title">Upgrading an existing v12 database</p>
+    <p>The v13 SQL migration drops <code>search_vocabulary</code> and adds indexes, but it does not convert posting blobs written in the older fixed-width format. <code>Open</code>-based commands (<code>ingest</code>, <code>rebuild</code>, <code>store</code>, workspace <code>source add</code>) migrate on open; <code>sync</code> and all read commands use <code>OpenExisting</code> and refuse a v12 database with <code>INVALID_REQUEST: unsupported database schema version 12</code>. After migrating, run <code>weave rebuild &lt;bundle-root&gt; --json</code> before trusting persistent fuzzy/hybrid/explain results. Other <code>Open</code> paths can migrate without rebuilding (leaving old fixed-width tokens in place); those non-empty stale rows are silently misdecoded rather than detected, so rebuild immediately after upgrading. <code>--no-db</code> is unaffected.</p>
+  </aside>
+</section>
+
+<section id="determinism">
+  <h2 id="determinism-heading">Determinism, identity and lifecycle<a class="anchor" href="#determinism-heading" aria-label="Permalink to Determinism, identity and lifecycle">#</a></h2>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Determinism, identity and lifecycle # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Rule</th><th scope="col">Behavior</th></tr></thead>
+      <tbody>
+        <tr><td><code>bundle_root</code></td><td><code>filepath.Abs</code> + <code>Clean</code> in core normalization; stored keys are absolute OS paths and child paths use POSIX slashes. Leading <code>~</code> expands only in workspace/config/DB path helpers and the shell, not in core bundle-root normalization.</td></tr>
+        <tr><td>Concept ID / hash</td><td>File: relative path minus <code>.md</code>; blob: full relative path with suffix; inline: explicit ID or deterministic <code>knowledge-&lt;slug&gt;-&lt;hash12&gt;</code>. File/blob <code>content_hash</code> = SHA-256 of raw file bytes (fallback SHA-256 of <code>ID+"\x00"+body</code> if unreadable); inline = SHA-256 of content bytes. Sync compares hashes, never mtimes.</td></tr>
+        <tr><td>Ordering</td><td>Parsing/validation by ID; graph nodes by ID, edges by <code>(from,to,source)</code>; SQL reads ordered by id/edge keys/extension/doc/key/alias/table/model as applicable; results tie-break by ID; scores round to 4 decimals; timestamps are Unix seconds except RFC 3339 <code>generated_at</code> and watch <code>at</code>.</td></tr>
+        <tr><td>Bundle / source delete</td><td><code>bundles</code> delete cascades <code>documents</code>; document delete cascades outgoing <code>edges</code>, <code>enrichments</code> and <code>document_embeddings</code>. <code>vec0</code> rows are explicitly deleted. No-FK tables (<code>search_tokens</code>, FTS, extension tables) are not cascade-deleted; ingest/rebuild overwrite them and GC collects sidecar blobs.</td></tr>
+        <tr><td>Ingest / rebuild</td><td>One bundle transaction: conflict-check inline IDs, delete file-origin docs (cascade) and vec0 rows, clear artifacts (and extension data without enricher), upsert bundle, insert concepts, rebuild edges from file+inline concepts, repopulate FTS and token postings, replace artifacts/relation defaults; GC sidecar after commit. Other bundles untouched.</td></tr>
+        <tr><td>Sync</td><td>Hash-compares file rows against filesystem (plus blob scans when filtered). Added inserts; updated re-inserts (restoring prior enrichments/embeddings unless refreshed, preserving codec unless overridden); removed deletes rows, extension bindings and vec0 rows; edges rebuild; FTS replaces changed IDs; token postings rebuild on add/remove or update incrementally. Inline rows never change or count in sync buckets.</td></tr>
+        <tr><td>Inline store / update</td><td>One transaction: bundle metadata, document upsert, stale enrichment/embedding/vec0 cleanup, full edge rebuild, FTS replacement by rowid and token repopulation; any failure rolls back.</td></tr>
+        <tr><td>Link reconciliation</td><td><code>LoadBundle</code> recomputes <code>resolves_in_bundle</code> from stored <code>resolved</code> targets against current IDs; deleted targets become dangling without rewriting docs. Edges store <code>dangling=1</code>; FK is on source only, so incoming edges remain as dangling rows/findings.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="data-examples">
+  <h2 id="data-examples-heading">Practical data examples<a class="anchor" href="#data-examples-heading" aria-label="Permalink to Practical data examples">#</a></h2>
+
+  <h3 id="examples-document">Valid OKF document to SQLite rows<a class="anchor" href="#examples-document" aria-label="Permalink to Valid OKF document to SQLite rows">#</a></h3>
+  <pre data-lang="markdown"><code class="language-markdown">---
+type: Concept
+title: "OAuth token rotation"
+description: "Rotate signing keys every 30 days."
+keywords: [oauth, tokens, security]
+tags: [security, runbook]
+status: stable
+related: [token-storage]
+---
+
+Rotate signing keys every 30 days. See [Token storage](token-storage.md).
+</code></pre>
+  <p>For <code>notes/oauth.md</code> under <code>/home/user/notes</code> (assuming <code>notes/token-storage.md</code> exists):</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Valid OKF document to SQLite rows # table">
+    <table class="table-compact">
+      <th scope="col"ead><tr><th scope="col">Output / row</th><th scope="col">Value</th></tr></thead>
+      <tbody>
+        <tr><td><code>OkfConcept</code></td><td><code>id="notes/oauth"</code>, <code>path="notes/oauth.md"</code>, <code>type="Concept"</code>, <code>keywords=["oauth","tokens","security"]</code>, <code>title="OAuth token rotation"</code>, <code>description="Rotate signing keys every 30 days."</code>, <code>tags=["security","runbook"]</code>, <code>status="stable"</code>.</td></tr>
+        <tr><td><code>links_json</code></td><td><code>[{"raw":"[Token storage](token-storage.md)","target":"token-storage.md","resolved":"notes/token-storage.md","resolves_in_bundle":true}]</code></td></tr>
+        <tr><td><code>documents</code></td><td><code>bundle_root="/home/user/notes"</code>, <code>id="notes/oauth"</code>, <code>file_path="notes/oauth.md"</code>, <code>origin="file"</code>, <code>content_hash</code>=SHA-256 of raw bytes, <code>keywords_json</code>/<code>search_keywords_json</code>=<code>["oauth","tokens","security"]</code>, <code>frontmatter_json</code>=map JSON, <code>tags_json</code>, <code>status="stable"</code>, <code>content_kind="document"</code>, <code>media_type="text/markdown"</code>, <code>content_metadata='{"v":1}'</code>, <code>body_raw</code>=body after delimiter, compressed/codec NULL, <code>size=stored_size=len(body_raw)</code>, <code>privacy_policy="none"</code>, <code>redacted=0</code>, <code>privacy_spans_json="[]"</code>.</td></tr>
+        <tr><td><code>edges</code></td><td><code>(root,"notes/oauth","notes/token-storage","link",0)</code>, <code>(root,"notes/oauth","notes/token-storage","related",0)</code></td></tr>
+        <tr><td><code>fts_documents</code></td><td>rowid = document rowid; <code>title="OAuth token rotation"</code>, <code>keywords="oauth tokens security"</code>, <code>description="Rotate signing keys every 30 days."</code>, <code>body</code>=stripped Markdown (link text kept).</td></tr>
+        <tr><td><code>search_tokens</code></td><td>At sorted position 0: <code>title</code> tokens <code>oauth,rotation,token</code>; <code>description</code> <code>rotate,signing,keys,every,days</code>; <code>body</code> adds <code>see,storage</code> (and numeric <code>30</code>), each <code>postings=0x00</code>. A document at index 2 adds delta varint <code>0x02</code> to the same token's blob. If the target file is absent, link/related rows store <code>dangling=1</code> and audit reports <code>BROKEN_LINK</code>/<code>BROKEN_RELATED</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="examples-stored">Stored result, span row and export manifest<a class="anchor" href="#examples-stored" aria-label="Permalink to Stored result, span row and export manifest">#</a></h3>
+  <pre data-lang="json"><code class="language-json">{
+  "bundle": "/home/user/notes",
+  "db": "/home/user/.weave/index.db",
+  "id": "knowledge-oauth-token-rotation-ca25c2e0d6a0",
+  "path": "knowledge-oauth-token-rotation-ca25c2e0d6a0.md",
+  "origin": "inline",
+  "created": true,
+  "updated": false,
+  "content_hash": "6868c7c63d4a8ed35efa4d07a5d66a22b28cb2748098ae90cff60eba16b2271e"
+}</code></pre>
+  <p>Stored result also puts <code>origin="inline"</code> in DB/reads; metadata, graph and search reflect it immediately. An inline tokenize span stores <code>privacy_policy="mixed"</code>, <code>privacy_key_id="tenant-salt"</code>, <code>redacted=0</code>, <code>privacy_spans_json='[{"policy":"tokenize","provider":"hmac-sha256","key_id":"tenant-salt","start":0,"end":0}]'</code>, with <code>tok…</code> aliases inside the span.</p>
+  <pre data-lang="json"><code class="language-json">{
+  "contract": "weave.contract/v1",
+  "cli": "weave.cli/v1",
+  "format": "raw",
+  "source": "/home/user/notes",
+  "documents": 42,
+  "blobs": 1,
+  "blob_documents": [
+    {
+      "path": "assets/photo.png",
+      "content_kind": "blob",
+      "media_type": "image/png",
+      "body_form": "compressed",
+      "body_codec": "zstd",
+      "content_hash": "…",
+      "size": 48213,
+      "stored_size": 39110,
+      "content_metadata": {"v": 1, "text": "…", "text_source": "ocr"}
+    }
+  ],
+  "encrypted": 0,
+  "tokenized": 0,
+  "hashed": 0,
+  "generated_at": "2026-10-29T12:00:00Z"
+}</code></pre>
+  <p>This is <code>weave-export.json</code>, written last. <code>documents</code> includes blobs for raw format. Raw export copies extension data to <code>_extensions/&lt;extension&gt;/&lt;key&gt;</code> plus <code>_extensions/manifest.json</code> and records <code>extension_data</code>. Encrypted export omits empty <code>blob_documents</code>, skips blobs/extension data with warnings, and writes frontmatter <code>privacy:{policy:encrypt,provider:aes-256-gcm,key_id,encoded:true}</code>. Row examples: artifact <code>("root","_code/symbols.json","application/json","{}")</code>; relation <code>("root","imports",1,"")</code>; extension data <code>(root,"images","notes/oauth","images/diagram.png",sha256,size,"image/png","{}",created_at)</code>.</p>
+
+  <h3 id="examples-envelopes">Envelope and watch event examples<a class="anchor" href="#examples-envelopes" aria-label="Permalink to Envelope and watch event examples">#</a></h3>
+  <pre data-lang="json"><code class="language-json">{
+  "contract": "weave.contract/v1",
+  "cli": "weave.cli/v1",
+  "ok": true,
+  "result": {
+    "query": "oauth token",
+    "mode": "hybrid",
+    "top_k": 10,
+    "keyword": [],
+    "fuzzy": [],
+    "hybrid": []
+  }
+}</code></pre>
+  <pre data-lang="json"><code class="language-json">{
+  "contract": "weave.contract/v1",
+  "cli": "weave.cli/v1",
+  "ok": false,
+  "error": {
+    "code": "BUNDLE_NOT_INDEXED",
+    "message": "bundle is not indexed; run: weave ingest /home/user/notes",
+    "details": {"path": "/home/user/notes"}
+  }
+}</code></pre>
+  <pre data-lang="json"><code class="language-json">{"event":"sync","at":"2026-12-19T10:15:04Z","added":1,"updated":0,"removed":0,"errors":0}</code></pre>
+
+  <h3 id="examples-sql">SQLite inspection queries<a class="anchor" href="#examples-sql" aria-label="Permalink to SQLite inspection queries">#</a></h3>
+  <pre data-lang="sh"><code class="language-sh">DB=~/.weave/index.db
+
+# Version, tables and indexes
+sqlite3 "$DB" "PRAGMA user_version;"
+sqlite3 "$DB" "SELECT type,name FROM sqlite_master WHERE type IN ('table','index') ORDER BY 1,2;"
+
+# Core counts and sizes
+sqlite3 -header -column "$DB" "
+SELECT (SELECT count(*) FROM documents) AS docs,
+       (SELECT count(*) FROM edges) AS edges,
+       (SELECT count(*) FROM fts_documents) AS fts,
+       (SELECT count(*) FROM search_tokens) AS tokens,
+       (SELECT count(*) FROM enrichments) AS enrichments,
+       (SELECT count(*) FROM document_embeddings) AS embeddings;"
+
+# Policies, privacy refs, inline rows, dangling edges
+sqlite3 -header -column "$DB" "
+SELECT privacy_policy, redacted, count(*) AS docs
+FROM documents GROUP BY privacy_policy, redacted;"
+sqlite3 -header -column "$DB" "
+SELECT id, privacy_policy, privacy_provider, privacy_key_id, privacy_spans_json
+FROM documents WHERE privacy_policy IN ('tokenize','hash','mixed');"
+sqlite3 -header -column "$DB" "
+SELECT id, file_path FROM documents WHERE origin='inline';"
+sqlite3 -header -column "$DB" "
+SELECT bundle_root,source_id,target_id,edge_type FROM edges WHERE dangling=1;"
+
+# Vocabulary size per field (covering PK) and page counts
+sqlite3 -header -column "$DB" "
+SELECT bundle_root, field, count(*) AS terms
+FROM search_tokens GROUP BY bundle_root, field;"
+sqlite3 "$DB" "PRAGMA page_size; PRAGMA page_count; PRAGMA freelist_count;"</code></pre>
+  <p>For FTS checks run <code>SELECT id, -bm25(fts_documents,0,0,10,8,4,1) FROM fts_documents WHERE bundle_root=? AND fts_documents MATCH ? ORDER BY 2 DESC, id</code>. Posting bytes are delta uvarints: position 0 is <code>00</code>, position 1 is <code>01</code>, delta 128 is <code>8001</code>. A plain <code>sqlite3</code> shell needs sqlite-vec to query <code>vec0</code>; inspect <code>embedding_indexes</code> and <code>document_embeddings</code> instead. See <a href="reference.html">reference</a>, <a href="guides.html#privacy">guides</a> and <a href="extensions.html">extensions</a>.</p>
+</section>
+
+        </article>
+        <aside class="toc" aria-label="On this page">
+          <p class="toc-title">On this page</p>
+          <nav id="toc-nav" aria-label="Section navigation">
+<a class="level-2" href="#okf-model-heading">The OKF bundle and concept model</a>
+<a class="level-3" href="#okf-layout">Directory layout and walk rules</a>
+<a class="level-3" href="#okf-frontmatter">Frontmatter profile</a>
+<a class="level-3" href="#okf-identity">IDs, paths and content kinds</a>
+<a class="level-3" href="#okf-links">Links, relations and graph edges</a>
+<a class="level-3" href="#okf-validation">Validation result shape</a>
+<a class="level-3" href="#okf-type-schemas">Per-type frontmatter schemas ( .weave/types )</a>
+<a class="level-3" href="#okf-privacy-directives">Privacy directives and spans</a>
+<a class="level-2" href="#contract-model-heading">Contract and JSON model</a>
+<a class="level-3" href="#contract-envelopes">Envelope shapes</a>
+<a class="level-3" href="#contract-results">Key result type families</a>
+<a class="level-3" href="#contract-errors">Stable error codes</a>
+<a class="level-3" href="#contract-mcp">MCP schemas and resources</a>
+<a class="level-3" href="#contract-determinism">Determinism rules</a>
+<a class="level-2" href="#memory-model-heading">In-memory model</a>
+<a class="level-3" href="#memory-search-index">Search index after Wave 5</a>
+<a class="level-3" href="#memory-cache">Bundle parse cache</a>
+<a class="level-2" href="#sqlite-schema-heading">SQLite schema v13 overview</a>
+<a class="level-2" href="#erd-heading">Entity relationships</a>
+<a class="level-2" href="#table-reference-heading">Table-by-table reference</a>
+<a class="level-3" href="#table-bundles">bundles</a>
+<a class="level-3" href="#table-documents">documents</a>
+<a class="level-3" href="#table-edges">edges</a>
+<a class="level-3" href="#table-fts">FTS5 tables: fts_documents , fts_trigrams</a>
+<a class="level-3" href="#table-search-tokens">search_tokens</a>
+<a class="level-3" href="#table-search-vocabulary">search_vocabulary (v5–v12, dropped in v13)</a>
+<a class="level-3" href="#table-extension-data">extension_data</a>
+<a class="level-3" href="#table-enrichments">enrichments</a>
+<a class="level-3" href="#table-embeddings">document_embeddings and embedding_indexes</a>
+<a class="level-3" href="#table-sources">sources</a>
+<a class="level-3" href="#table-extension-artifacts">extension_artifacts and extension_relations</a>
+<a class="level-3" href="#table-vec0">Dynamic vec0 spaces</a>
+<a class="level-3" href="#table-indexes">Explicit indexes</a>
+<a class="level-2" href="#storage-policies-heading">Storage policies</a>
+<a class="level-3" href="#policy-body">Bodies, codecs and decoding</a>
+<a class="level-3" href="#policy-privacy">Privacy policies and key handling</a>
+<a class="level-3" href="#policy-inline">Stored knowledge: origin=&#x27;inline&#x27; vs &#x27;file&#x27;</a>
+<a class="level-3" href="#policy-embeddings">Embeddings</a>
+<a class="level-3" href="#policy-extension-data">Extension data sidecar</a>
+<a class="level-2" href="#search-indexes-heading">Search indexes and query patterns</a>
+<a class="level-3" href="#search-fts">FTS5 lexical index</a>
+<a class="level-3" href="#search-token-postings">Fuzzy token postings</a>
+<a class="level-3" href="#search-partial-indexes">Partial indexes and query patterns</a>
+<a class="level-2" href="#migrations-heading">Migrations: v1 to v13</a>
+<a class="level-2" href="#determinism-heading">Determinism, identity and lifecycle</a>
+<a class="level-2" href="#data-examples-heading">Practical data examples</a>
+<a class="level-3" href="#examples-document">Valid OKF document to SQLite rows</a>
+<a class="level-3" href="#examples-stored">Stored result, span row and export manifest</a>
+<a class="level-3" href="#examples-envelopes">Envelope and watch event examples</a>
+<a class="level-3" href="#examples-sql">SQLite inspection queries</a>
+          </nav>
+        </aside>
+      </div>
+      <nav class="page-nav" aria-label="Previous and next pages">
+        <a class="prev" href="architecture.html"><span class="dir">← Previous</span><span class="title">Architecture</span></a>
+        <a class="next" href="search-ranking.html"><span class="dir">Next →</span><span class="title">Search &amp; ranking</span></a>
+      </nav>
+      <footer class="site-footer">
+        <p><strong>Weave documentation</strong> · Snapshot weave dd51591 · docs 4760e21 · Updated 19 December 2026. This site runs entirely offline.</p>
+        <p>Behavioral contracts live in <a href="https://github.com/prulloac/weave-docs/tree/main/specs">weave-docs/specs</a>; implementation and tests live in <a href="https://github.com/prulloac/weave">prulloac/weave</a>. Report documentation issues in the Weave issue tracker.</p>
+      </footer>
+    </main>
+  </div>
+</div>
+<div class="nav-scrim" id="nav-scrim" hidden></div>
+<div class="search-modal" id="search-modal" hidden>
+  <div class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-title">
+    <div class="search-head">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <h2 class="sr-only" id="search-title">Search documentation</h2>
+      <input id="search-input" type="search" placeholder="Search features, commands, tables, concepts…" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search documentation" aria-autocomplete="list" aria-expanded="true" aria-controls="search-results" aria-activedescendant="">
+      <button class="search-close" id="search-close" type="button" aria-label="Close search">Esc</button>
+    </div>
+    <div class="search-results" id="search-results" role="listbox" aria-label="Search results"></div>
+    <p class="sr-only" id="search-status" role="status" aria-live="polite"></p>
+    <div class="search-foot">
+      <span>↑ ↓ navigate</span><span>Enter open</span><span>Esc close</span><span>Works offline</span>
+    </div>
+  </div>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/docs.js" defer></script>
+</body>
+</html>

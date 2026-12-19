@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weave Documentation — local-first OKF knowledge base</title>
+  <meta name="description" content="A local-first related-document database for OKF bundles — understand what Weave does, how it works under the hood, and how to put it to work.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      document.documentElement.classList.add("js");
+      try {
+        var stored = localStorage.getItem("weave-docs-theme");
+        var theme = stored === "light" || stored === "dark" ? stored :
+          (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="site-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
+    <a class="brand" href="index.html" aria-label="Weave documentation home">
+      <span class="brand-mark"><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
+  <g fill="none" stroke-linecap="round" stroke-width="4.6">
+    <path d="M15 18c8 5 10 23 4 30" stroke="#6ac7b6"/>
+    <path d="M29 14c-5 9-4 26 4 36" stroke="#e8b27f"/>
+    <path d="M44 17c7 8 5 22-3 30" stroke="#6ac7b6"/>
+    <path d="M15 38c9 5 21 5 31-1" stroke="#e8b27f" opacity=".9"/>
+    <path d="M18 25c8 6 18 8 29 3" stroke="#d6e5de" opacity=".85"/>
+  </g>
+</svg></span>
+      <span class="brand-text">
+        <span class="brand-name">Weave</span>
+        <span class="brand-sub">Documentation</span>
+      </span>
+    </a>
+    <nav class="nav-tree" aria-label="Documentation pages">
+      <div class="nav-group"><p class="nav-group-label">Start</p><div class="nav-links"><a class="nav-link" href="index.html" aria-current="page"><span class="nav-num">01</span><span>Overview</span></a><a class="nav-link" href="getting-started.html"><span class="nav-num">02</span><span>Getting started</span></a><a class="nav-link" href="capabilities.html"><span class="nav-num">03</span><span>Capabilities</span></a></div></div><div class="nav-group"><p class="nav-group-label">Understand</p><div class="nav-links"><a class="nav-link" href="architecture.html"><span class="nav-num">04</span><span>Architecture</span></a><a class="nav-link" href="data-schema.html"><span class="nav-num">05</span><span>Data &amp; schema</span></a><a class="nav-link" href="search-ranking.html"><span class="nav-num">06</span><span>Search &amp; ranking</span></a></div></div><div class="nav-group"><p class="nav-group-label">Extend &amp; integrate</p><div class="nav-links"><a class="nav-link" href="extensions.html"><span class="nav-num">07</span><span>Extensions</span></a><a class="nav-link" href="mcp.html"><span class="nav-num">08</span><span>MCP server</span></a><a class="nav-link" href="guides.html"><span class="nav-num">09</span><span>Workflows &amp; recipes</span></a></div></div><div class="nav-group"><p class="nav-group-label">Reference</p><div class="nav-links"><a class="nav-link" href="reference.html"><span class="nav-num">10</span><span>CLI &amp; API reference</span></a></div></div>
+    </nav>
+    <div class="sidebar-footer">
+      <p><strong>Local-first by design.</strong> Offline docs with no telemetry, external fonts or CDN assets.</p>
+      <p>Snapshot: <code>weave dd51591 · docs 4760e21</code><br>Updated 19 December 2026</p>
+    </div>
+  </aside>
+  <div class="page-shell">
+    <header class="topbar">
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">☰ Menu</button>
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="index.html">Docs</a>
+        <span class="sep crumb-group">/</span>
+        <span class="crumb-group">Start</span>
+        <span class="sep sep-group">/</span>
+        <span class="current" aria-current="page">Overview</span>
+      </nav>
+      <div class="topbar-actions">
+        <button class="search-trigger" id="search-open" type="button" aria-label="Search documentation" title="Search documentation" aria-haspopup="dialog" aria-controls="search-modal">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search documentation…</span><kbd>/</kbd>
+        </button>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle color theme" title="Toggle color theme">
+          <svg class="theme-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg><svg class="theme-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+        </button>
+      </div>
+    </header>
+    <main class="content" id="main" tabindex="-1">
+      <header class="page-header">
+        <p class="eyebrow">Start · 01 / 10</p>
+        <h1>Weave Documentation</h1>
+        <p class="lede">A local-first related-document database for OKF bundles — understand what Weave does, how it works under the hood, and how to put it to work.</p>
+        <div class="page-meta">
+          <span class="meta-pill">weave dd51591 · docs 4760e21</span>
+          <span class="meta-pill">Updated 19 December 2026</span>
+          <span class="meta-pill">Static · accessible · offline</span>
+        </div>
+      </header>
+      <div class="content-grid">
+        <article class="prose" id="article">
+<section id="what-is-weave">
+  <h2 id="what-is-weave-heading">What is Weave?<a class="anchor" href="#what-is-weave-heading" aria-label="Permalink to What is Weave?">#</a></h2>
+  <p class="lead-in">Weave is a <strong>local-first related-document database</strong> for ordinary Markdown files arranged as OKF bundles. It reads the files you already write, extracts their metadata, links and structure, and turns them into a queried knowledge base — without a server, browser UI, account, telemetry or network dependency.</p>
+  <p>You point Weave at a folder of Markdown documents. It parses frontmatter and bodies, builds a graph from links and <code>related</code> entries, and indexes each concept for keyword, weighted fuzzy, BM25 lexical, hybrid and optional semantic search. The same parsed bundle can live only in memory for a quick one-off command, or be persisted in a bundle-scoped SQLite database for instant reads, incremental sync, explanation and machine integration.</p>
+  <p>The command-line binary is the product boundary. A transport-neutral operations layer powers both the <code>weave</code> CLI and an optional MCP server, so an agent can use the same operations as a person in a terminal. Optional capabilities are delivered by standalone <code>weave-&lt;name&gt;</code> subprocess extensions rather than bloating the core binary.</p>
+  <div class="pill-row">
+    <span class="pill good">Local-first</span>
+    <span class="pill good">Deterministic JSON envelopes</span>
+    <span class="pill accent">SQLite persistence</span>
+    <span class="pill accent">MCP server</span>
+    <span class="pill neutral">No telemetry</span>
+    <span class="pill neutral">No CGO</span>
+  </div>
+  <pre data-lang="sh"><code class="language-sh">weave ingest ~/notes --strict
+weave search ~/notes "token rotation"</code></pre>
+  <p>Those two commands are the intended path from a clean install to useful results. Everything else — graph navigation, audits, privacy directives, workspaces, extensions, explanations and agents — builds on that same model.</p>
+</section>
+
+<section id="why-weave">
+  <h2 id="why-weave-exists">Why Weave exists<a class="anchor" href="#why-weave-exists" aria-label="Permalink to Why Weave exists">#</a></h2>
+  <p>Plain Markdown folders are durable, portable and pleasant to own, but they are weak as a knowledge base. Finding a typo-tolerant match across titles, descriptions and bodies usually means trusting an untraceable external search service. Links between notes are visible to a human but rarely queryable. Quality problems such as missing keywords, broken links, orphan documents and schema violations are easy to miss. Sensitive snippets are either encrypted everywhere or left in plaintext.</p>
+  <p>Weave closes that gap inside the same local-files workflow:</p>
+  <div class="cards cols-2">
+    <div class="card">
+      <p class="card-kicker">Find</p>
+      <h3>Ranked, explainable retrieval</h3>
+      <p>Exact/prefix keywords, typo-tolerant fuzzy matching, calibrated BM25, hybrid ranking and optional embeddings. Ask <code>weave explain</code> why a result matched.</p>
+    </div>
+    <div class="card">
+      <p class="card-kicker">Connect</p>
+      <h3>A graph under the prose</h3>
+      <p>Concepts and edges come from Markdown links, <code>related</code> frontmatter and extension relations. Traverse backlinks, bounded neighborhoods and shortest paths.</p>
+    </div>
+    <div class="card">
+      <p class="card-kicker">Trust</p>
+      <h3>Auditable local index</h3>
+      <p>Audit conformance and quality gates locally, emit SARIF in CI, inspect every stored row in SQLite and keep full control of the files.</p>
+    </div>
+    <div class="card">
+      <p class="card-kicker">Extend</p>
+      <h3>Small core, rich edges</h3>
+      <p>AI enrichment, reranking, code analysis, git history, image metadata and alternate codecs live in separate extensions you install and trust deliberately.</p>
+    </div>
+  </div>
+  <p>Unlike a hosted knowledge tool, Weave keeps your Markdown files authoritative and treats SQLite as a rebuildable local index. Unlike a plain full-text index, it understands the OKF document model and exposes every score and stored field for inspection.</p>
+</section>
+
+<section id="how-it-works">
+  <h2 id="how-it-works-at-a-glance">How it works at a glance<a class="anchor" href="#how-it-works-at-a-glance" aria-label="Permalink to How it works at a glance">#</a></h2>
+  <p>Every command follows the same core pipeline. A <strong>bundle</strong> is a directory of Markdown documents. The parser turns each document into an <strong>OKF concept</strong> with validated frontmatter, body text and resolved links. The engine builds a concept graph and derived search structures from those concepts. For reads, the CLI either works transiently (<code>--no-db</code>) or loads the bundle from SQLite using its stored <code>bundle_root</code>.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 840 320" role="img" aria-labelledby="overview-flow-title overview-flow-desc">
+      <title id="overview-flow-title">Weave data flow at a glance</title>
+      <desc id="overview-flow-desc">Markdown files are parsed into concepts and validation, stored optionally in SQLite, indexed in memory for graph and search, and served through operations to the CLI and MCP server. Extension subprocesses plug into enrichment, scoring, codecs, sources and crypto.</desc>
+      <defs>
+        <marker id="arrow-overview" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--muted)"/>
+        </marker>
+        <marker id="arrow-overview-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--accent)"/>
+        </marker>
+      </defs>
+      <rect class="dg-box-soft" x="18" y="104" width="150" height="92" rx="12"/>
+      <text class="dg-strong" x="93" y="134" text-anchor="middle">Markdown bundle</text>
+      <text class="dg-small dg-muted" x="93" y="154" text-anchor="middle">OKF v0.2 files</text>
+      <text class="dg-small dg-muted" x="93" y="172" text-anchor="middle">frontmatter + links</text>
+
+      <line class="dg-line" x1="168" y1="150" x2="232" y2="150" marker-end="url(#arrow-overview)"/>
+      <rect class="dg-box-accent" x="242" y="96" width="160" height="108" rx="12"/>
+      <text class="dg-strong" x="322" y="126" text-anchor="middle">OKF parser</text>
+      <text class="dg-small" x="322" y="148" text-anchor="middle">validation profile</text>
+      <text class="dg-small" x="322" y="166" text-anchor="middle">concept metadata</text>
+      <text class="dg-small" x="322" y="184" text-anchor="middle">link extraction</text>
+
+      <line class="dg-line-accent" x1="402" y1="150" x2="466" y2="150" marker-end="url(#arrow-overview-accent)"/>
+      <rect class="dg-box" x="476" y="76" width="170" height="76" rx="12"/>
+      <text class="dg-strong" x="561" y="106" text-anchor="middle">In-memory engine</text>
+      <text class="dg-small dg-muted" x="561" y="126" text-anchor="middle">graph · nav · search</text>
+
+      <rect class="dg-box-warm" x="476" y="180" width="170" height="82" rx="12"/>
+      <text class="dg-strong" x="561" y="210" text-anchor="middle">SQLite index</text>
+      <text class="dg-small" x="561" y="230" text-anchor="middle">documents · edges · FTS</text>
+      <text class="dg-small" x="561" y="246" text-anchor="middle">postings · embeddings</text>
+
+      <line class="dg-line-accent" x1="646" y1="118" x2="706" y2="74" marker-end="url(#arrow-overview-accent)"/>
+      <line class="dg-line-accent" x1="646" y1="214" x2="706" y2="236" marker-end="url(#arrow-overview-accent)"/>
+
+      <rect class="dg-box-accent" x="716" y="26" width="108" height="102" rx="12"/>
+      <text class="dg-strong" x="770" y="66" text-anchor="middle">CLI</text>
+      <text class="dg-small dg-muted" x="770" y="88" text-anchor="middle">cmd/weave</text>
+      <text class="dg-small dg-muted" x="770" y="106" text-anchor="middle">JSON envelopes</text>
+
+      <rect class="dg-box-accent" x="716" y="196" width="108" height="102" rx="12"/>
+      <text class="dg-strong" x="770" y="236" text-anchor="middle">MCP server</text>
+      <text class="dg-small dg-muted" x="770" y="258" text-anchor="middle">stdio / TCP</text>
+      <text class="dg-small dg-muted" x="770" y="276" text-anchor="middle">tools + resources</text>
+
+      <rect class="dg-box-soft" x="476" y="12" width="170" height="42" rx="9" stroke-dasharray="5 4"/>
+      <text class="dg-small" x="561" y="38" text-anchor="middle">Optional weave-&lt;name&gt; extensions</text>
+      <line class="dg-line dg-dash" x1="561" y1="54" x2="561" y2="76" marker-end="url(#arrow-overview)"/>
+      <line class="dg-line dg-dash" x1="561" y1="262" x2="561" y2="288" marker-end="url(#arrow-overview)"/>
+      <text class="dg-small dg-muted" x="561" y="307" text-anchor="middle">enrich · rerank · score · tokenize · codecs · sources · crypto</text>
+      <line class="dg-line" x1="326" y1="204" x2="326" y2="150"/>
+    </svg>
+    <figcaption>The parser and engine are usable without a database; persistent storage and optional extension processes sit around the same operations layer.</figcaption>
+  </figure>
+  <p>Two commands share that pipeline: the normal CLI path opens the bundle in memory, while the persistent path reads or writes SQLite by <code>bundle_root</code>. When a bundle is indexed, documents live in <code>documents</code>, links in <code>edges</code>, lexical text in the <code>fts_documents</code> virtual table, fuzzy token postings in <code>search_tokens</code>, and optional vectors in per-space <code>vec0</code> tables. <a href="architecture.html">Architecture</a> shows the module boundaries; <a href="data-schema.html">Data &amp; schema</a> walks every table.</p>
+</section>
+
+<section id="capability-map">
+  <h2 id="capability-map-heading">Capabilities at a glance<a class="anchor" href="#capability-map-heading" aria-label="Permalink to Capabilities at a glance">#</a></h2>
+  <p>Each card opens the page that explains the capability in depth.</p>
+  <div class="cards cols-3">
+    <a class="card" href="getting-started.html">
+      <p class="card-kicker">Start</p>
+      <h3>Getting started</h3>
+      <p>Install a static binary, write a tiny OKF bundle, ingest it and run your first searches.</p>
+      <span class="card-link">Start the tutorial →</span>
+    </a>
+    <a class="card" href="capabilities.html">
+      <p class="card-kicker">Catalog</p>
+      <h3>Capabilities</h3>
+      <p>Every shipped surface, why it exists, which command or tool exposes it and where its limits are.</p>
+      <span class="card-link">Browse capabilities →</span>
+    </a>
+    <a class="card" href="architecture.html">
+      <p class="card-kicker">Understand</p>
+      <h3>Architecture</h3>
+      <p>Layers, packages, dependency rules, request lifecycles, extension IPC, watch mode and boundaries.</p>
+      <span class="card-link">See the architecture →</span>
+    </a>
+    <a class="card" href="data-schema.html">
+      <p class="card-kicker">Understand</p>
+      <h3>Data &amp; schema</h3>
+      <p>The OKF model, SQLite ERD, indexes, migrations v1–v13, stored JSON shapes and in-memory projections.</p>
+      <span class="card-link">Inspect the schema →</span>
+    </a>
+    <a class="card" href="search-ranking.html">
+      <p class="card-kicker">Understand</p>
+      <h3>Search &amp; ranking</h3>
+      <p>Exact/prefix keyword, fuzzy similarity, BM25, hybrid blends, semantic KNN, calibration and explain.</p>
+      <span class="card-link">Learn the scoring →</span>
+    </a>
+    <a class="card" href="extensions.html">
+      <p class="card-kicker">Extend</p>
+      <h3>Extensions</h3>
+      <p>Standalone subprocess binaries for AI, code analysis, git, images, codecs, enrichment, scoring and crypto.</p>
+      <span class="card-link">Explore extensions →</span>
+    </a>
+    <a class="card" href="mcp.html">
+      <p class="card-kicker">Integrate</p>
+      <h3>MCP server</h3>
+      <p>Expose search, show, graph, audit, explain and resources to agents over stdio or TCP — safely and read-only by default.</p>
+      <span class="card-link">Connect an agent →</span>
+    </a>
+    <a class="card" href="guides.html">
+      <p class="card-kicker">Apply</p>
+      <h3>Workflows &amp; recipes</h3>
+      <p>Personal research notes, team runbooks, codebases, sensitive knowledge, workspaces, CI and agent setups.</p>
+      <span class="card-link">Find a recipe →</span>
+    </a>
+    <a class="card" href="reference.html">
+      <p class="card-kicker">Reference</p>
+      <h3>CLI &amp; API reference</h3>
+      <p>All commands, flags, config keys, env vars, exit codes, error codes, envelopes and contracts.</p>
+      <span class="card-link">Open the reference →</span>
+    </a>
+  </div>
+</section>
+
+<section id="design-principles">
+  <h2 id="design-principles-heading">Design choices that shape everything<a class="anchor" href="#design-principles-heading" aria-label="Permalink to Design choices that shape everything">#</a></h2>
+  <div class="cards cols-2">
+    <div class="card">
+      <p class="card-kicker">Trust boundary</p>
+      <h3>Local-first by default</h3>
+      <p>No telemetry and no network calls are made by the core. SQLite, parsing, search, navigation, export and MCP run locally. Network access only happens when you explicitly install and invoke an extension such as <code>weave-ai</code>, and sending document bodies to an AI endpoint also requires an opt-in directive.</p>
+    </div>
+    <div class="card">
+      <p class="card-kicker">Interface</p>
+      <h3>One CLI, machine-readable envelopes</h3>
+      <p>Human output is concise and readable; for most result commands <code>--json</code> emits a deterministic <code>weave.cli/v1</code> envelope with stable exit and error codes. Documented exceptions at this snapshot: <code>completion</code> has no JSON mode, <code>workspace init --json</code>/<code>path --json</code> print bare objects, and some pre-dispatch, lock or missing-database failures write stderr only (see <a href="reference.html#quirk-notes">reference quirks</a>). JSON fields are additive within v1 and validated against published schemas.</p>
+    </div>
+    <div class="card">
+      <p class="card-kicker">Storage</p>
+      <h3>Files are the source; SQLite is an index</h3>
+      <p>Markdown files remain authoritative for source-backed documents. The SQLite database is a bundle-scoped, disposable index keyed by absolute normalized <code>bundle_root</code>. Delete it and rebuild from files at any time. <code>--no-db</code> proves the same engine works transiently.</p>
+    </div>
+    <div class="card">
+      <p class="card-kicker">Extensibility</p>
+      <h3>Extensions are separate processes</h3>
+      <p>Enrichment, reranking, scoring, tokenizers, codecs, embeddings, source providers and crypto providers speak a versioned JSON protocol over stdin/stdout. Extensions never link against core Go internals, are isolated by timeouts and output limits, and bundle-local binaries require explicit trust.</p>
+    </div>
+    <div class="card">
+      <p class="card-kicker">Privacy</p>
+      <h3>Directives, not guesses</h3>
+      <p>Frontmatter and inline comments declare <code>encrypt</code>, <code>tokenize</code> or <code>hash</code>. Encrypted bodies are excluded from search and redacted unless decrypted with a key. Tokenized and hashed text is searchable through deterministic aliases in BM25 queries — without storing plaintext or key material in the index. Persistent fuzzy indexing has snapshot limitations for inline directives; the <a href="guides.html#privacy">privacy recipe</a> explains safe practice.</p>
+    </div>
+    <div class="card">
+      <p class="card-kicker">Observability</p>
+      <h3>Ranking is inspectable</h3>
+      <p>Every search response exposes its component lists, normalized scores and matched fields. <code>weave explain</code> breaks a result down per keyword token, field and BM25 term, and the calibration corpus guards ranking behavior against accidental drift.</p>
+    </div>
+  </div>
+</section>
+
+<section id="quick-tour">
+  <h2 id="quick-tour-heading">A five-minute tour<a class="anchor" href="#quick-tour-heading" aria-label="Permalink to A five-minute tour">#</a></h2>
+  <p>Create a folder with two linked OKF documents, <code>oauth-token-rotation.md</code> and <code>token-storage.md</code>:</p>
+  <pre data-lang="markdown"><code class="language-markdown">---
+type: Concept
+title: "OAuth token rotation"
+keywords: [oauth, tokens, security]
+---
+
+Rotate signing keys every thirty days. See [Token storage](token-storage.md).
+</code></pre>
+  <pre data-lang="markdown"><code class="language-markdown">---
+type: Concept
+title: "Token storage"
+keywords: [tokens, storage]
+---
+
+Store signing keys in the hardware-backed secret manager.
+</code></pre>
+  <pre data-lang="sh"><code class="language-sh"># Parse and validate without creating a database
+weave parse ~/notes --no-db
+
+# Persist the bundle in the default index (~/.weave/index.db)
+weave ingest ~/notes --strict
+
+# Explicit hybrid search: 50% normalized BM25 + 50% weighted fuzzy
+weave search ~/notes "oauth token" --mode hybrid --json
+
+# Inspect why the first result ranked where it did
+weave explain ~/notes "oauth token" --top-k 5
+
+# Navigate the link graph and check bundle quality
+weave backlinks ~/notes token-storage
+weave audit ~/notes --fail-on warning</code></pre>
+  <p>Pass <code>--mode hybrid</code> explicitly for the calibrated BM25 + fuzzy blend; at this snapshot a bare <code>weave search</code> uses the legacy keyword + fuzzy hybrid unless the config/env explicitly sets <code>search_mode</code> (<a href="search-ranking.html#hybrid-legacy">details</a>). The rest of the manual goes deeper: <a href="getting-started.html">Getting started</a> installs the binary and builds a first bundle step by step; <a href="search-ranking.html">Search &amp; ranking</a> derives the scores; <a href="architecture.html">Architecture</a> explains how data moves between layers; <a href="data-schema.html">Data &amp; schema</a> documents every table and field.</p>
+</section>
+
+<section id="who-it-is-for">
+  <h2 id="who-it-is-for-heading">Who is it for?<a class="anchor" href="#who-it-is-for-heading" aria-label="Permalink to Who is it for?">#</a></h2>
+  <div class="cards cols-2">
+    <div class="card">
+      <p class="card-kicker">Researchers &amp; note-takers</p>
+      <h3>Your Markdown folder, finally queryable</h3>
+      <p>Keep notes as plain files and add a small frontmatter header. Use keyword, fuzzy and BM25 search, backlinks, pathfinding and audit checks locally. Export or delete the index at any time; files stay portable.</p>
+      <p class="card-meta">Start with <a href="guides.html#personal-knowledge">Personal knowledge</a>.</p>
+    </div>
+    <div class="card">
+      <p class="card-kicker">Platform &amp; docs teams</p>
+      <h3>Turn docs and runbooks into a checked graph</h3>
+      <p>Enforce <code>type</code>/<code>keywords</code>, per-type frontmatter schemas and link integrity in CI with <code>weave audit</code> and SARIF output. Persist one bundle or many repositories in a shared index and query related incidents, decisions and services.</p>
+      <p class="card-meta">Start with <a href="guides.html#team-runbooks">Team runbooks</a>.</p>
+    </div>
+    <div class="card">
+      <p class="card-kicker">Codebase teams</p>
+      <h3>Project code and history as first-class documents</h3>
+      <p>The <code>weave-code</code> extension analyzes eleven languages into symbols and relations; <code>weave-git</code> adds commit and ref provenance. Search and relate across docs, code and history with the same operations.</p>
+      <p class="card-meta">See <a href="extensions.html#first-party-extensions">Extensions</a> and <a href="guides.html#codebases">Codebase workflows</a>.</p>
+    </div>
+    <div class="card">
+      <p class="card-kicker">Agent &amp; tool builders</p>
+      <h3>A deterministic tool surface for agents</h3>
+      <p>Run <code>weave mcp --stdio</code> or TCP with a fixed set of read-only knowledge tools and resources, or enable <code>--allow-write</code> with a persistent database for stored knowledge. Each tool maps to the same operations layer and JSON schemas used by the CLI; not every CLI operation is exposed.</p>
+      <p class="card-meta">Start with <a href="mcp.html">MCP server</a>.</p>
+    </div>
+    <div class="card">
+      <p class="card-kicker">Privacy-sensitive teams</p>
+      <h3>Index without exposing secrets</h3>
+      <p>Declare encrypt, tokenize and hash policies per document or inline span. Search stays useful on tokenized/hashed text while encrypted bodies stay redacted and unindexed until a key is supplied. Local AES-256-GCM and HMAC-SHA256 work with no external provider.</p>
+      <p class="card-meta">Start with <a href="guides.html#privacy">Sensitive knowledge</a>.</p>
+    </div>
+    <div class="card">
+      <p class="card-kicker">AI-curious teams</p>
+      <h3>Optional semantic and AI layers</h3>
+      <p>Keep the core fast and offline. Install <code>weave-ai</code> for embeddings, semantic search and reranking, and opt documents into AI sending deliberately. If an extension is missing or fails, core search still works with warnings.</p>
+      <p class="card-meta">Start with <a href="extensions.html#weave-ai">Weave AI</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section id="limits">
+  <h2 id="limits-heading">What Weave is not<a class="anchor" href="#limits-heading" aria-label="Permalink to What Weave is not">#</a></h2>
+  <div class="split">
+    <div>
+      <h3 id="intentional-non-goals">Intentional non-goals<a class="anchor" href="#intentional-non-goals" aria-label="Permalink to Intentional non-goals">#</a></h3>
+      <ul class="crosses">
+        <li>No browser UI, HTTP API, daemon or mounted filesystem.</li>
+        <li>No hosted service, telemetry or background network activity.</li>
+        <li>No forced database: <code>--no-db</code> keeps reads transient.</li>
+        <li>No silent ranking changes: calibration and golden tests guard search behavior.</li>
+        <li>No extension code linked into core; extensions are discovered executables with explicit trust for bundle-local copies.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 id="boundaries-to-remember">Boundaries to remember<a class="anchor" href="#boundaries-to-remember" aria-label="Permalink to Boundaries to remember">#</a></h3>
+      <ul class="crosses">
+        <li>Encrypted bodies are intentionally excluded from search and snippets.</li>
+        <li>Semantic search is optional and requires an embedder extension and stored embeddings.</li>
+        <li>Extensions are trusted local programs — some, like <code>weave-ai</code>, can make network calls when you invoke them.</li>
+        <li>A workspace has one writer at a time; concurrent writers get <code>INDEX_LOCKED</code>.</li>
+        <li>SQLite is a rebuildable index, not an archival format for source-backed files.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="documentation-map">
+  <h2 id="documentation-map-heading">Documentation map<a class="anchor" href="#documentation-map-heading" aria-label="Permalink to Documentation map">#</a></h2>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Documentation map # table">
+    <table>
+      <th scope="col"ead><tr><th scope="col">Page</th><th scope="col">Read it when you want to…</th></tr></thead>
+      <tbody>
+        <tr><td><a href="getting-started.html">Getting started</a></td><td>Install, create a valid first bundle, ingest it and run the core commands.</td></tr>
+        <tr><td><a href="capabilities.html">Capabilities</a></td><td>See the full catalog of what ships, what each feature solves and how to invoke it.</td></tr>
+        <tr><td><a href="architecture.html">Architecture</a></td><td>Understand layers, packages, request lifecycles, extension IPC and security boundaries.</td></tr>
+        <tr><td><a href="data-schema.html">Data &amp; schema</a></td><td>Inspect the OKF model, SQLite tables, indexes, migrations and stored JSON.</td></tr>
+        <tr><td><a href="search-ranking.html">Search &amp; ranking</a></td><td>Derive keyword, fuzzy, BM25, hybrid and semantic scores and read explanations.</td></tr>
+        <tr><td><a href="extensions.html">Extensions</a></td><td>Use, understand, trust or build subprocess extensions and inspect each first-party extension.</td></tr>
+        <tr><td><a href="mcp.html">MCP server</a></td><td>Connect agents over stdio/TCP, choose read-only vs write access, and use resources.</td></tr>
+        <tr><td><a href="guides.html">Workflows &amp; recipes</a></td><td>Apply Weave to real personal, team, code, privacy and agent workflows.</td></tr>
+        <tr><td><a href="reference.html">CLI &amp; API reference</a></td><td>Look up commands, flags, config, exit/error codes, envelopes and MCP/extension surfaces.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+        </article>
+        <aside class="toc" aria-label="On this page">
+          <p class="toc-title">On this page</p>
+          <nav id="toc-nav" aria-label="Section navigation">
+<a class="level-2" href="#what-is-weave-heading">What is Weave?</a>
+<a class="level-2" href="#why-weave-exists">Why Weave exists</a>
+<a class="level-2" href="#how-it-works-at-a-glance">How it works at a glance</a>
+<a class="level-2" href="#capability-map-heading">Capabilities at a glance</a>
+<a class="level-2" href="#design-principles-heading">Design choices that shape everything</a>
+<a class="level-2" href="#quick-tour-heading">A five-minute tour</a>
+<a class="level-2" href="#who-it-is-for-heading">Who is it for?</a>
+<a class="level-2" href="#limits-heading">What Weave is not</a>
+<a class="level-3" href="#intentional-non-goals">Intentional non-goals</a>
+<a class="level-3" href="#boundaries-to-remember">Boundaries to remember</a>
+<a class="level-2" href="#documentation-map-heading">Documentation map</a>
+          </nav>
+        </aside>
+      </div>
+      <nav class="page-nav" aria-label="Previous and next pages">
+        <span></span>
+        <a class="next" href="getting-started.html"><span class="dir">Next →</span><span class="title">Getting started</span></a>
+      </nav>
+      <footer class="site-footer">
+        <p><strong>Weave documentation</strong> · Snapshot weave dd51591 · docs 4760e21 · Updated 19 December 2026. This site runs entirely offline.</p>
+        <p>Behavioral contracts live in <a href="https://github.com/prulloac/weave-docs/tree/main/specs">weave-docs/specs</a>; implementation and tests live in <a href="https://github.com/prulloac/weave">prulloac/weave</a>. Report documentation issues in the Weave issue tracker.</p>
+      </footer>
+    </main>
+  </div>
+</div>
+<div class="nav-scrim" id="nav-scrim" hidden></div>
+<div class="search-modal" id="search-modal" hidden>
+  <div class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-title">
+    <div class="search-head">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <h2 class="sr-only" id="search-title">Search documentation</h2>
+      <input id="search-input" type="search" placeholder="Search features, commands, tables, concepts…" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search documentation" aria-autocomplete="list" aria-expanded="true" aria-controls="search-results" aria-activedescendant="">
+      <button class="search-close" id="search-close" type="button" aria-label="Close search">Esc</button>
+    </div>
+    <div class="search-results" id="search-results" role="listbox" aria-label="Search results"></div>
+    <p class="sr-only" id="search-status" role="status" aria-live="polite"></p>
+    <div class="search-foot">
+      <span>↑ ↓ navigate</span><span>Enter open</span><span>Esc close</span><span>Works offline</span>
+    </div>
+  </div>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/docs.js" defer></script>
+</body>
+</html>
