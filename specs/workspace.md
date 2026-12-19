@@ -149,8 +149,12 @@ Migration from v8 to v9:
 3. Existing path sources keep their rows and backfill to `provider='path'`.
 
 Migration from v9 to v10 adds `extension_artifacts` and `extension_relations`, both keyed by
-`bundle_root`. Existing rows are untouched. Migration from v7 to v8 still creates `sources` and
-backfills aliases first, then the later migrations apply the provider columns and extension tables.
+`bundle_root`. Existing rows are untouched. Migration from v10 to v11 adds bundle tokenizer
+identity columns (`tokenizer_name`, `tokenizer_version`, `tokenizer_cache_key`, `tokenizer_id` on
+`bundles`) and `search_keywords_json` on `documents` for the
+[Pluggable Tokenizer Role](tokenizer.md); it does not alter `sources` or source rows. Migration
+from v7 to v8 still creates `sources` and backfills aliases first, then the later migrations apply
+the provider columns, extension tables and tokenizer columns.
 
 Extension-owned data:
 

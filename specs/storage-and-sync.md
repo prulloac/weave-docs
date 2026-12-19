@@ -39,15 +39,19 @@ The database records its own schema version with `PRAGMA user_version` (starting
 migrations bump this number independently of the product version and `weave.contract/v1`; a binary
 refuses to open a database with a newer `user_version`.
 
-Current schema is **8**. Version 4 adds `search_tokens` (`bundle_root`, `field`, `token`,
+Current schema is **11**. Version 4 adds `search_tokens` (`bundle_root`, `field`, `token`,
 `postings` BLOB) for the persistent fuzzy/hybrid path. Version 5 adds `search_vocabulary`
 (`bundle_root`, `field`, `token`) so fuzzy queries only load postings for candidate tokens. Version
 6 adds `extension_data`; version 7 adds generic blob metadata, the `body_raw`/`body_compressed`
 split, the per-bundle asset filter, durable embeddings and the embedding space registry; version 8
 adds the workspace source registry (`sources`), specified in
-[Workspace and Source Registry](workspace.md). Older databases migrate automatically; new tables
-start empty, and fuzzy/hybrid search falls back to the in-memory engine until the next ingest,
-rebuild or sync populates them.
+[Workspace and Source Registry](workspace.md); version 9 adds source provider metadata (`provider`,
+`metadata_json`); version 10 adds extension artifacts and relation defaults; version 11 records
+per-bundle tokenizer identity (`tokenizer_name`, `tokenizer_version`, `tokenizer_cache_key`,
+`tokenizer_id`) and per-document tokenizer search keywords (`search_keywords_json`). Older
+databases migrate automatically; new tables start empty, new columns use their defaults, and
+fuzzy/hybrid search falls back to the in-memory engine until the next ingest, rebuild or sync
+populates them.
 
 ```sql
 -- 0. Bundle Registry
@@ -173,7 +177,12 @@ can be rebuilt.
 The workspace source registry (`sources`, created in schema v8) is specified in
 [Workspace and Source Registry](workspace.md). Schema v9 adds the explicit `provider` column and
 versioned `metadata_json` for git provenance; schema v10 adds extension artifacts and relation
-defaults. Older schemas cannot be reopened after migration.
+defaults; schema v11 adds bundle tokenizer identity metadata (`tokenizer_name`,
+`tokenizer_version`, `tokenizer_cache_key`, `tokenizer_id`) for
+[Pluggable Tokenizer Role](tokenizer.md) and per-document `search_keywords_json` for tokenizer
+index terms. Version 11 is additive:
+existing bundles default to empty tokenizer metadata, existing documents default to `[]` search
+keywords, and the built-in path is unchanged. Older schemas cannot be reopened after migration.
 
 ---
 
@@ -349,7 +358,7 @@ func (s *Store) Close() error
 
 ### 5.4 Schema Version
 
-- The current schema is `PRAGMA user_version = 8`.
+- The current schema is `PRAGMA user_version = 11`.
 - Older databases migrate automatically through each migration step.
 - A binary refuses to open a database with a newer `user_version` and exits `2` with
   `INVALID_REQUEST`.
