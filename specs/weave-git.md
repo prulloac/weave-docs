@@ -511,7 +511,8 @@ Rules:
 
 ### 10.4 Source registry schema
 
-The workspace source registry is extended in schema v9:
+The workspace source registry gained these columns in schema v9; they persist unchanged through the
+current schema v12 (see [Workspace](workspace.md) for later migrations):
 
 ```sql
 provider TEXT NOT NULL DEFAULT 'path',
@@ -548,7 +549,8 @@ Rules:
   separate columns.
 - Metadata never contains credentials, tokens or full command output.
 - Existing path sources backfill to `provider='path'` and `metadata_json='{}'`.
-- Older binaries cannot open a v9 database; upgrading is one-way for the local index.
+- Older binaries cannot open a schema newer than they support (v9 introduced source-provider columns);
+  upgrading is one-way for the local index.
 
 ## 11. Security, Privacy and Limits
 
