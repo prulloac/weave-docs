@@ -8,11 +8,11 @@ tags:
   - "cli"
   - "mcp"
   - "export"
-  - "draft"
+  - "knowledge"
 generated:
   by: opencode/deepseek-v4.1-flash
   at: "2026-12-18T00:00:00Z"
-status: draft
+status: stable
 ---
 
 # Specification: Stored Knowledge

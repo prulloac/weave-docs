@@ -178,7 +178,7 @@ remains the compatibility promise.
 | Privacy | 0.7 explicit encrypt/tokenize/hash directives |
 | Extensions | 0.7 subprocess IPC over `weave.cli/v1` |
 | Blob assets | 0.7 opaque blob documents with `content_metadata`; media semantics stay in extensions |
-| Workspaces | 0.7 manifest plus persisted `sources` registry (created in schema v8; current schema v11) and one index per workspace |
+| Workspaces | 0.7 manifest plus persisted `sources` registry (created in schema v8; current schema v12) and one index per workspace |
 | Scoring | Opt-in `--scorer` extensions reorder a bounded candidate set with a configurable blend; default ranking unchanged |
 | Integration | CLI first; Go package optional; MCP tools, transport, resources, multi-source and sensitive access shipped |
 | Source providers | Git and future source providers resolve URIs into snapshots before analysis; core stays local-first |

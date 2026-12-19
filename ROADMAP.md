@@ -10,9 +10,10 @@ ingestion, privacy directives, body compression, extension IPC with enrichment/r
 assets, codecs, embeddings, semantic search, pluggable scoring, code knowledge, git sources, release
 automation, the MCP server, the generic extension output boundary, extension conformance checks,
 descriptor requirement enforcement, search field filters, graph export, source snapshot diff and the
-extension role table are shipped. The 0.13 feature set shipped in v0.13.0; watch event delivery and
-the extension scaffold command are implemented on `main` for the next pre-1.0 line, remaining
-optimization budgets and MCP polish follow, and 1.0 remains the stability target.
+extension role table are shipped. The 0.13 feature set shipped in v0.13.0; watch event delivery,
+the extension scaffold command and stored knowledge writes are implemented on `main` for the next
+pre-1.0 line, remaining optimization budgets and MCP polish follow, and 1.0 remains the stability
+target.
 
 ## 1. What Weave Is
 
@@ -280,7 +281,7 @@ is the completeness check: no feature is considered planned until it appears her
 | 58 | Pluggable tokenizer role | [tokenizer.md](specs/tokenizer.md) | Tier 15 | BM25, extension runner | 0.13 / Tier 15 | shipped |
 | 59 | Document move with link rewriting | [document-move.md](specs/document-move.md) | Tier 15 | parser, graph, storage | 0.13 / Tier 15 | shipped |
 | 60 | Per-type frontmatter schemas | [per-type-schemas.md](specs/per-type-schemas.md) | Tier 15 | parser, audit, ingest | 0.13 / Tier 15 | shipped |
-| 61 | Stored knowledge writes | [stored-knowledge.md](specs/stored-knowledge.md) | Tier 15 | persistent storage, operations, MCP, export | Next / Tier 15 | planned |
+| 61 | Stored knowledge writes | [stored-knowledge.md](specs/stored-knowledge.md) | Tier 15 | persistent storage, operations, MCP, export | Next / Tier 15 | in progress |
 
 Rules:
 

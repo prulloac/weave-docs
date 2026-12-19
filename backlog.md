@@ -375,7 +375,7 @@ the roadmap. Git-specific capabilities such as snapshot diff belong to `weave-gi
 | SARIF output for `weave audit` to surface gate failures in code-scanning UIs. Implemented with deterministic mapping and `--out` | [sarif-output.md](specs/sarif-output.md) | - | x | x | x | done |
 | Enrichment caching by content hash, with `--force` to bypass and an optional manifest `cache_key`. Implemented with file-producing responses excluded | [enrichment-caching.md](specs/enrichment-caching.md) | - | x | x | x | done |
 | Pluggable tokenizer role for stemming and query expansions; the index records the tokenizer identity. Implemented with `--no-db` fallback | [tokenizer.md](specs/tokenizer.md) | - | x | x | x | done |
-| Stored knowledge writes: direct CLI/MCP writes of structured Markdown knowledge into persistent SQLite without source files, deterministic/explicit IDs, opt-in MCP write tool and OKF export | [stored-knowledge.md](specs/stored-knowledge.md) | - | - | - | - | backlog |
+| Stored knowledge writes: direct CLI/MCP writes of structured Markdown knowledge into persistent SQLite without source files, deterministic/explicit IDs, opt-in MCP write tool and OKF export. Implemented in `weave` with schema v12 inline origin, CLI `store`, `weave_store` behind `--allow-write`, and raw/encrypted export | [stored-knowledge.md](specs/stored-knowledge.md) | - | x | x | x | review |
 
 ## Cross-cutting
 
@@ -629,10 +629,11 @@ release does. A confirmed defect fix also restarts the 30-day window, and the ea
 
 Checked against the code, tags and migrations before any item was started:
 
-- **Schema:** `storage/sqlite/schema.go` sets `schemaVersion = 11`. v8 creates the `sources` registry,
+- **Schema:** `storage/sqlite/schema.go` sets `schemaVersion = 12`. v8 creates the `sources` registry,
   v9 adds `provider` and `metadata_json`, v10 adds `extension_artifacts` and `extension_relations`,
-  and v11 adds bundle tokenizer identity columns plus document `search_keywords_json`. Three specs
-  and the architecture index named v10 for the registry; they are corrected in this commit.
+  v11 adds bundle tokenizer identity columns plus document `search_keywords_json`, and v12 adds
+  per-document `origin` (`file` default, `inline` for stored knowledge). Three specs and the
+  architecture index named v10 for the registry; they are corrected in this commit.
 - **Product version:** no version is stored in code. `release.yml` injects the git tag into
   `weave version` with `-X main.version`. The latest tag is `v0.10.1`. Remaining drift is listed in the
   Tier 13 version rows: ADR 0009, architecture key decisions, the ROADMAP §2 and §3 headings and the
