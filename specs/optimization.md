@@ -89,7 +89,9 @@ Measured on the standard CI runner with the 10,000-document corpus unless noted:
 
 ### 2.4 Maintainability targets
 
-- No Go source file above 600 lines; any file that grows past it must be split in the same PR.
+- No Go source file above 1,200 lines; any file that grows past it must be split in the same PR.
+  Completed hotspot splits target lower per-file limits, such as storage files at or below 600
+  lines.
 - Completed hotspot splits: `storage/sqlite` (`store`, `schema`, `write`, `sync`, `read`, `fts`,
   `enrichment`), `engine/operations` (`execute`, `read`, `write`, `search`, `extensions`, `multi`,
   `multi_read`, `multi_target`, `multi_write`, `export`, `helpers`) and `cmd/weave` (`main`,

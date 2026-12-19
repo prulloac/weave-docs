@@ -53,8 +53,9 @@ weave graph <path> --format dot|mermaid|graphml [--relation <kind,...>] [--out <
 ### 2.4 Format rules
 
 - DOT: node identifiers and labels are quoted, and `"` and `\` are escaped.
-- Mermaid: node identifiers are rewritten to `[A-Za-z0-9_]` and the original identifier is kept as the
-  label. Labels escape Mermaid-reserved characters.
+- Mermaid: nodes use generated identifiers `n0`, `n1`, … in sorted order; the label is the title
+  when present, otherwise the identifier. Labels replace `"` with `#quot;`, remove carriage
+  returns and replace newlines with spaces; edge labels use the same escaping.
 - GraphML: well-formed XML, one `key` for the label and one for the relation kind, with all text escaped.
 
 ## 3. Errors

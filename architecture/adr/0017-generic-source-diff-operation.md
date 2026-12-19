@@ -69,3 +69,9 @@ runs in the provider can reuse that cache and serve providers other than git lat
   `SOURCE_DIFF_FAILED` and leaves the bundle untouched.
 - Snapshot retention becomes user-visible: diffing two old snapshots requires the provider cache to
   still hold them.
+
+## Errata (2026-12-19): Provider failure code
+
+The Consequences section names `SOURCE_DIFF_FAILED` for a provider that cannot resolve a ref. The
+implemented contract maps provider diff failures to `EXTENSION_FAILED`; see
+[Source Snapshot Diff](../../specs/source-diff.md). The decision is unchanged.

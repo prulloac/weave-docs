@@ -30,7 +30,8 @@ There is no UI or graph serialization for a lens.
 ```text
 engine/graph/
 ├── build.go       # Build, node/edge assembly, dangling links, sorting
-└── traverse.go    # FindPath, Neighbors, OrphanNodes, counts
+├── export.go      # DOT, Mermaid and GraphML rendering
+└── traverse.go    # DefaultRelations, FindPath/FindPathWithOptions, Neighbors/NeighborsWithOptions, OrphanNodes, counts
 ```
 
 ## 3. Contracts
@@ -142,11 +143,13 @@ func SortedEdges(graph *Graph) []contractv1.GraphEdge
 
 ```go
 type TraversalOptions struct {
-    Relations []string // empty means the default relation set
+    Relations []contractv1.RelationKind // empty means the default relation set
 }
 
-func FindPath(graph *Graph, from, to string, options TraversalOptions) []string
-func Neighbors(graph *Graph, id string, options TraversalOptions) []string
+func FindPath(graph *Graph, from, to string) []string
+func FindPathWithOptions(graph *Graph, from, to string, options TraversalOptions) []string
+func Neighbors(graph *Graph, id string) []string
+func NeighborsWithOptions(graph *Graph, id string, options TraversalOptions) []string
 func OrphanNodes(graph *Graph) []string
 func NodeCount(graph *Graph) int
 func EdgeCount(graph *Graph) int
@@ -159,8 +162,11 @@ Default relation set: `link`, `related`, `imports`, `declares`, `inherits`, `imp
 ### 3.6 CLI Filtering
 
 `weave path`, `weave relate` and `weave graph` accept `--relation <kind,...>`. The flag replaces the
-default set and is validated against the complete relation list. An unknown kind is `INVALID_REQUEST`
-with exit `2`. `weave graph` filters its edge list; `weave path` and `weave relate` restrict
+default set and each name is validated against the contract relation-name pattern (a lowercase
+letter followed by lowercase letters, digits or underscores, maximum 64 bytes), which admits
+extension relation kinds. An invalid name is `INVALID_REQUEST` with exit `2`. When no flag is given,
+the default set combines `graph.DefaultRelations` with any persisted extension default relations
+for the active index. `weave graph` filters its edge list; `weave path` and `weave relate` restrict
 traversal. Node counts, degree counts and orphan detection always use the full graph.
 
 ## 4. Data Flow

@@ -405,6 +405,28 @@ Complete:
 
 Deferred: `--stdio` and the TCP MCP transport.
 
+## Amendment (2026-12-19): Later retrieval layers
+
+This accepted decision remains in force and is extended, not reversed, by later additive layers:
+
+- SQLite persistence and incremental sync add an optional durable store while the in-memory
+  `--no-db` path and search contract remain; see
+  [Storage & Sync](../../specs/storage-and-sync.md) and
+  [ADR 0005](0005-embeddings-and-cgo-free-vec0-index.md).
+- Durable embeddings and per-space `vec0` semantic search add `--mode semantic`; see
+  [Embeddings](../../specs/embeddings.md).
+- MCP serves the same operations over stdio and TCP for in-memory and persistent bundles, and
+  stored knowledge writes are opt-in through `--allow-write`; see
+  [MCP Server](../../specs/mcp-server.md), [Stored Knowledge](../../specs/stored-knowledge.md) and
+  [ADR 0007](0007-workspace-and-source-registry.md).
+- Persistent hybrid ranking is 50/50 BM25 + fuzzy while `--no-db` keeps 50/50 keyword + fuzzy;
+  pluggable scoring, reranking and field filters are additive. See
+  [BM25 Ranking](../../specs/bm25-ranking.md),
+  [Pluggable Scoring](../../specs/extension-scoring.md) and
+  [Search Field Filters](../../specs/search-field-filters.md).
+
+The earlier deferred `--stdio` and TCP MCP transports are now implemented by the MCP server.
+
 ## Related Documents
 
 - [Architecture index](../index.md)

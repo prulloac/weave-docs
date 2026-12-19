@@ -481,7 +481,8 @@ weave extensions check <name> [<path>] [--timeout 5s] [--json]
 
 - Manifests may declare `version`, the extension's semantic version, and `protocols`, a list of
   protocol identifiers the extension speaks, for example `["weave.cli/v1"]`. Core ignores protocol
-  identifiers it does not know; `extensions check` reports them.
+  identifiers it does not know; `extensions check` reports them. Protocol identifiers are exact
+  strings today; declared protocol ranges are a future addition, not negotiated.
 - Each `requires` entry names a dependency and a `min_version`. The dependency is `weave` (the running
   core) or another extension by name. Versions are compared with semantic versioning.
 - A requirement is unsatisfied when the dependency is missing, when its version is below `min_version`,
@@ -504,7 +505,7 @@ weave extensions check <name> [<path>] [--timeout 5s] [--json]
   recorded in [ADR 0014](../architecture/adr/0014-extension-requirement-enforcement.md) before the
   behavior is implemented.
 
-### 2.10 Installation (proposal)
+### 2.10 Installation (proposal — not current behavior)
 
 > **Proposal, not current behavior.** `weave` has no extension install step today. The installers in
 > this repository place only the `weave` binary, and extension installers live in their own repositories.

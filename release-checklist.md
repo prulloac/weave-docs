@@ -23,8 +23,9 @@ This checklist records the release state. Tag and publish steps are owner action
 - `weave-git` v0.12.0 requires `weave >= 0.11.0`; it is tested with `weave v0.13.0`. `weave-code`
   remains at v0.11.0, `weave-ai` at v0.9.0, and `weave-codec-lz4` and `weave-image` at v0.8.0.
 - Publishing remains manual; a tag push only creates a draft release.
-- Remaining 0.13 work: none. The next line is the 1.0 stability gate; watch event delivery and the
-  performance optimization program remain post-1.0 work.
+- Remaining 0.13 work: none. The next line is the 1.0 stability gate; watch event delivery, the
+  extension scaffold command and stored knowledge writes are implemented on `main` for the next
+  pre-1.0 line, and the remaining performance optimization program is post-1.0 work.
 
 ## 1.0 stability window
 

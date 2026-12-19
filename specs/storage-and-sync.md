@@ -55,7 +55,7 @@ defaults, and fuzzy/hybrid search falls back to the in-memory engine until the n
 or sync populates them.
 
 ```sql
--- 0. Bundle Registry
+-- 0. Bundle Registry (v1; tokenizer identity in v11)
 CREATE TABLE IF NOT EXISTS bundles (
     bundle_root TEXT PRIMARY KEY,        -- Absolute normalized bundle root
     mode TEXT NOT NULL DEFAULT 'strict', -- strict | permissive
@@ -63,19 +63,25 @@ CREATE TABLE IF NOT EXISTS bundles (
     index_json TEXT NOT NULL,            -- Serialized []IndexEntry
     validation_json TEXT NOT NULL,       -- Serialized Validation
     asset_types_json TEXT NOT NULL DEFAULT '[]', -- Resolved blob filter; [] = Markdown-only
+    tokenizer_name TEXT NOT NULL DEFAULT '',     -- v11; empty means legacy/builtin
+    tokenizer_version TEXT NOT NULL DEFAULT '',
+    tokenizer_cache_key TEXT NOT NULL DEFAULT '',
+    tokenizer_id TEXT NOT NULL DEFAULT '',
     updated_at INTEGER NOT NULL
 );
 
--- 1. Document Registry
+-- 1. Document Registry (v1; additive columns through v12)
 CREATE TABLE IF NOT EXISTS documents (
     bundle_root TEXT NOT NULL,
     id TEXT NOT NULL,                    -- Relative path or explicit bundle ID
     file_path TEXT NOT NULL,             -- Path relative to bundle root
+    origin TEXT NOT NULL DEFAULT 'file', -- v12: file | inline
     content_hash TEXT NOT NULL,          -- SHA-256 of raw file content
     title TEXT NOT NULL,
     description TEXT,
     doc_type TEXT,                       -- OKF type (e.g. runbook, spec, adr)
     keywords_json TEXT NOT NULL,         -- Serialized []string
+    search_keywords_json TEXT NOT NULL DEFAULT '[]', -- v11: tokenizer index terms
     frontmatter_json TEXT NOT NULL,      -- Serialized map[string]any
     tags_json TEXT NOT NULL,             -- Serialized []string
     status TEXT,                         -- draft | stable | deprecated
@@ -89,6 +95,12 @@ CREATE TABLE IF NOT EXISTS documents (
     size INTEGER NOT NULL DEFAULT 0,     -- Original body bytes
     stored_size INTEGER NOT NULL DEFAULT 0, -- Stored body bytes
     privacy_policy TEXT DEFAULT 'none',  -- none | encrypt | tokenize | hash | mixed
+    privacy_provider TEXT DEFAULT '',
+    privacy_key_id TEXT DEFAULT '',
+    privacy_provider_name TEXT DEFAULT '',
+    privacy_key_version INTEGER DEFAULT 0,
+    redacted INTEGER DEFAULT 0,
+    privacy_spans_json TEXT DEFAULT '[]',
     updated_at INTEGER NOT NULL,         -- Unix timestamp of sync
     CHECK ((body_raw IS NULL) != (body_compressed IS NULL)),
     CHECK ((body_raw IS NOT NULL AND body_codec IS NULL)
@@ -103,7 +115,7 @@ CREATE TABLE IF NOT EXISTS edges (
     bundle_root TEXT NOT NULL,
     source_id TEXT NOT NULL,
     target_id TEXT NOT NULL,
-    edge_type TEXT NOT NULL,             -- link | related | imports | declares | references | calls | inherits | implements
+    edge_type TEXT NOT NULL,             -- link | related | contains | depends_on | parent_of | imports | declares | references | calls | inherits | implements
     dangling INTEGER DEFAULT 0,          -- 1 if target does not resolve
     PRIMARY KEY (bundle_root, source_id, target_id, edge_type),
     FOREIGN KEY (bundle_root, source_id)
@@ -118,8 +130,8 @@ CREATE VIRTUAL TABLE IF NOT EXISTS fts_documents USING fts5 (
     bundle_root UNINDEXED,
     id UNINDEXED,
     title,
-    description,
     keywords,
+    description,
     body,
     tokenize = 'porter unicode61'
 );
@@ -133,7 +145,43 @@ CREATE VIRTUAL TABLE IF NOT EXISTS fts_trigrams USING fts5 (
     tokenize = 'trigram'
 );
 
--- 5. Extension Enrichments (Key-Value Keyed by Provider)
+-- 5. Persistent Fuzzy Search Postings (v4, v5)
+CREATE TABLE IF NOT EXISTS search_tokens (
+    bundle_root TEXT NOT NULL,
+    field TEXT NOT NULL,
+    token TEXT NOT NULL,
+    postings BLOB NOT NULL,
+    PRIMARY KEY (bundle_root, field, token)
+);
+
+CREATE TABLE IF NOT EXISTS search_vocabulary (
+    bundle_root TEXT NOT NULL,
+    field TEXT NOT NULL,
+    token TEXT NOT NULL,
+    PRIMARY KEY (bundle_root, field, token)
+);
+
+-- 6. Extension Data (v6)
+CREATE TABLE IF NOT EXISTS extension_data (
+    bundle_root TEXT NOT NULL,
+    extension TEXT NOT NULL,
+    doc_id TEXT NOT NULL,
+    key TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    media_type TEXT,
+    metadata_json TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (bundle_root, extension, doc_id, key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_extension_data_doc
+    ON extension_data(bundle_root, doc_id);
+
+CREATE INDEX IF NOT EXISTS idx_extension_data_blob
+    ON extension_data(bundle_root, sha256);
+
+-- 7. Extension Enrichments (Key-Value Keyed by Provider)
 CREATE TABLE IF NOT EXISTS enrichments (
     bundle_root TEXT NOT NULL,
     doc_id TEXT NOT NULL,
@@ -144,7 +192,7 @@ CREATE TABLE IF NOT EXISTS enrichments (
         REFERENCES documents(bundle_root, id) ON DELETE CASCADE
 );
 
--- 6. Durable Embeddings (v7)
+-- 8. Durable Embeddings (v7)
 CREATE TABLE IF NOT EXISTS document_embeddings (
     bundle_root TEXT NOT NULL,
     doc_id TEXT NOT NULL,
@@ -158,7 +206,7 @@ CREATE TABLE IF NOT EXISTS document_embeddings (
         REFERENCES documents(bundle_root, id) ON DELETE CASCADE
 );
 
--- 7. Embedding Space Registry (v7)
+-- 9. Embedding Space Registry (v7)
 CREATE TABLE IF NOT EXISTS embedding_indexes (
     model TEXT NOT NULL,
     dim INTEGER NOT NULL,
@@ -168,6 +216,35 @@ CREATE TABLE IF NOT EXISTS embedding_indexes (
     active INTEGER NOT NULL DEFAULT 1,
     created_at INTEGER NOT NULL,
     PRIMARY KEY (model, dim, metric, element_type)
+);
+
+-- 10. Workspace Source Registry (v8; provider metadata in v9)
+CREATE TABLE IF NOT EXISTS sources (
+    alias TEXT PRIMARY KEY,
+    path TEXT NOT NULL UNIQUE,
+    status TEXT NOT NULL DEFAULT 'indexing',
+    generation INTEGER NOT NULL DEFAULT 0,
+    last_synced INTEGER NOT NULL DEFAULT 0,
+    content_hash TEXT NOT NULL DEFAULT '',
+    provider TEXT NOT NULL DEFAULT 'path',
+    metadata_json TEXT NOT NULL DEFAULT '{}'
+);
+
+-- 11. Extension Artifacts and Relation Defaults (v10)
+CREATE TABLE IF NOT EXISTS extension_artifacts (
+    bundle_root TEXT NOT NULL,
+    path TEXT NOT NULL,
+    media_type TEXT NOT NULL DEFAULT 'application/json',
+    content_json TEXT NOT NULL DEFAULT 'null',
+    PRIMARY KEY (bundle_root, path)
+);
+
+CREATE TABLE IF NOT EXISTS extension_relations (
+    bundle_root TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    is_default INTEGER NOT NULL DEFAULT 0,
+    extension TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (bundle_root, kind)
 );
 ```
 

@@ -48,16 +48,16 @@ binding for the drafts that follow.
 | --- | --- | --- |
 | `weave extensions check` (extension IPC §2.8) | shipped in v0.11.0 | BDD and engine tests are green; codec §13 and the descriptor minimum are included. |
 | Tier 12 hardcoded writer removal | closed 2026-11-22 | No non-test `_code`/`_sources` writer literals remain; namespaces are extension-declared. |
-| Role descriptor registry (ADR 0013) | implemented, in review | The role table, `roles` key, descriptor-driven checks and the shared runtime invocation path are implemented; all existing suites pass unchanged. |
-| Trust gate | code-complete, in review | ADR 0015 and spec §2.11. Per-user hash-pinned `~/.weave/trust.yaml`, `extensions trust`, `untrust` and `trusted`, `EXTENSION_UNTRUSTED` enforcement, PATH exclusions and the auto-discovery skip. BDD and unit tests are green; targets 0.13. |
-| Batched envelopes | implemented, in review | Spec §2.2.1. Generic `batch_request`/`batch_response`, enrichment batching in chunks of 128, per-item fallback, one timeout per batch and the `batch` conformance check. |
-| Parallel invocations | implemented, in review | ADR 0016 and spec §2.2.2. `--extension-parallelism N` (1..8) overlaps batch chunks and per-document enrichment; results and warnings merge in input order. |
+| Role descriptor registry (ADR 0013) | done | The role table, `roles` key, descriptor-driven checks and the shared runtime invocation path are implemented; all existing suites pass unchanged. |
+| Trust gate | done | ADR 0015 and spec §2.11. Per-user hash-pinned `~/.weave/trust.yaml`, `extensions trust`, `untrust` and `trusted`, `EXTENSION_UNTRUSTED` enforcement, PATH exclusions and the auto-discovery skip. BDD and unit tests are green; targets 0.13. |
+| Batched envelopes | done | Spec §2.2.1. Generic `batch_request`/`batch_response`, enrichment batching in chunks of 128, per-item fallback, one timeout per batch and the `batch` conformance check. |
+| Parallel invocations | done | ADR 0016 and spec §2.2.2. `--extension-parallelism N` (1..8) overlaps batch chunks and per-document enrichment; results and warnings merge in input order. |
 | Snapshot diff | shipped in v0.12.0 | Generic source `diff` plus `weave source diff` in core and the `weave-git` provider; BDD, unit and end-to-end tests are green. |
-| Pluggable tokenizer role | implemented, in review | ADR 0018 and `tokenizer.md`. Role selection, index identity with rebuild enforcement, keyword and BM25 terms, query expansions, `--no-db` fallback, privacy, protocol and timeout errors are green. |
-| Per-type frontmatter schemas | implemented, in review | ADR 0020 and `per-type-schemas.md`. `.weave/types` loading, strict/permissive ingest, audit parity, local refs and both schema error codes are green. |
-| SARIF audit output | implemented, in review | `weave audit --format sarif` maps findings to SARIF 2.1.0, keeps `--fail-on` exit codes, sorts deterministically and writes `--out` atomically. |
-| `weave mv` with link rewriting | implemented, in review | ADR 0019 and `document-move.md`. Moves one document, rewrites relative links, images, reference definitions and `related` ids, updates the index in one transaction, refuses an existing destination and supports `--dry-run`. |
-| Enrichment caching fingerprint | implemented, in review | `enrichment-caching.md`. Cache key uses name, version, optional `cache_key` and the exact request; reuse skips the extension, `--force` bypasses, file-producing results are never reused. |
+| Pluggable tokenizer role | done | ADR 0018 and `tokenizer.md`. Role selection, index identity with rebuild enforcement, keyword and BM25 terms, query expansions, `--no-db` fallback, privacy, protocol and timeout errors are green. |
+| Per-type frontmatter schemas | done | ADR 0020 and `per-type-schemas.md`. `.weave/types` loading, strict/permissive ingest, audit parity, local refs and both schema error codes are green. |
+| SARIF audit output | done | `weave audit --format sarif` maps findings to SARIF 2.1.0, keeps `--fail-on` exit codes, sorts deterministically and writes `--out` atomically. |
+| `weave mv` with link rewriting | done | ADR 0019 and `document-move.md`. Moves one document, rewrites relative links, images, reference definitions and `related` ids, updates the index in one transaction, refuses an existing destination and supports `--dry-run`. |
+| Enrichment caching fingerprint | done | `enrichment-caching.md`. Cache key uses name, version, optional `cache_key` and the exact request; reuse skips the extension, `--force` bypasses, file-producing results are never reused. |
 | Draft specs 48–52 | shipped / implemented | Field filters, graph export, SARIF, enrichment caching and the authoring guide are implemented. |
 | `weave extensions install` (§2.10) | stays a proposal | No install step; requirement refusal stays at selection. |
 | ADR errata rule | adopted | STYLE.md now defines dated `## Errata` and `## Amendment` sections; decision text is never rewritten. |
@@ -591,7 +591,7 @@ Documentation integrity comes first. Within the tier:
 Features follow the docs work:
 
 1. Role registry (ADR 0013) with the additive `roles` key; Tier 12 writer removal is closed.
-2. ADRs 0015–0020 are accepted; the specs they need are drafted and await owner review.
+2. ADRs 0015–0020 are accepted; their specs are stable and implemented.
 3. `extensions check`, version negotiation and the descriptor minimum shipped in v0.11.0.
 4. Next step: cut the 0.13 line. The role registry, field filters, graph export, per-type schemas,
    trust gate, batching, parallel invocations, SARIF, enrichment caching, snapshot diff, tokenizer,
