@@ -282,6 +282,9 @@ is the completeness check: no feature is considered planned until it appears her
 | 59 | Document move with link rewriting | [document-move.md](specs/document-move.md) | Tier 15 | parser, graph, storage | 0.13 / Tier 15 | shipped |
 | 60 | Per-type frontmatter schemas | [per-type-schemas.md](specs/per-type-schemas.md) | Tier 15 | parser, audit, ingest | 0.13 / Tier 15 | shipped |
 | 61 | Stored knowledge writes | [stored-knowledge.md](specs/stored-knowledge.md) | Tier 15 | persistent storage, operations, MCP, export | Next / Tier 15 | shipped |
+| 62 | SQLite-authoritative persistence | [sqlite-authoritative-persistence.md](specs/sqlite-authoritative-persistence.md) | Tier 16 | SQLite storage, search, privacy, operations, MCP | Next / Tier 16 | planned |
+| 63 | In-memory read cache | [in-memory-read-cache.md](specs/in-memory-read-cache.md) | Tier 16 | SQLite-authoritative persistence | Next / Tier 16 | planned |
+| 64 | Mandatory SQLite interface migration | [mandatory-sqlite-interface-migration.md](specs/mandatory-sqlite-interface-migration.md) | Tier 16 | SQLite-authoritative persistence, ADR 0021 | Next / Tier 16 | planned |
 
 Rules:
 
@@ -319,6 +322,9 @@ The phases below are not arbitrary; they follow this dependency graph.
 | MCP in-memory | operations + relate/audit/explain | in-memory agent retrieval |
 | MCP persistent | MCP in-memory + storage/sync/watch/privacy | persistent, sensitive-aware MCP |
 | Workspace and source registry | multi-bundle + storage + MCP + watch | dynamic multi-source serving, CLI/MCP parity |
+| SQLite-authoritative persistence | SQLite storage, search, privacy, operations, MCP | in-memory read cache, mandatory SQLite interface migration |
+| In-memory read cache | SQLite-authoritative persistence | none |
+| Mandatory SQLite interface migration | SQLite-authoritative persistence, ADR 0021 | docs, CI and release migration |
 
 ```text
 contract/v1
@@ -673,5 +679,10 @@ new minor or patch release resets the window to its publication date.
 - [ADR 0008: Agent Skills as a Standalone Distribution](architecture/adr/0008-agent-skills-standalone-distribution.md)
 - [MCP Server](specs/mcp-server.md)
 - [MCP Sensitive Access](specs/mcp-sensitive.md)
+- [SQLite-Authoritative Persistence](specs/sqlite-authoritative-persistence.md)
+- [In-Memory Read Cache](specs/in-memory-read-cache.md)
+- [Mandatory SQLite Interface Migration](specs/mandatory-sqlite-interface-migration.md)
+- [ADR 0021: SQLite as the Sole Persistence Layer](architecture/adr/0021-sqlite-sole-persistence-layer.md)
+- [ADR 0022: In-Memory Read Cache](architecture/adr/0022-in-memory-read-cache.md)
 - [Architecture](architecture/index.md)
 - [Backlog](backlog.md)

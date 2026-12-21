@@ -377,6 +377,18 @@ the roadmap. Git-specific capabilities such as snapshot diff belong to `weave-gi
 | Pluggable tokenizer role for stemming and query expansions; the index records the tokenizer identity. Implemented with `--no-db` fallback | [tokenizer.md](specs/tokenizer.md) | - | x | x | x | done |
 | Stored knowledge writes: direct CLI/MCP writes of structured Markdown knowledge into persistent SQLite without source files, deterministic/explicit IDs, opt-in MCP write tool and OKF export. Implemented in `weave` with schema v12 inline origin (current schema v13), CLI `store`, `weave_store` behind `--allow-write`, and raw/encrypted export | [stored-knowledge.md](specs/stored-knowledge.md) | - | x | x | x | done |
 
+## Tier 16 — SQLite-only persistence
+
+Planned architectural consolidation after owner acceptance of ADR 0021 and ADR 0022: SQLite is
+the only persistence and query layer; in-memory structures are limited to a cache and write-build
+pipeline. Specs are drafts; implementation starts after acceptance.
+
+| Feature | Spec | PR | Spec | BDD | TDD | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| SQLite-authoritative persistence: remove query fallback, complete persisted indexes, make privacy search safe and require SQLite for every knowledge read/write | [sqlite-authoritative-persistence.md](specs/sqlite-authoritative-persistence.md) | - | - | - | - | backlog |
+| In-memory read cache over SQLite: bounded per-process read models with generation validation and invalidation | [in-memory-read-cache.md](specs/in-memory-read-cache.md) | - | - | - | - | backlog |
+| Mandatory SQLite interface migration: remove `--no-db`/`no_db`/`WEAVE_NO_DB`/contract `NoDB`, require SQLite-backed MCP and migrate docs/CI | [mandatory-sqlite-interface-migration.md](specs/mandatory-sqlite-interface-migration.md) | - | - | - | - | backlog |
+
 ## Cross-cutting
 
 - [x] Knowledge corpus: vision + related concepts (`knowledge/`)
@@ -502,6 +514,9 @@ migration work that the existing contracts already allow.
 | Tier 15: SARIF output for audit | [sarif-output.md](specs/sarif-output.md) | none | Implemented: SARIF 2.1.0 mapping, deterministic order, atomic `--out`, gate-preserving exit |
 | Tier 15: enrichment caching | [enrichment-caching.md](specs/enrichment-caching.md) | none | Implemented: key with version/`cache_key`/request, reuse, `--force`, file-safety |
 | Tier 15: pluggable tokenizer role | [tokenizer.md](specs/tokenizer.md) | [ADR 0018](architecture/adr/0018-pluggable-tokenizer-role.md) accepted | Implemented: role, identity, rebuild, keyword/BM25 terms, expansions, `--no-db` fallback |
+| Tier 16: SQLite-authoritative persistence | [sqlite-authoritative-persistence.md](specs/sqlite-authoritative-persistence.md) | [ADR 0021](architecture/adr/0021-sqlite-sole-persistence-layer.md) proposed | Draft spec: remove fallback, complete persisted indexes, fix privacy search, require SQLite for all knowledge operations |
+| Tier 16: in-memory read cache | [in-memory-read-cache.md](specs/in-memory-read-cache.md) | [ADR 0022](architecture/adr/0022-in-memory-read-cache.md) proposed | Draft spec: bounded generation-validated per-process cache over SQLite; no persistent cache or daemon |
+| Tier 16: mandatory SQLite interface migration | [mandatory-sqlite-interface-migration.md](specs/mandatory-sqlite-interface-migration.md) | [ADR 0021](architecture/adr/0021-sqlite-sole-persistence-layer.md) proposed | Draft spec: remove `--no-db`/`no_db`/`WEAVE_NO_DB`/contract `NoDB`, require DB-backed MCP, migrate docs/CI |
 
 ### Dependencies
 
@@ -575,6 +590,9 @@ Dependency table:
 | Graph export | none | none |
 | Tokenizer role | role registry, non-goal ADR, field filters (soft) | none |
 | Authoring guide | `extensions check`, scaffold, trust gate | none |
+| SQLite-authoritative persistence | ADR 0021 accepted | In-memory read cache (soft), mandatory SQLite interface migration |
+| In-memory read cache | SQLite-authoritative persistence (soft: cache-core can start earlier) | none |
+| Mandatory SQLite interface migration | SQLite-authoritative persistence, ADR 0021 accepted | Docs/CI/release migration |
 | fsnotify watch | none | none |
 
 ### Sequencing
@@ -598,6 +616,7 @@ Features follow the docs work:
    trust gate, batching, parallel invocations, SARIF, enrichment caching, snapshot diff, tokenizer,
    `weave mv` and the authoring guide are implemented.
 5. fsnotify event delivery is implemented on `main` with polling fallback.
+6. Tier 16 (planned): accept ADR 0021/0022, land SQLite-authoritative persistence and privacy/index tests, add the read cache after the unified read path, then land the breaking interface migration and docs/CI updates.
 
 ### Release Line
 

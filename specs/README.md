@@ -50,6 +50,9 @@ maturity only.
 | [Document Move](document-move.md) | stable | — | 59 |
 | [Per-Type Frontmatter Schemas](per-type-schemas.md) | stable | — | 60 |
 | [Stored Knowledge](stored-knowledge.md) | stable | — | 61 |
+| [SQLite-Authoritative Persistence](sqlite-authoritative-persistence.md) | draft | — | 62 |
+| [In-Memory Read Cache](in-memory-read-cache.md) | draft | — | 63 |
+| [Mandatory SQLite Interface Migration](mandatory-sqlite-interface-migration.md) | draft | — | 64 |
 
 ## Ownership rules
 
