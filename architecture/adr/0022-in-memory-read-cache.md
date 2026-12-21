@@ -8,7 +8,7 @@ tags:
   - "memory"
   - "sqlite"
   - "performance"
-status: proposed
+status: accepted
 ---
 
 # ADR 0022: In-Memory Read Cache over SQLite

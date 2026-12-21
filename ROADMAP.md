@@ -282,9 +282,9 @@ is the completeness check: no feature is considered planned until it appears her
 | 59 | Document move with link rewriting | [document-move.md](specs/document-move.md) | Tier 15 | parser, graph, storage | 0.13 / Tier 15 | shipped |
 | 60 | Per-type frontmatter schemas | [per-type-schemas.md](specs/per-type-schemas.md) | Tier 15 | parser, audit, ingest | 0.13 / Tier 15 | shipped |
 | 61 | Stored knowledge writes | [stored-knowledge.md](specs/stored-knowledge.md) | Tier 15 | persistent storage, operations, MCP, export | Next / Tier 15 | shipped |
-| 62 | SQLite-authoritative persistence | [sqlite-authoritative-persistence.md](specs/sqlite-authoritative-persistence.md) | Tier 16 | SQLite storage, search, privacy, operations, MCP | Next / Tier 16 | planned |
-| 63 | In-memory read cache | [in-memory-read-cache.md](specs/in-memory-read-cache.md) | Tier 16 | SQLite-authoritative persistence | Next / Tier 16 | planned |
-| 64 | Mandatory SQLite interface migration | [mandatory-sqlite-interface-migration.md](specs/mandatory-sqlite-interface-migration.md) | Tier 16 | SQLite-authoritative persistence, ADR 0021 | Next / Tier 16 | planned |
+| 62 | SQLite-authoritative persistence | [sqlite-authoritative-persistence.md](specs/sqlite-authoritative-persistence.md) | Tier 16 | SQLite storage, search, privacy, operations, MCP | Next / Tier 16 | in progress |
+| 63 | In-memory read cache | [in-memory-read-cache.md](specs/in-memory-read-cache.md) | Tier 16 | SQLite-authoritative persistence | Next / Tier 16 | in progress |
+| 64 | Mandatory SQLite interface migration | [mandatory-sqlite-interface-migration.md](specs/mandatory-sqlite-interface-migration.md) | Tier 16 | SQLite-authoritative persistence, ADR 0021 | Next / Tier 16 | in progress |
 
 Rules:
 

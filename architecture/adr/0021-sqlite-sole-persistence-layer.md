@@ -9,7 +9,7 @@ tags:
   - "persistence"
   - "cli"
   - "mcp"
-status: proposed
+status: accepted
 ---
 
 # ADR 0021: SQLite as the Sole Persistence Layer

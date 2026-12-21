@@ -385,9 +385,9 @@ pipeline. Specs are drafts; implementation starts after acceptance.
 
 | Feature | Spec | PR | Spec | BDD | TDD | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| SQLite-authoritative persistence: remove query fallback, complete persisted indexes, make privacy search safe and require SQLite for every knowledge read/write | [sqlite-authoritative-persistence.md](specs/sqlite-authoritative-persistence.md) | - | - | - | - | backlog |
-| In-memory read cache over SQLite: bounded per-process read models with generation validation and invalidation | [in-memory-read-cache.md](specs/in-memory-read-cache.md) | - | - | - | - | backlog |
-| Mandatory SQLite interface migration: remove `--no-db`/`no_db`/`WEAVE_NO_DB`/contract `NoDB`, require SQLite-backed MCP and migrate docs/CI | [mandatory-sqlite-interface-migration.md](specs/mandatory-sqlite-interface-migration.md) | - | - | - | - | backlog |
+| SQLite-authoritative persistence: remove query fallback, complete persisted indexes, make privacy search safe and require SQLite for every knowledge read/write | [sqlite-authoritative-persistence.md](specs/sqlite-authoritative-persistence.md) | - | x | x | x | green |
+| In-memory read cache over SQLite: bounded per-process read models with generation validation and invalidation | [in-memory-read-cache.md](specs/in-memory-read-cache.md) | - | x | x | x | green |
+| Mandatory SQLite interface migration: remove `--no-db`/`no_db`/`WEAVE_NO_DB`/contract `NoDB`, require SQLite-backed MCP and migrate docs/CI | [mandatory-sqlite-interface-migration.md](specs/mandatory-sqlite-interface-migration.md) | - | x | x | x | green |
 
 ## Cross-cutting
 
@@ -514,9 +514,9 @@ migration work that the existing contracts already allow.
 | Tier 15: SARIF output for audit | [sarif-output.md](specs/sarif-output.md) | none | Implemented: SARIF 2.1.0 mapping, deterministic order, atomic `--out`, gate-preserving exit |
 | Tier 15: enrichment caching | [enrichment-caching.md](specs/enrichment-caching.md) | none | Implemented: key with version/`cache_key`/request, reuse, `--force`, file-safety |
 | Tier 15: pluggable tokenizer role | [tokenizer.md](specs/tokenizer.md) | [ADR 0018](architecture/adr/0018-pluggable-tokenizer-role.md) accepted | Implemented: role, identity, rebuild, keyword/BM25 terms, expansions, `--no-db` fallback |
-| Tier 16: SQLite-authoritative persistence | [sqlite-authoritative-persistence.md](specs/sqlite-authoritative-persistence.md) | [ADR 0021](architecture/adr/0021-sqlite-sole-persistence-layer.md) proposed | Draft spec: remove fallback, complete persisted indexes, fix privacy search, require SQLite for all knowledge operations |
-| Tier 16: in-memory read cache | [in-memory-read-cache.md](specs/in-memory-read-cache.md) | [ADR 0022](architecture/adr/0022-in-memory-read-cache.md) proposed | Draft spec: bounded generation-validated per-process cache over SQLite; no persistent cache or daemon |
-| Tier 16: mandatory SQLite interface migration | [mandatory-sqlite-interface-migration.md](specs/mandatory-sqlite-interface-migration.md) | [ADR 0021](architecture/adr/0021-sqlite-sole-persistence-layer.md) proposed | Draft spec: remove `--no-db`/`no_db`/`WEAVE_NO_DB`/contract `NoDB`, require DB-backed MCP, migrate docs/CI |
+| Tier 16: SQLite-authoritative persistence | [sqlite-authoritative-persistence.md](specs/sqlite-authoritative-persistence.md) | [ADR 0021](architecture/adr/0021-sqlite-sole-persistence-layer.md) accepted | Implemented on main: schema v14/v15 markers, privacy-safe tokens, mandatory SQLite reads/writes, contract/CLI/MCP migration |
+| Tier 16: in-memory read cache | [in-memory-read-cache.md](specs/in-memory-read-cache.md) | [ADR 0022](architecture/adr/0022-in-memory-read-cache.md) accepted | Implemented on main: bounded generation-validated read cache; cache-bench slice and final budget evidence pending |
+| Tier 16: mandatory SQLite interface migration | [mandatory-sqlite-interface-migration.md](specs/mandatory-sqlite-interface-migration.md) | [ADR 0021](architecture/adr/0021-sqlite-sole-persistence-layer.md) accepted | Implemented on main: flags/config/contract removed, MCP requires SQLite, weave README/BDD updated; manual and release verification pending |
 
 ### Dependencies
 
@@ -616,7 +616,7 @@ Features follow the docs work:
    trust gate, batching, parallel invocations, SARIF, enrichment caching, snapshot diff, tokenizer,
    `weave mv` and the authoring guide are implemented.
 5. fsnotify event delivery is implemented on `main` with polling fallback.
-6. Tier 16 (planned): accept ADR 0021/0022, land SQLite-authoritative persistence and privacy/index tests, add the read cache after the unified read path, then land the breaking interface migration and docs/CI updates.
+6. Tier 16 (implemented on main; review pending): ADR 0021/0022 accepted, SQLite-authoritative persistence, privacy/index tests, read cache integration and breaking interface migration landed; cache benchmarks, manual/status verification and release notes remain.
 
 ### Release Line
 

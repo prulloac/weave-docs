@@ -109,12 +109,14 @@ supported read modes:
 - tokenizer identity and search keyword columns when a tokenizer is used;
 - privacy policy, spans, aliases and redacted flags matching stored bodies.
 
-The implementation adds a derived-index version marker through a schema migration. Proposed schema
-v14 adds `bundles.derived_index_version INTEGER NOT NULL DEFAULT 0`; the current writer sets the
-current derived-index version. Reads require the marker to match the binary's supported derived
-version. A database created by an older migration or an incomplete/corrupt derived index is not
-served from a fallback: the read fails with `INDEX_INCOMPLETE` (new additive error code, exit `1`),
-including the bundle path and a rebuild hint.
+The implementation adds a derived-index version marker through a schema migration. Schema v14 adds
+`bundles.derived_index_version INTEGER NOT NULL DEFAULT 0`; the current writer sets the current
+derived-index version. Reads require the marker to match the binary's supported derived version. A
+database created by an older migration or an incomplete/corrupt derived index is not served from a
+fallback: the read fails with `INVALID_REQUEST` (exit `2`) whose message names the bundle, reports
+an incomplete derived index and includes a `weave rebuild <path>` hint. Schema v15 adds
+`bundles.generation INTEGER NOT NULL DEFAULT 1` for read-cache coherence; it does not change this
+error contract.
 
 `ErrSearchIndexUnavailable` is no longer a query fallback signal. Empty or missing search structures
 must be detected by the completeness check and handled by the explicit error/rebuild contract.
@@ -146,10 +148,10 @@ Persistent search is the only search path, so these invariants are mandatory:
 | --- | --- | --- | --- |
 | Database file missing on a knowledge read/write | `INVALID_REQUEST` | `2` | Message names database path and suggests `weave ingest <path>` or `--db`; no file is created by a read |
 | Bundle has no persisted row | `BUNDLE_NOT_INDEXED` | `1` | Hint `weave ingest <path>`; no transient parse fallback |
-| Indexed bundle has missing/outdated derived index | `INDEX_INCOMPLETE` | `1` | Hint `weave rebuild <path>`; no in-memory fallback |
+| Indexed bundle has missing/outdated derived index | `INVALID_REQUEST` | `2` | Message names the bundle and includes `weave rebuild <path>`; no in-memory fallback |
 | Tokenizer identity mismatch | `TOKENIZER_CHANGED` | `1` | Hint `weave rebuild <path> --tokenizer <name>` |
 | Database schema newer than binary | `INVALID_REQUEST` | `2` | Refuse to open as today |
-| Older schema with rebuild-required derived index | `INDEX_INCOMPLETE` after migration | `1` | Migration may add columns/indexes; reads require rebuild before serving |
+| Older schema with rebuild-required derived index | `INVALID_REQUEST` after migration | `2` | Migration may add columns/indexes; reads require rebuild before serving |
 | Source missing from multi-source/workspace read | `BUNDLE_NOT_INDEXED` | `1` | Name the missing source/path; abort partial read as today |
 | Missing `--db`/configured DB for MCP | `INVALID_REQUEST` | `2` | Startup error before serving (details in migration spec) |
 | Write transaction failure | existing storage/extension codes | existing | Roll back; previous committed snapshot remains |
@@ -172,7 +174,7 @@ are controller-owned and serialized.
 | Slice | Paths | Symbols | Notes |
 | --- | --- | --- | --- |
 | `sqlite-index` | `storage/sqlite/**` | `Store`, schema migrations, token/FTS population, `derived_index_version`, privacy filters | — |
-| `operations-read` | `engine/operations/**`, `engine/engine.go`, `engine/search/**` | `Executor`, read/search/explain/audit/move paths, `INDEX_INCOMPLETE` mapping | — |
+| `operations-read` | `engine/operations/**`, `engine/engine.go`, `engine/search/**` | `Executor`, read/search/explain/audit/move paths, incomplete-index rebuild mapping | — |
 | `mcp-persistence` | `mcp/**` | `Server`, `Call`, resource dispatch | `serialized: depends on the operations DB contract; do not dispatch with operations-read`; remove in-memory dispatch/sanitize branch |
 
 Contract/CLI removal and test-harness migration are owned by
@@ -184,13 +186,15 @@ owned by [In-Memory Read Cache](in-memory-read-cache.md) and serialize after thi
 ### 5.1 Index completeness and migration
 
 1. Add the derived-index version marker and writer population in the same transaction as document
-   and index writes; migration v14 initializes existing rows to `0`.
+   and index writes; migration v14 initializes existing rows to `0`. Schema v15 adds the committed
+   bundle generation used by the read cache (see [In-Memory Read Cache](in-memory-read-cache.md)).
 2. A read checks the marker before using fast paths or loading the bundle. A mismatch returns
-   `INDEX_INCOMPLETE` without touching source Markdown.
+   `INVALID_REQUEST` with a `weave rebuild` hint without touching source Markdown.
 3. `ingest`, `rebuild`, `sync`, `store` and workspace reconcile set the current version on every
-   committed bundle. Partial failure rolls back both rows and marker.
-4. Existing schema migrations remain automatic where safe; v13-to-v14 databases require `weave
-   rebuild` before serving because their derived rows are not guaranteed complete.
+   committed bundle. Partial failure rolls back both rows and marker. Committed bundle writes also
+   advance the v15 generation.
+4. Existing schema migrations remain automatic where safe; v13-to-v14/v15 databases require
+   `weave rebuild` before serving because their derived rows are not guaranteed complete.
 
 ### 5.2 Privacy token population
 
@@ -259,13 +263,13 @@ whether to keep this temporary-file allowance or require a pre-existing database
 
 ## Open questions
 
-- **O1 — temporary SQLite for dry-run:** confirm whether `ingest`/`rebuild`/`sync --dry-run` may use
-  a temporary SQLite file when the target database is absent, or must require an existing target
-  database. Proposed default: temporary file, deleted on exit.
-- **O2 — `INDEX_INCOMPLETE` error code:** confirm adding the additive error code and contract
-  golden, or map incomplete derived indexes to an existing code with a rebuild hint.
-- **O3 — derived-index migration:** confirm schema v14 plus mandatory rebuild for v13 databases, or
-  auto-rebuild derived structures during migration if practical.
+- **O1 — dry-run validation:** current implementation validates `ingest`/`rebuild`/`sync --dry-run`
+  through the parser/build pipeline without creating a temporary SQLite file. Confirm whether to
+  keep this behavior or require a temporary SQLite transaction/file as proposed in §3.2.
+- **O2 — resolved:** implementation maps incomplete/outdated derived indexes to `INVALID_REQUEST`
+  with a rebuild hint; no `INDEX_INCOMPLETE` error code was added.
+- **O3 — resolved:** schema migrations v14 (derived-index marker) and v15 (bundle generation) are
+  implemented; v13 databases require `weave rebuild` before serving.
 
 ## Related Documents
 

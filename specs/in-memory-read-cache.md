@@ -147,7 +147,17 @@ Cache access is concurrency-safe under `go test -race`. Readers hold an immutabl
 model; writers invalidate by generation rather than mutating a shared model in place. A watcher or
 external writer commit must be visible on the next validated read.
 
-### 5.4 Measurements
+### 5.4 Implementation notes
+
+The integrated implementation persists `bundles.generation` (schema v15) and increments it on
+committed bundle writes; the validator re-reads committed SQLite state before serving a hit. Cached
+paths are `openEngine` reads (parse/graph/list/show/backlinks/path/audit/relate/fuzzy explain/rerank
+search), `searchHybridBM25`, semantic metadata lookup, scorer store lookups and export bundle
+loading. Persistent search fast paths, embedding/extension-data queries, write preconditions and
+dry-run validation remain direct SQLite queries. Cache budgets remain the package defaults (16
+entries / 64 MiB) until benchmark evidence sets final values.
+
+### 5.5 Measurements
 
 Benchmarks compare uncached SQLite reads with cached hot reads for MCP-like repeated requests and
 verify cold CLI latency does not regress. The Wave 5 10k budgets remain the regression floor:
