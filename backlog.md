@@ -389,6 +389,17 @@ pipeline. Specs are drafts; implementation starts after acceptance.
 | In-memory read cache over SQLite: bounded per-process read models with generation validation and invalidation | [in-memory-read-cache.md](specs/in-memory-read-cache.md) | - | x | x | x | green |
 | Mandatory SQLite interface migration: remove `--no-db`/`no_db`/`WEAVE_NO_DB`/contract `NoDB`, require SQLite-backed MCP and migrate docs/CI | [mandatory-sqlite-interface-migration.md](specs/mandatory-sqlite-interface-migration.md) | - | x | x | x | green |
 
+## Tier 17 — Agent workflow and search corrections
+
+Planned corrections from the owner: MCP knowledge writes become the default and
+hybrid becomes the default search mode with keyword included. Specs are drafts;
+ADRs 0023 and 0024 are accepted decisions.
+
+| Feature | Spec | PR | Spec | BDD | TDD | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| MCP default write access: expose `weave_store` by default for single-bundle SQLite MCP servers, add read-only opt-out and keep workspace/multi-source read-only | [mcp-default-write.md](specs/mcp-default-write.md) | - | - | - | - | backlog |
+| Hybrid search with keyword: make hybrid the default mode and blend keyword, normalized BM25 and fuzzy with calibration/explain updates | [hybrid-search-keyword.md](specs/hybrid-search-keyword.md) | - | - | - | - | backlog |
+
 ## Cross-cutting
 
 - [x] Knowledge corpus: vision + related concepts (`knowledge/`)
@@ -517,6 +528,8 @@ migration work that the existing contracts already allow.
 | Tier 16: SQLite-authoritative persistence | [sqlite-authoritative-persistence.md](specs/sqlite-authoritative-persistence.md) | [ADR 0021](architecture/adr/0021-sqlite-sole-persistence-layer.md) accepted | Implemented on main: schema v14/v15 markers, privacy-safe tokens, mandatory SQLite reads/writes, contract/CLI/MCP migration |
 | Tier 16: in-memory read cache | [in-memory-read-cache.md](specs/in-memory-read-cache.md) | [ADR 0022](architecture/adr/0022-in-memory-read-cache.md) accepted | Implemented on main: bounded generation-validated read cache; cache-bench slice and final budget evidence pending |
 | Tier 16: mandatory SQLite interface migration | [mandatory-sqlite-interface-migration.md](specs/mandatory-sqlite-interface-migration.md) | [ADR 0021](architecture/adr/0021-sqlite-sole-persistence-layer.md) accepted | Implemented on main: flags/config/contract removed, MCP requires SQLite, weave README/BDD updated; manual and release verification pending |
+| Tier 17: MCP default write access | [mcp-default-write.md](specs/mcp-default-write.md) | [ADR 0023](architecture/adr/0023-mcp-write-default.md) accepted | Draft spec: expose `weave_store` by default, add `--read-only`, keep single-bundle SQLite scope |
+| Tier 17: hybrid search with keyword | [hybrid-search-keyword.md](specs/hybrid-search-keyword.md) | [ADR 0024](architecture/adr/0024-hybrid-search-keyword.md) accepted | Draft spec: default hybrid with keyword+BM25+fuzzy, calibration and explain updates |
 
 ### Dependencies
 
@@ -593,6 +606,8 @@ Dependency table:
 | SQLite-authoritative persistence | ADR 0021 accepted | In-memory read cache (soft), mandatory SQLite interface migration |
 | In-memory read cache | SQLite-authoritative persistence (soft: cache-core can start earlier) | none |
 | Mandatory SQLite interface migration | SQLite-authoritative persistence, ADR 0021 accepted | Docs/CI/release migration |
+| MCP default write access | MCP server, stored knowledge, SQLite persistence | agent write workflow |
+| Hybrid search with keyword | keyword/fuzzy search, BM25, explain, calibration | default search behavior |
 | fsnotify watch | none | none |
 
 ### Sequencing
@@ -617,6 +632,7 @@ Features follow the docs work:
    `weave mv` and the authoring guide are implemented.
 5. fsnotify event delivery is implemented on `main` with polling fallback.
 6. Tier 16 (implemented on main; review pending): ADR 0021/0022 accepted, SQLite-authoritative persistence, privacy/index tests, read cache integration and breaking interface migration landed; cache benchmarks, manual/status verification and release notes remain.
+7. Tier 17 (planned): implement MCP default write with read-only opt-out, then default hybrid search with keyword component and recalibration; tool-surface consolidation remains a separate evaluation.
 
 ### Release Line
 

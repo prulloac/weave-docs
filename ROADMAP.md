@@ -285,6 +285,8 @@ is the completeness check: no feature is considered planned until it appears her
 | 62 | SQLite-authoritative persistence | [sqlite-authoritative-persistence.md](specs/sqlite-authoritative-persistence.md) | Tier 16 | SQLite storage, search, privacy, operations, MCP | Next / Tier 16 | in progress |
 | 63 | In-memory read cache | [in-memory-read-cache.md](specs/in-memory-read-cache.md) | Tier 16 | SQLite-authoritative persistence | Next / Tier 16 | in progress |
 | 64 | Mandatory SQLite interface migration | [mandatory-sqlite-interface-migration.md](specs/mandatory-sqlite-interface-migration.md) | Tier 16 | SQLite-authoritative persistence, ADR 0021 | Next / Tier 16 | in progress |
+| 65 | MCP default write access | [mcp-default-write.md](specs/mcp-default-write.md) | Tier 17 | MCP server, stored knowledge, SQLite persistence | Next / Tier 17 | planned |
+| 66 | Hybrid search with keyword | [hybrid-search-keyword.md](specs/hybrid-search-keyword.md) | Tier 17 | keyword/fuzzy/BM25 search, explain, calibration | Next / Tier 17 | planned |
 
 Rules:
 
@@ -325,6 +327,8 @@ The phases below are not arbitrary; they follow this dependency graph.
 | SQLite-authoritative persistence | SQLite storage, search, privacy, operations, MCP | in-memory read cache, mandatory SQLite interface migration |
 | In-memory read cache | SQLite-authoritative persistence | none |
 | Mandatory SQLite interface migration | SQLite-authoritative persistence, ADR 0021 | docs, CI and release migration |
+| MCP default write access | MCP server, stored knowledge, SQLite persistence | agent write workflow |
+| Hybrid search with keyword | keyword/fuzzy search, BM25, explain, calibration | default search behavior |
 
 ```text
 contract/v1
@@ -684,5 +688,9 @@ new minor or patch release resets the window to its publication date.
 - [Mandatory SQLite Interface Migration](specs/mandatory-sqlite-interface-migration.md)
 - [ADR 0021: SQLite as the Sole Persistence Layer](architecture/adr/0021-sqlite-sole-persistence-layer.md)
 - [ADR 0022: In-Memory Read Cache](architecture/adr/0022-in-memory-read-cache.md)
+- [MCP Default Write Access](specs/mcp-default-write.md)
+- [Hybrid Search with Keyword](specs/hybrid-search-keyword.md)
+- [ADR 0023: Enable MCP Knowledge Writes by Default](architecture/adr/0023-mcp-write-default.md)
+- [ADR 0024: Default Hybrid Search Includes Keyword](architecture/adr/0024-hybrid-search-keyword.md)
 - [Architecture](architecture/index.md)
 - [Backlog](backlog.md)

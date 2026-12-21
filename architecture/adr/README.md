@@ -25,8 +25,10 @@ ADRs are immutable; a later decision supersedes them with a new number.
 | [0018](0018-pluggable-tokenizer-role.md) | accepted | An opt-in tokenizer role supplies stems and query expansions; the index records its identity and a change requires a rebuild |
 | [0019](0019-document-move-with-link-rewriting.md) | accepted | `weave mv` moves one document and rewrites the relative links and related ids that point at it |
 | [0020](0020-per-type-frontmatter-schemas.md) | accepted | A bundle may opt in to JSON Schema per document type under `.weave/types`, validated at ingest and audit |
-| [0021](0021-sqlite-sole-persistence-layer.md) | proposed | SQLite is the sole persistence and query layer; in-memory is limited to a read cache and write-build pipeline |
-| [0022](0022-in-memory-read-cache.md) | proposed | Bounded, generation-validated per-process read cache over SQLite with no persistent cache or daemon |
+| [0021](0021-sqlite-sole-persistence-layer.md) | accepted | SQLite is the sole persistence and query layer; in-memory is limited to a read cache and write-build pipeline |
+| [0022](0022-in-memory-read-cache.md) | accepted | Bounded, generation-validated per-process read cache over SQLite with no persistent cache or daemon |
+| [0023](0023-mcp-write-default.md) | accepted | MCP bundle servers expose `weave_store` by default; single-bundle SQLite scope with an explicit read-only opt-out |
+| [0024](0024-hybrid-search-keyword.md) | accepted | Hybrid is the default search mode and combines keyword, normalized BM25 and fuzzy scoring |
 
 Numbering is contiguous from `0001`. A decision that is replaced keeps its number and is marked
 `superseded`; it is never deleted.

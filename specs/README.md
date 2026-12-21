@@ -53,6 +53,8 @@ maturity only.
 | [SQLite-Authoritative Persistence](sqlite-authoritative-persistence.md) | draft | — | 62 |
 | [In-Memory Read Cache](in-memory-read-cache.md) | draft | — | 63 |
 | [Mandatory SQLite Interface Migration](mandatory-sqlite-interface-migration.md) | draft | — | 64 |
+| [MCP Default Write Access](mcp-default-write.md) | draft | — | 65 |
+| [Hybrid Search with Keyword](hybrid-search-keyword.md) | draft | — | 66 |
 
 ## Ownership rules
 
