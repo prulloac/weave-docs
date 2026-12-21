@@ -287,6 +287,7 @@ is the completeness check: no feature is considered planned until it appears her
 | 64 | Mandatory SQLite interface migration | [mandatory-sqlite-interface-migration.md](specs/mandatory-sqlite-interface-migration.md) | Tier 16 | SQLite-authoritative persistence, ADR 0021 | Next / Tier 16 | in progress |
 | 65 | MCP default write access | [mcp-default-write.md](specs/mcp-default-write.md) | Tier 17 | MCP server, stored knowledge, SQLite persistence | Next / Tier 17 | planned |
 | 66 | Hybrid search with keyword | [hybrid-search-keyword.md](specs/hybrid-search-keyword.md) | Tier 17 | keyword/fuzzy/BM25 search, explain, calibration | Next / Tier 17 | planned |
+| 67 | MCP tool surface consolidation | [mcp-tool-surface.md](specs/mcp-tool-surface.md) | Tier 17 | MCP server, resources, agent tool selection | Next / Tier 17 | planned |
 
 Rules:
 
@@ -329,6 +330,7 @@ The phases below are not arbitrary; they follow this dependency graph.
 | Mandatory SQLite interface migration | SQLite-authoritative persistence, ADR 0021 | docs, CI and release migration |
 | MCP default write access | MCP server, stored knowledge, SQLite persistence | agent write workflow |
 | Hybrid search with keyword | keyword/fuzzy search, BM25, explain, calibration | default search behavior |
+| MCP tool surface consolidation | MCP server, resources, ADR 0023 default write | agent tool selection |
 
 ```text
 contract/v1
@@ -692,5 +694,6 @@ new minor or patch release resets the window to its publication date.
 - [Hybrid Search with Keyword](specs/hybrid-search-keyword.md)
 - [ADR 0023: Enable MCP Knowledge Writes by Default](architecture/adr/0023-mcp-write-default.md)
 - [ADR 0024: Default Hybrid Search Includes Keyword](architecture/adr/0024-hybrid-search-keyword.md)
+- [MCP Tool Surface Consolidation](specs/mcp-tool-surface.md)
 - [Architecture](architecture/index.md)
 - [Backlog](backlog.md)

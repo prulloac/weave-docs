@@ -55,6 +55,7 @@ maturity only.
 | [Mandatory SQLite Interface Migration](mandatory-sqlite-interface-migration.md) | draft | — | 64 |
 | [MCP Default Write Access](mcp-default-write.md) | draft | — | 65 |
 | [Hybrid Search with Keyword](hybrid-search-keyword.md) | draft | — | 66 |
+| [MCP Tool Surface Consolidation](mcp-tool-surface.md) | draft | — | 67 |
 
 ## Ownership rules
 

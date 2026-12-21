@@ -399,6 +399,7 @@ ADRs 0023 and 0024 are accepted decisions.
 | --- | --- | --- | --- | --- | --- | --- |
 | MCP default write access: expose `weave_store` by default for single-bundle SQLite MCP servers, add read-only opt-out and keep workspace/multi-source read-only | [mcp-default-write.md](specs/mcp-default-write.md) | - | - | - | - | backlog |
 | Hybrid search with keyword: make hybrid the default mode and blend keyword, normalized BM25 and fuzzy with calibration/explain updates | [hybrid-search-keyword.md](specs/hybrid-search-keyword.md) | - | - | - | - | backlog |
+| MCP tool surface consolidation: task-oriented read tools, resources for catalog data, one graph tool and evaluation before legacy removal | [mcp-tool-surface.md](specs/mcp-tool-surface.md) | - | - | - | - | backlog |
 
 ## Cross-cutting
 
@@ -530,6 +531,7 @@ migration work that the existing contracts already allow.
 | Tier 16: mandatory SQLite interface migration | [mandatory-sqlite-interface-migration.md](specs/mandatory-sqlite-interface-migration.md) | [ADR 0021](architecture/adr/0021-sqlite-sole-persistence-layer.md) accepted | Implemented on main: flags/config/contract removed, MCP requires SQLite, weave README/BDD updated; manual and release verification pending |
 | Tier 17: MCP default write access | [mcp-default-write.md](specs/mcp-default-write.md) | [ADR 0023](architecture/adr/0023-mcp-write-default.md) accepted | Draft spec: expose `weave_store` by default, add `--read-only`, keep single-bundle SQLite scope |
 | Tier 17: hybrid search with keyword | [hybrid-search-keyword.md](specs/hybrid-search-keyword.md) | [ADR 0024](architecture/adr/0024-hybrid-search-keyword.md) accepted | Draft spec: default hybrid with keyword+BM25+fuzzy, calibration and explain updates |
+| Tier 17: MCP tool surface consolidation | [mcp-tool-surface.md](specs/mcp-tool-surface.md) | none | Draft spec: consolidate graph tools, move catalog data to resources, evaluate before removing legacy tools |
 
 ### Dependencies
 
@@ -608,6 +610,7 @@ Dependency table:
 | Mandatory SQLite interface migration | SQLite-authoritative persistence, ADR 0021 accepted | Docs/CI/release migration |
 | MCP default write access | MCP server, stored knowledge, SQLite persistence | agent write workflow |
 | Hybrid search with keyword | keyword/fuzzy search, BM25, explain, calibration | default search behavior |
+| MCP tool surface consolidation | MCP server, resources, default write policy | agent tool selection evaluation |
 | fsnotify watch | none | none |
 
 ### Sequencing
