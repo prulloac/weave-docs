@@ -13,7 +13,7 @@
   </ul>
   <aside class="callout note">
     <p class="callout-title">What “local-first” means here</p>
-    <p>Reads use a persistent SQLite index by default; <code>--no-db</code> parses the folder in memory and writes nothing. Delete the database and re-ingest from the files whenever you like.</p>
+    <p>Every knowledge read and write uses a bundle-scoped SQLite database; there is no transient or in-memory operating mode. Ingest first, then read the committed snapshot. Delete and re-ingest from the files whenever you like for file-backed content; inline stored documents live only in SQLite until exported.</p>
   </aside>
 </section>
 
@@ -166,30 +166,34 @@ EOF</code></pre>
 
 <section id="first-commands">
   <h2 id="first-commands-heading">The two-command path</h2>
-  <p class="lead-in">Ingest once to build the persistent index, then search. Output is deterministic: sorted results, IDs and edges, scores rounded to four decimals, and compact single-line JSON.</p>
+  <p class="lead-in">Ingest once to build the SQLite index, then search. Output is deterministic: sorted results, IDs and edges, scores rounded to four decimals, and compact single-line JSON.</p>
   <pre data-lang="sh"><code class="language-sh">weave ingest ~/weave-demo --strict
 weave search ~/weave-demo "token rotation" --mode hybrid
 weave search ~/weave-demo "token rotation"    # bare form blends keyword + fuzzy</code></pre>
   <p><code>ingest --strict --json</code> returns <code>documents: 3</code>, <code>edges: 9</code>, <code>warnings: 3</code> (<code>missing optional field: tags</code>, one per document) and <code>errors: 0</code>; human output prints <code>&lt;bundle-path&gt;: 3 documents, 9 edges (strict)</code> and the <code>db:</code> path without warning or error counts. Search prints <code>&lt;score&gt; &lt;title&gt; [&lt;path&gt;]</code>, with <code>oauth-token-rotation.md</code> first.</p>
 
-  <h3 id="first-commands-persistent">Persistent index (default)</h3>
-  <p>Commands use SQLite at <code>~/.weave/index.db</code> (directory mode <code>0700</code>). One database holds any number of bundles keyed by absolute normalized <code>bundle_root</code>; ingesting one never disturbs another. Persistent reads load the stored bundle instead of re-parsing Markdown, so ingest first and pass a path normalizing to the same root.</p>
+  <h3 id="first-commands-persistent">SQLite index (required)</h3>
+  <p>Commands use SQLite at <code>~/.weave/index.db</code> (directory mode <code>0700</code>). One database holds any number of bundles keyed by absolute normalized <code>bundle_root</code>; ingesting one never disturbs another. Reads load the stored bundle or query persisted indexes instead of re-parsing Markdown, so ingest first and pass a path normalizing to the same root.</p>
   <ul class="checks">
-    <li><code>--db &lt;file&gt;</code> selects another database (<code>~</code> expands); <code>WEAVE_DB</code> or the <code>db</code> config key makes it persistent.</li>
-    <li><code>ingest</code>, <code>rebuild</code> and <code>sync</code> reject <code>--no-db</code> with <code>INVALID_REQUEST</code> (exit <code>2</code>); <code>--db</code> and <code>--no-db</code> are mutually exclusive (exit <code>2</code>).</li>
-    <li>A missing database is <code>INVALID_REQUEST</code> (exit <code>2</code>); an existing database without rows for the bundle is <code>BUNDLE_NOT_INDEXED</code> (exit <code>1</code>), hinting <code>weave ingest &lt;path&gt;</code>.</li>
+    <li><code>--db &lt;file&gt;</code> selects another database (<code>~</code> expands); <code>WEAVE_DB</code> or the <code>db</code> config key overrides the default path. Every read and write uses that database.</li>
+    <li><code>--no-db</code> was removed: any command passing it exits <code>2</code> with <code>INVALID_REQUEST</code> and migration guidance naming SQLite and <code>weave ingest</code>. A config file containing <code>no_db</code> (even <code>no_db: false</code>) or a set <code>WEAVE_NO_DB</code> exits <code>2</code> with <code>CONFIG_INVALID</code>; <code>weave config get no_db</code> is an unknown key and <code>config init</code> omits it.</li>
+    <li>A missing database is <code>INVALID_REQUEST</code> (exit <code>2</code>); an existing database without rows for the bundle is <code>BUNDLE_NOT_INDEXED</code> (exit <code>1</code>), hinting <code>weave ingest &lt;path&gt;</code>. An outdated or incomplete derived-index marker is <code>INVALID_REQUEST</code> (exit <code>2</code>) naming <code>weave rebuild &lt;path&gt;</code>.</li>
   </ul>
 
-  <h3 id="first-commands-transient">Transient reads with <code>--no-db</code></h3>
-  <pre data-lang="sh"><code class="language-sh">weave parse ~/weave-demo --no-db
+  <h3 id="first-commands-transient">Migrating from <code>--no-db</code></h3>
+  <pre data-lang="sh"><code class="language-sh"># before (removed)
 weave search ~/weave-demo "token rotation" --no-db
-weave search ~/weave-demo "token rotation" --mode fuzzy --top-k 5 --no-db --json</code></pre>
-  <p><code>--no-db</code> parses the folder in memory every time, creates no database and works before any <code>ingest</code>. It supports <code>keyword</code>, <code>fuzzy</code> and <code>hybrid</code>. BM25 fails with <code>INVALID_REQUEST</code> (<code>bm25 requires persistent storage; remove --no-db</code>, exit <code>2</code>); semantic search also requires persistent storage, <code>--embedder &lt;name&gt;</code> and an embedder extension.</p>
+
+# now: ingest once, then read the SQLite snapshot
+weave ingest ~/weave-demo --strict --db ~/.weave/index.db
+weave parse ~/weave-demo --json
+weave search ~/weave-demo "token rotation" --mode fuzzy --top-k 5 --json</code></pre>
+  <p>All five search modes — <code>keyword</code>, <code>fuzzy</code>, <code>hybrid</code>, <code>bm25</code> and <code>semantic</code> — read SQLite. Semantic search additionally requires <code>--embedder &lt;name&gt;</code> and embeddings written with <code>--with-embedder</code>. If a CI environment or config still sets <code>WEAVE_NO_DB</code> or <code>no_db</code>, remove it before running <code>weave ingest &lt;path&gt;</code> or <code>weave sync &lt;path&gt;</code>.</p>
 
   <figure class="diagram">
     <svg viewBox="0 0 840 300" role="img" aria-labelledby="start-flow-title start-flow-desc">
       <title id="start-flow-title">From Markdown bundle to search results</title>
-      <desc id="start-flow-desc">OKF Markdown is parsed and validated, then written to SQLite on ingest. Persistent reads use SQLite; --no-db reads parse in memory. Both return envelopes or human output.</desc>
+      <desc id="start-flow-desc">OKF Markdown is parsed and validated, then written to SQLite on ingest. Every read loads a committed snapshot from SQLite, optionally through a bounded per-process read cache, and returns envelopes or human output.</desc>
       <defs>
         <marker id="arrow-start-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0 0 10 5 0 10z" fill="var(--muted)"/>
@@ -211,17 +215,19 @@ weave search ~/weave-demo "token rotation" --mode fuzzy --top-k 5 --no-db --json
       <text class="dg-small" x="307" y="176" text-anchor="middle">validation findings</text>
 
       <line class="dg-line-accent" x1="386" y1="120" x2="470" y2="68" marker-end="url(#arrow-start-accent)"/>
-      <line class="dg-line" x1="386" y1="166" x2="470" y2="218" marker-end="url(#arrow-start-flow)"/>
 
       <rect class="dg-box-warm" x="480" y="24" width="176" height="92" rx="12"/>
       <text class="dg-strong" x="568" y="54" text-anchor="middle">SQLite index</text>
       <text class="dg-small" x="568" y="74" text-anchor="middle">~/.weave/index.db</text>
-      <text class="dg-small" x="568" y="92" text-anchor="middle">ingest · sync · rebuild</text>
+      <text class="dg-small" x="568" y="92" text-anchor="middle">mandatory · ingest/sync/rebuild</text>
+
+      <line class="dg-line" x1="568" y1="116" x2="568" y2="168" marker-end="url(#arrow-start-flow)"/>
+      <text class="dg-small dg-muted" x="578" y="144">load snapshot</text>
 
       <rect class="dg-box" x="480" y="172" width="176" height="92" rx="12"/>
-      <text class="dg-strong" x="568" y="202" text-anchor="middle">in-memory engine</text>
-      <text class="dg-small dg-muted" x="568" y="222" text-anchor="middle">--no-db reads</text>
-      <text class="dg-small dg-muted" x="568" y="240" text-anchor="middle">keyword · fuzzy · hybrid</text>
+      <text class="dg-strong" x="568" y="202" text-anchor="middle">engine read model</text>
+      <text class="dg-small dg-muted" x="568" y="222" text-anchor="middle">bounded read cache</text>
+      <text class="dg-small dg-muted" x="568" y="240" text-anchor="middle">graph · nav · search</text>
 
       <line class="dg-line-accent" x1="656" y1="70" x2="722" y2="110" marker-end="url(#arrow-start-accent)"/>
       <line class="dg-line" x1="656" y1="218" x2="722" y2="176" marker-end="url(#arrow-start-flow)"/>
@@ -231,7 +237,7 @@ weave search ~/weave-demo "token rotation" --mode fuzzy --top-k 5 --no-db --json
       <text class="dg-small" x="779" y="154" text-anchor="middle">JSON envelope</text>
       <text class="dg-small" x="779" y="172" text-anchor="middle">or human text</text>
     </svg>
-    <figcaption>Ingest writes SQLite; persistent reads and <code>--no-db</code> reads share the same parser, validation and search engine.</figcaption>
+    <figcaption>Ingest writes SQLite; every read loads a committed SQLite snapshot or queries persisted indexes directly, and the read cache is only an in-process optimization over SQLite.</figcaption>
   </figure>
 
   <h3 id="first-commands-modes">Search modes and filters</h3>
@@ -239,11 +245,11 @@ weave search ~/weave-demo "token rotation" --mode fuzzy --top-k 5 --no-db --json
     <table>
       <thead><tr><th><code>--mode</code></th><th>Signal</th><th>Behavior</th></tr></thead>
       <tbody>
-        <tr><td><code>hybrid</code></td><td>Persistent: 50% normalized BM25 + 50% fuzzy. <code>--no-db</code>: keyword + fuzzy.</td><td>Default. Pass <code>--mode hybrid</code> explicitly (or set <code>search_mode: hybrid</code>/<code>WEAVE_SEARCH_MODE</code>) for the calibrated blend; bare search currently blends keyword and fuzzy. Persistent <code>explain</code> without <code>--mode</code> defaults to the BM25 hybrid path.</td></tr>
-        <tr><td><code>keyword</code></td><td>Exact/prefix keyword matches, AND across query tokens.</td><td>Works with or without a DB; excludes synthetic and keyword-less documents.</td></tr>
-        <tr><td><code>fuzzy</code></td><td>Typo-tolerant similarity weighted title 1.00, description 0.60, body 0.30.</td><td>Works with or without a DB; includes concepts without keywords.</td></tr>
-        <tr><td><code>bm25</code></td><td>SQLite FTS5 BM25 over title, keywords, description, body.</td><td>Persistent storage only.</td></tr>
-        <tr><td><code>semantic</code></td><td>KNN over stored embeddings.</td><td>Requires <code>--db</code>, <code>--embedder &lt;name&gt;</code> and embeddings written with <code>--with-embedder</code>.</td></tr>
+        <tr><td><code>hybrid</code></td><td>Explicit <code>--mode hybrid</code>: 50% normalized BM25 + 50% fuzzy. Unqualified bare search: keyword + fuzzy.</td><td>Default mode name. Pass <code>--mode hybrid</code> explicitly (or set <code>search_mode: hybrid</code>/<code>WEAVE_SEARCH_MODE</code>) for the calibrated blend; bare search currently blends keyword and fuzzy. <code>explain</code> without <code>--mode</code> defaults to the BM25 hybrid path.</td></tr>
+        <tr><td><code>keyword</code></td><td>Exact/prefix keyword matches, AND across query tokens.</td><td>Reads SQLite metadata; excludes synthetic and keyword-less documents.</td></tr>
+        <tr><td><code>fuzzy</code></td><td>Typo-tolerant similarity weighted title 1.00, description 0.60, body 0.30.</td><td>Reads SQLite <code>search_tokens</code> postings; includes concepts without keywords, excludes non-<code>none</code> privacy documents.</td></tr>
+        <tr><td><code>bm25</code></td><td>SQLite FTS5 BM25 over title, keywords, description, body.</td><td>Requires the indexed SQLite database.</td></tr>
+        <tr><td><code>semantic</code></td><td>KNN over stored embeddings.</td><td>Requires SQLite, <code>--embedder &lt;name&gt;</code> and embeddings written with <code>--with-embedder</code>.</td></tr>
       </tbody>
     </table>
   </div>
@@ -261,7 +267,7 @@ weave search ~/weave-demo "token rotation" --mode fuzzy --top-k 5 --no-db --json
       <tbody>
         <tr><td><code>0</code></td><td>Success</td><td>Ingest, hits, audit below threshold, clean read.</td></tr>
         <tr><td><code>1</code></td><td>Runtime failure or no match</td><td>Empty search, audit threshold, ingest/sync errors, <code>BUNDLE_NOT_INDEXED</code>, <code>CONCEPT_NOT_FOUND</code>, <code>PATH_NOT_FOUND</code>, <code>EXTENSION_UNTRUSTED</code>, <code>TOKENIZER_CHANGED</code>.</td></tr>
-        <tr><td><code>2</code></td><td>Usage or invalid parameters</td><td>Bad flags, invalid config, missing database, <code>INVALID_ROOT</code>, BM25 with <code>--no-db</code>, <code>EXTENSION_NOT_FOUND</code>, <code>CONFIRMATION_REQUIRED</code>.</td></tr>
+        <tr><td><code>2</code></td><td>Usage or invalid parameters</td><td>Bad flags, invalid config, removed <code>--no-db</code>/<code>no_db</code>/<code>WEAVE_NO_DB</code> migration errors, missing database, outdated derived index, <code>INVALID_ROOT</code>, <code>EXTENSION_NOT_FOUND</code>, <code>CONFIRMATION_REQUIRED</code>.</td></tr>
         <tr><td><code>3</code></td><td>Permission or privacy failure</td><td><code>PERMISSION_DENIED</code>, <code>PRIVACY_KEY_UNAVAILABLE</code>, <code>PRIVACY_PROVIDER_UNSUPPORTED</code>, <code>PRIVACY_DECRYPT_FAILED</code>.</td></tr>
       </tbody>
     </table>
@@ -274,7 +280,7 @@ weave search ~/weave-demo "token rotation" --mode fuzzy --top-k 5 --no-db --json
 
 <section id="configuration">
   <h2 id="configuration-heading">Configuration basics</h2>
-  <p>Global settings avoid repeating <code>--db</code>, <code>--mode</code> or timeouts. Precedence is deterministic: explicit CLI flag → <code>WEAVE_*</code> environment variable → global YAML file → built-in default.</p>
+  <p>Global settings avoid repeating <code>--db</code>, <code>--mode</code> or timeouts. Precedence is deterministic: explicit CLI flag → <code>WEAVE_*</code> environment variable → global YAML file → built-in default. Removed <code>no_db</code>/<code>WEAVE_NO_DB</code> settings fail explicitly instead of being ignored.</p>
 
   <h3 id="configuration-file">File location and inspection</h3>
   <p>The path resolves as <code>--config &lt;file&gt;</code> → <code>WEAVE_CONFIG</code> → platform config directory: Linux/Unix <code>$XDG_CONFIG_HOME/weave/config.yaml</code> only when <code>XDG_CONFIG_HOME</code> is absolute, else <code>~/.config/weave/config.yaml</code>; macOS <code>~/Library/Application Support/weave/config.yaml</code>; Windows <code>%AppData%\weave\config.yaml</code>. A missing file is fine. The database stays at <code>~/.weave/index.db</code>; the parse cache uses the user cache directory (<code>weave/okf</code>) unless <code>cache_dir</code> is set.</p>
@@ -292,8 +298,7 @@ weave config show --no-config --json   # ignore file; environment still applies<
     <table>
       <thead><tr><th>File key</th><th>Environment</th><th>Default</th><th>Effect / flag</th></tr></thead>
       <tbody>
-        <tr><td><code>db</code></td><td><code>WEAVE_DB</code></td><td><code>~/.weave/index.db</code></td><td>Database path (<code>--db</code>).</td></tr>
-        <tr><td><code>no_db</code></td><td><code>WEAVE_NO_DB</code></td><td><code>false</code></td><td>Boolean (<code>--no-db</code>); explicit <code>--db</code> wins over it.</td></tr>
+        <tr><td><code>db</code></td><td><code>WEAVE_DB</code></td><td><code>~/.weave/index.db</code></td><td>Database path (<code>--db</code>). Mandatory for every knowledge read and write.</td></tr>
         <tr><td><code>cache</code></td><td><code>WEAVE_CACHE</code></td><td><code>true</code></td><td>Parse cache; <code>--no-cache</code> disables.</td></tr>
         <tr><td><code>cache_dir</code></td><td><code>WEAVE_CACHE_DIR</code></td><td>empty</td><td>Cache directory; empty uses the user cache dir.</td></tr>
         <tr><td><code>codec</code></td><td><code>WEAVE_CODEC</code></td><td><code>zstd</code></td><td><code>zstd</code>, <code>none</code> or extension (<code>--codec</code>) for binary blobs; text bodies stay raw.</td></tr>
@@ -315,7 +320,7 @@ ingest_mode: permissive
 timeout: 5s
 enricher: ""
 rerank: ""</code></pre>
-  <p>Booleans accept <code>1</code>, <code>0</code>, <code>true</code>, <code>false</code>, <code>yes</code> and <code>no</code> case-insensitively. Empty <code>WEAVE_ENRICHER</code>/<code>WEAVE_RERANK</code> is ignored and does not override a non-empty value in the config file; set <code>enricher: ""</code> / <code>rerank: ""</code> in the file to disable a file-configured extension (or pass an explicit CLI flag where supported). Setting <code>search_mode: hybrid</code> explicitly in the file or environment applies the persistent BM25 hybrid to bare search calls.</p>
+  <p>Booleans accept <code>1</code>, <code>0</code>, <code>true</code>, <code>false</code>, <code>yes</code> and <code>no</code> case-insensitively. Empty <code>WEAVE_ENRICHER</code>/<code>WEAVE_RERANK</code> is ignored and does not override a non-empty value in the config file; set <code>enricher: ""</code> / <code>rerank: ""</code> in the file to disable a file-configured extension (or pass an explicit CLI flag where supported). Setting <code>search_mode: hybrid</code> explicitly in the file or environment applies the BM25 hybrid blend to bare search calls. The removed <code>no_db</code> key and <code>WEAVE_NO_DB</code> variable are rejected with <code>CONFIG_INVALID</code> (exit <code>2</code>) instead of being ignored.</p>
 
   <h3 id="configuration-errors">Secrets and validation</h3>
   <ul class="crosses">
@@ -335,7 +340,7 @@ rerank: ""</code></pre>
     <table class="table-compact">
       <thead><tr><th>Command</th><th>Try it</th><th>What to expect</th></tr></thead>
       <tbody>
-        <tr><td><code>parse</code></td><td><code>weave parse ~/weave-demo --no-db</code></td><td>Concepts, <code>okf_version</code> (or <code>unknown</code>), <code>valid</code>; <code>--json</code> adds frontmatter, links and validation. Without <code>--no-db</code> it reads the index.</td></tr>
+        <tr><td><code>parse</code></td><td><code>weave parse ~/weave-demo --json</code></td><td>Reads the committed SQLite snapshot: concepts, <code>okf_version</code> (or <code>unknown</code>), <code>valid</code>; <code>--json</code> adds frontmatter, links and validation.</td></tr>
         <tr><td><code>ingest</code></td><td><code>weave ingest ~/weave-demo --strict</code></td><td>Transactional write of this bundle's rows with counts; idempotent, <code>--dry-run</code> previews.</td></tr>
         <tr><td><code>search</code></td><td><code>weave search ~/weave-demo "token rotation" --mode hybrid</code></td><td>Ranked hits; no match prints <code>weave: no matches</code> and exits <code>1</code>.</td></tr>
         <tr><td><code>list</code></td><td><code>weave list ~/weave-demo --type Concept</code></td><td>Filtered concepts (limit 20, repeatable <code>--type</code>/<code>--tag</code>, <code>--status</code>) as <code>Title [path]</code>.</td></tr>
@@ -364,7 +369,7 @@ rerank: ""</code></pre>
   --title "OAuth token rotation note" --content "Rotate signing keys every 30 days." \
   --id oauth-rotation --json
 weave search ~/weave-demo "rotation" --mode keyword --json</code></pre>
-  <p><code>store</code> writes validated Markdown directly into SQLite without creating a file. Required: <code>--type</code>, at least one <code>--keyword</code>, <code>--content</code>; optional: <code>--id</code>, <code>--title</code>, <code>--description</code>, repeatable <code>--tag</code>, <code>--status</code>, <code>--frontmatter &lt;json&gt;</code>. Inline documents (<code>origin: inline</code>) survive <code>sync</code>/<code>ingest</code>/<code>rebuild</code>, are searchable and export as files. Reusing <code>--id</code> updates; colliding with existing source-backed, blob or synthetic IDs fails with <code>DOCUMENT_ID_CONFLICT</code> (exit <code>1</code>). <code>--no-db</code>, <code>--workspace</code> and <code>--source</code> are rejected. Inline bodies are stored plaintext and encrypted only on encrypted export; use file-backed privacy directives for secrets.</p>
+  <p><code>store</code> writes validated Markdown directly into SQLite without creating a file. Required: <code>--type</code>, at least one <code>--keyword</code>, <code>--content</code>; optional: <code>--id</code>, <code>--title</code>, <code>--description</code>, repeatable <code>--tag</code>, <code>--status</code>, <code>--frontmatter &lt;json&gt;</code>. Inline documents (<code>origin: inline</code>) live only in SQLite, survive <code>sync</code>/<code>ingest</code>/<code>rebuild</code>, are searchable and export as files. Reusing <code>--id</code> updates; colliding with existing source-backed, blob or synthetic IDs fails with <code>DOCUMENT_ID_CONFLICT</code> (exit <code>1</code>). <code>--no-db</code> is rejected with the migration error; <code>--workspace</code> and <code>--source</code> are rejected. Inline bodies are stored plaintext and encrypted only on encrypted export; use file-backed privacy directives for secrets.</p>
 
   <h3 id="beyond-privacy">Privacy directives in one example</h3>
   <p>Save this as <code>~/protected/secrets.md</code>:</p>
@@ -385,7 +390,7 @@ Root deployment token: sec_live_994821a8f9
 weave show ~/protected secrets --json                 # body "", privacy.redacted true
 WEAVE_KEY_OPS_PROD_KEY=your-passphrase weave show ~/protected secrets --decrypt --json
 weave audit ~/protected --verify-keys --json           # KEY_UNAVAILABLE warning if key absent</code></pre>
-  <p>Declared policies, never guessed: <code>encrypt</code> (AES-256-GCM), <code>tokenize</code> (per-alphanumeric HMAC-SHA256 aliases), <code>hash</code> (HMAC-SHA256 over normalized text). Inline comments use <code>&lt;!-- weave:encrypt key_id="ops-prod-key" --&gt;secret&lt;!-- /weave:encrypt --&gt;</code>. Encrypted bodies are excluded from search and redacted in <code>show</code> until decrypted; tokenized and hashed text is searchable via BM25 query aliases (keyword mode does not expand them) without storing plaintext in indexed fields. Snapshot limitation: avoid persistent fuzzy/hybrid/explain on bundles with inline-only directives — inline spans still populate <code>search_tokens</code> from parsed text and can misalign persistent fuzzy results; see <a href="guides.html#privacy">the privacy recipe</a>. Keys resolve from <code>WEAVE_KEY_*</code> then <code>&lt;bundle&gt;/.weave/security.yaml</code>; a group/world-readable file warns <code>PRIVACY_KEY_FILE_INSECURE</code>. Missing keys fail strict ingest and <code>show --decrypt</code> with <code>PRIVACY_KEY_UNAVAILABLE</code> (exit <code>3</code>); permissive ingest skips the document. Bad keys or tampered ciphertext give <code>PRIVACY_DECRYPT_FAILED</code> (exit <code>3</code>).</p>
+  <p>Declared policies, never guessed: <code>encrypt</code> (AES-256-GCM), <code>tokenize</code> (per-alphanumeric HMAC-SHA256 aliases), <code>hash</code> (HMAC-SHA256 over normalized text). Inline comments use <code>&lt;!-- weave:encrypt key_id="ops-prod-key" --&gt;secret&lt;!-- /weave:encrypt --&gt;</code>. Encrypted bodies are excluded from search and redacted in <code>show</code> until decrypted; tokenized and hashed text is searchable via BM25 query aliases (keyword mode does not expand them) without storing plaintext in indexed fields. Persisted fuzzy postings (<code>search_tokens</code>) are populated only from documents with <code>privacy_policy='none'</code> using the same sorted ID set as fuzzy search, so inline-only/mixed, encrypted, tokenized and hashed documents are excluded from fuzzy postings and never leak protected tokens; see <a href="guides.html#privacy">the privacy recipe</a>. Keys resolve from <code>WEAVE_KEY_*</code> then <code>&lt;bundle&gt;/.weave/security.yaml</code>; a group/world-readable file warns <code>PRIVACY_KEY_FILE_INSECURE</code>. Missing keys fail strict ingest and <code>show --decrypt</code> with <code>PRIVACY_KEY_UNAVAILABLE</code> (exit <code>3</code>); permissive ingest skips the document. Bad keys or tampered ciphertext give <code>PRIVACY_DECRYPT_FAILED</code> (exit <code>3</code>).</p>
 
   <h3 id="beyond-extensions">First extension: <code>weave-ai</code></h3>
   <pre data-lang="sh"><code class="language-sh">curl -fsSL https://raw.githubusercontent.com/prulloac/weave-ai/main/scripts/install.sh | sh
@@ -393,14 +398,15 @@ weave-ai --describe               # provider, models, endpoint and consent; neve
 weave ingest ~/weave-demo --strict --with-enricher ai --with-embedder ai
 weave search ~/weave-demo "token rotation" --mode hybrid --rerank ai
 weave search ~/weave-demo "token rotation" --mode semantic --embedder ai</code></pre>
-  <p>Extensions are standalone <code>weave-&lt;name&gt;</code> executables speaking versioned JSON over stdin/stdout; <code>go install github.com/prulloac/weave-ai@latest</code> also works. A <code>PATH</code> install is already trusted; a copy in <code>&lt;bundle&gt;/.weave/bin/</code> needs <code>weave extensions trust ai ~/weave-demo</code>, else it is skipped with a warning or fails with <code>EXTENSION_UNTRUSTED</code> (exit <code>1</code>). <code>weave-ai</code> defaults to local Ollama and supports OpenAI-compatible/Gemini endpoints via <code>&lt;bundle&gt;/.weave/ai.yaml</code> or <code>WEAVE_AI_CONFIG</code>. Failures degrade with warnings; timeout is <code>5s</code> (<code>10s</code> for scorers). Core redacts protected bodies to <code>[redacted]</code> before IPC; only <code>privacy.ai.send: true</code> sends a body unredacted. Semantic search reads vectors written by <code>--with-embedder ai</code>; run the ingest with that flag first (the example does) and keep persistent storage enabled. See <a href="extensions.html">Extensions</a>.</p>
+  <p>Extensions are standalone <code>weave-&lt;name&gt;</code> executables speaking versioned JSON over stdin/stdout; <code>go install github.com/prulloac/weave-ai@latest</code> also works. A <code>PATH</code> install is already trusted; a copy in <code>&lt;bundle&gt;/.weave/bin/</code> needs <code>weave extensions trust ai ~/weave-demo</code>, else it is skipped with a warning or fails with <code>EXTENSION_UNTRUSTED</code> (exit <code>1</code>). <code>weave-ai</code> defaults to local Ollama and supports OpenAI-compatible/Gemini endpoints via <code>&lt;bundle&gt;/.weave/ai.yaml</code> or <code>WEAVE_AI_CONFIG</code>. Failures degrade with warnings; timeout is <code>5s</code> (<code>10s</code> for scorers). Core redacts protected bodies to <code>[redacted]</code> before IPC; only <code>privacy.ai.send: true</code> sends a body unredacted. Semantic search reads vectors written by <code>--with-embedder ai</code>; run the ingest with that flag first (the example does) and keep the bundle indexed in SQLite. See <a href="extensions.html">Extensions</a>.</p>
 
   <h3 id="beyond-mcp">Connect an agent with MCP</h3>
-  <pre data-lang="sh"><code class="language-sh">weave mcp --bundle ~/weave-demo --stdio                    # read-only, in-memory, stdio
-weave mcp --bundle ~/weave-demo --db ~/.weave/index.db --watch
-weave mcp --bundle ~/weave-demo --listen 127.0.0.1:7331 --token local-secret
-weave mcp --bundle ~/weave-demo --db ~/.weave/index.db --allow-write --stdio</code></pre>
-  <p>MCP exposes a fixed set of read-only knowledge tools and resources over JSON-RPC on stdio or TCP (plus opt-in <code>weave_store</code> with <code>--allow-write</code>), not every CLI operation. It is read-only by default; <code>--allow-sensitive</code> lets <code>weave_show</code> and concept resources decrypt bodies without making them searchable, and <code>--allow-write</code> adds <code>weave_store</code> with the explicit <code>--db</code> flag and one bundle target. TCP defaults to <code>127.0.0.1:7331</code>; non-loopback binds require <code>--token</code> (checked only in <code>initialize</code>; see <a href="mcp.html#transports-auth">the transport caveat</a>); bundle-mode <code>--watch</code> requires the explicit <code>--db</code> flag, while workspace <code>--watch</code> needs none. A workspace must contain at least one source; an empty workspace exits <code>2</code> with <code>weave mcp: bundle is required</code>. See <a href="mcp.html">MCP server</a>. For workspaces, multi-source reads (<code>--source alias=path</code>) and per-type schemas, see <a href="guides.html">Workflows &amp; recipes</a> and <a href="reference.html">CLI &amp; API reference</a>.</p>
+  <pre data-lang="sh"><code class="language-sh">weave mcp --bundle ~/weave-demo --db ~/.weave/index.db --stdio
+weave mcp --bundle ~/weave-demo --db ~/.weave/index.db --watch --stdio
+weave mcp --bundle ~/weave-demo --db ~/.weave/index.db --listen 127.0.0.1:7331 --token local-secret
+weave mcp --bundle ~/weave-demo --db ~/.weave/index.db --allow-write --stdio
+weave mcp --workspace ~/weave-workspace --watch --stdio</code></pre>
+  <p>MCP exposes a fixed set of read-only knowledge tools and resources over JSON-RPC on stdio or TCP (plus opt-in <code>weave_store</code> with <code>--allow-write</code>), not every CLI operation. MCP always reads SQLite: bundle mode requires <code>--db &lt;file&gt;</code>, a configured <code>db</code> in the config file, or <code>WEAVE_DB</code>; the built-in <code>~/.weave/index.db</code> default does not implicitly enable MCP persistence, so startup exits <code>2</code> with <code>INVALID_REQUEST</code> if none is configured. Workspace mode uses the manifest index unless <code>--db</code> overrides it. There is no in-memory server mode. It is read-only by default; <code>--allow-sensitive</code> lets <code>weave_show</code> and concept resources decrypt bodies without making them searchable, and <code>--allow-write</code> adds <code>weave_store</code> with the explicit <code>--db</code> flag and one bundle target. TCP defaults to <code>127.0.0.1:7331</code>; non-loopback binds require <code>--token</code> (checked only in <code>initialize</code>; see <a href="mcp.html#transports-auth">the transport caveat</a>); bundle-mode <code>--watch</code> requires the explicit <code>--db</code> flag, while workspace <code>--watch</code> needs none. A workspace must contain at least one source; an empty workspace exits <code>2</code> with <code>weave mcp: bundle is required</code>. <code>--no-db</code> is rejected with the migration error; <code>no_db</code>/<code>WEAVE_NO_DB</code> fail startup with <code>CONFIG_INVALID</code>. See <a href="mcp.html">MCP server</a>. For workspaces, multi-source reads (<code>--source alias=path</code>) and per-type schemas, see <a href="guides.html">Workflows &amp; recipes</a> and <a href="reference.html">CLI &amp; API reference</a>.</p>
 </section>
 
 <section id="troubleshooting">
@@ -411,13 +417,14 @@ weave mcp --bundle ~/weave-demo --db ~/.weave/index.db --allow-write --stdio</co
       <thead><tr><th>Symptom</th><th>Code / message</th><th>Exit</th><th>Remedy</th></tr></thead>
       <tbody>
         <tr><td>Unknown or conflicting flags</td><td><code>INVALID_REQUEST</code> (<code>unknown option</code>; mutually exclusive flag pairs)</td><td><code>2</code></td><td>Flags follow the command; run <code>weave help &lt;command&gt;</code> and pass one of each pair.</td></tr>
-        <tr><td><code>ingest</code>/<code>sync</code> with <code>--no-db</code></td><td><code>INVALID_REQUEST</code> (<code>--no-db cannot be used with ingest or rebuild</code>)</td><td><code>2</code></td><td>Writes need SQLite; transient parsing is for read commands.</td></tr>
-        <tr><td>Search fails or finds nothing after install</td><td><code>INVALID_REQUEST</code> (<code>database does not exist</code>); <code>BUNDLE_NOT_INDEXED</code>; or <code>weave: no matches</code> with empty JSON lists</td><td><code>2</code> / <code>1</code> / <code>1</code></td><td>Ingest first with the same path and database used for reads (<code>weave config paths</code> shows both), or add <code>--no-db</code>. A newer-schema database fails with <code>unsupported database schema version</code> (exit <code>2</code>): upgrade the binary. Empty hits: try <code>--mode fuzzy</code> or review <code>--where</code>.</td></tr>
+        <tr><td>Any command with <code>--no-db</code></td><td><code>INVALID_REQUEST</code> (<code>--no-db was removed; Weave always uses SQLite...</code>)</td><td><code>2</code></td><td>Remove <code>--no-db</code>, run <code>weave ingest &lt;path&gt;</code> or <code>weave sync &lt;path&gt;</code> into the intended database, then read it.</td></tr>
+        <tr><td>Config contains <code>no_db</code> or environment sets <code>WEAVE_NO_DB</code></td><td><code>CONFIG_INVALID</code> naming the removed key or variable</td><td><code>2</code></td><td>Remove <code>no_db</code> from the config file (including <code>no_db: false</code>) and unset <code>WEAVE_NO_DB</code>; <code>weave config get no_db</code> is an unknown key.</td></tr>
+        <tr><td>Search fails or finds nothing after install</td><td><code>INVALID_REQUEST</code> (<code>database does not exist</code>); <code>BUNDLE_NOT_INDEXED</code>; <code>INVALID_REQUEST</code> (<code>bundle derived index incomplete ... run: weave rebuild &lt;path&gt;</code>); or <code>weave: no matches</code> with empty JSON lists</td><td><code>2</code> / <code>1</code> / <code>2</code> / <code>1</code></td><td>Ingest first with the same path and database used for reads (<code>weave config paths</code> shows both). After upgrading an older database, run <code>weave rebuild &lt;path&gt;</code>. A newer-schema database fails with <code>unsupported database schema version</code> (exit <code>2</code>): upgrade the binary. Empty hits: try <code>--mode fuzzy</code> or review <code>--where</code>.</td></tr>
         <tr><td>Document missing from keyword results or YAML fails</td><td><code>valid=false</code>; audit <code>MISSING_KEYWORDS</code>, <code>MISSING_TYPE</code>, <code>MISSING_FRONTMATTER</code>; <code>parse error: invalid frontmatter: ...</code></td><td><code>0</code>; strict writes exit <code>1</code> only with <code>--json</code>/<code>--quiet</code> (non-quiet human mode exits <code>0</code>)</td><td>Add non-empty <code>type</code> and <code>keywords</code>. Keyword-less concepts still work in graph and fuzzy search; permissive ingest synthesizes metadata with warnings. For broken YAML, fix quoting/indentation/brackets or remove the opening <code>---</code>.</td></tr>
         <tr><td><code>show</code> returns an empty body or decryption fails</td><td><code>privacy.redacted: true</code>; <code>PRIVACY_KEY_UNAVAILABLE</code>; <code>PRIVACY_DECRYPT_FAILED</code></td><td><code>3</code></td><td>Use <code>--decrypt</code> with the key in <code>WEAVE_KEY_&lt;ID&gt;</code> or <code>.weave/security.yaml</code>. Encrypted documents never appear in search.</td></tr>
         <tr><td>Extension missing, untrusted, failing or tokenizer changed</td><td><code>EXTENSION_NOT_FOUND</code>, <code>EXTENSION_UNTRUSTED</code>, <code>EXTENSION_TIMEOUT</code>, <code>EXTENSION_FAILED</code>, <code>TOKENIZER_NOT_FOUND</code>, <code>TOKENIZER_CHANGED</code></td><td><code>2</code> / <code>1</code></td><td>Install on <code>PATH</code> or <code>&lt;bundle&gt;/.weave/bin</code>; trust bundle-local copies via <code>weave extensions trust &lt;name&gt; &lt;bundle&gt;</code>; raise <code>--timeout</code>; check with <code>weave extensions check</code>. After a tokenizer change, <code>weave rebuild &lt;bundle&gt; --tokenizer &lt;name&gt;</code>.</td></tr>
-        <tr><td>BM25 or semantic search fails</td><td><code>INVALID_REQUEST</code> (<code>bm25 requires persistent storage; remove --no-db</code>; <code>semantic search requires --embedder &lt;name&gt;</code>)</td><td><code>2</code></td><td>Remove <code>--no-db</code>, ingest first, and for semantic search install an embedder and write embeddings with <code>--with-embedder &lt;name&gt;</code>.</td></tr>
-        <tr><td>Config ignored, warns or fails</td><td><code>CONFIG_UNKNOWN_KEY</code>; <code>CONFIG_INVALID</code>; strict config exits <code>2</code></td><td><code>0</code> warn / <code>2</code></td><td>Check <code>weave config path</code> and <code>weave config show</code>; flag &gt; env &gt; file &gt; default; never store secrets in config.</td></tr>
+        <tr><td>BM25 or semantic search fails</td><td><code>INVALID_REQUEST</code> (<code>database does not exist</code>; <code>bundle derived index incomplete ... run: weave rebuild &lt;path&gt;</code>; <code>semantic search requires --embedder &lt;name&gt;</code>)</td><td><code>2</code></td><td>Ingest or rebuild the bundle into SQLite first, and for semantic search install an embedder and write embeddings with <code>--with-embedder &lt;name&gt;</code>.</td></tr>
+        <tr><td>Config ignored, warns or fails</td><td><code>CONFIG_UNKNOWN_KEY</code>; <code>CONFIG_INVALID</code> (including removed <code>no_db</code>/<code>WEAVE_NO_DB</code>); strict config exits <code>2</code></td><td><code>0</code> warn / <code>2</code></td><td>Check <code>weave config path</code> and <code>weave config show</code>; flag &gt; env &gt; file &gt; default; remove <code>no_db</code> and unset <code>WEAVE_NO_DB</code>; never store secrets in config.</td></tr>
         <tr><td>Missing concept or disconnected path</td><td><code>CONCEPT_NOT_FOUND</code>; <code>PATH_NOT_FOUND</code></td><td><code>1</code></td><td>List IDs with <code>weave list &lt;path&gt;</code>; check link direction and <code>--relation</code> defaults.</td></tr>
         <tr><td>Move or export refused</td><td><code>DESTINATION_EXISTS</code>, <code>CONCEPT_NOT_FOUND</code>, <code>MOVE_FAILED</code>, <code>CONFIRMATION_REQUIRED</code></td><td><code>1</code> / <code>2</code></td><td>Pick a new destination; check source paths; review raw export and pass <code>--yes</code>; preview with <code>--dry-run</code>.</td></tr>
         <tr><td>Permission or invalid path</td><td><code>INVALID_ROOT</code>; <code>PERMISSION_DENIED</code></td><td><code>2</code> / <code>3</code></td><td>Confirm the directory exists, is a directory and is readable/writable by your user.</td></tr>
@@ -426,7 +433,7 @@ weave mcp --bundle ~/weave-demo --db ~/.weave/index.db --allow-write --stdio</co
   </div>
   <aside class="callout tip">
     <p class="callout-title">Debugging recipe</p>
-    <p>Reproduce with <code>--json --verbose</code> to see the resolved database, cache and timing on stderr. Inspect sources with <code>weave parse &lt;path&gt; --no-db --json</code>, list every finding with <code>weave audit &lt;path&gt; --no-db --fail-on none --json</code>, and validate extensions with <code>weave extensions check &lt;name&gt; [&lt;path&gt;]</code> (for example <code>weave extensions check ai ~/weave-demo</code>).</p>
+    <p>Reproduce with <code>--json --verbose</code> to see the resolved database, cache and timing on stderr. Inspect the committed snapshot with <code>weave parse &lt;path&gt; --json</code>, list every finding with <code>weave audit &lt;path&gt; --fail-on none --json</code> (ingest or sync first), and validate extensions with <code>weave extensions check &lt;name&gt; [&lt;path&gt;]</code> (for example <code>weave extensions check ai ~/weave-demo</code>).</p>
   </aside>
 </section>
 
@@ -440,7 +447,7 @@ weave mcp --bundle ~/weave-demo --db ~/.weave/index.db --allow-write --stdio</co
     </li>
     <li>
       <h3 id="next-architecture">Understand the engine</h3>
-      <p><a href="architecture.html">Architecture</a> covers layers, lifecycles, extension IPC and security boundaries; <a href="data-schema.html">Data &amp; schema</a> documents the OKF model and SQLite schema v13. Benchmark budgets there are regression gates, not machine guarantees.</p>
+      <p><a href="architecture.html">Architecture</a> covers layers, lifecycles, extension IPC, the in-memory read cache and security boundaries; <a href="data-schema.html">Data &amp; schema</a> documents the OKF model and SQLite schema v15. Benchmark budgets there are regression gates, not machine guarantees.</p>
     </li>
     <li>
       <h3 id="next-search">Learn why results rank where they do</h3>

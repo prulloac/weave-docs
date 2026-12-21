@@ -4,17 +4,17 @@
   <div class="table-wrap">
     <table class="table-compact">
       <caption>Retrieval modes, score, storage needs and primary list</caption>
-      <thead><tr><th>Mode</th><th>Signal and score</th><th><code>--no-db</code></th><th>Primary list</th></tr></thead>
+      <thead><tr><th>Mode</th><th>Signal and score</th><th>SQLite requirement</th><th>Primary list</th></tr></thead>
       <tbody>
-        <tr><td><code>keyword</code></td><td>Keywords only: exact <code>1.0</code>, prefix <code>0.75</code>, AND across query token groups, group average</td><td>Yes</td><td><code>keyword</code></td></tr>
-        <tr><td><code>fuzzy</code></td><td>Weighted token similarity over title (<code>1.00</code>), description (<code>0.60</code>), body (<code>0.30</code>), divided by <code>1.90</code></td><td>Yes</td><td><code>fuzzy</code></td></tr>
-        <tr><td><code>hybrid</code></td><td>Persistent: <code>0.50 × normalized BM25 + 0.50 × fuzzy</code>. Legacy (<code>--no-db</code>): <code>0.50 × keyword + 0.50 × fuzzy</code></td><td>Legacy formula</td><td><code>hybrid</code> plus components</td></tr>
-        <tr><td><code>bm25</code></td><td>FTS5 BM25 with weights <code>10 / 8 / 4 / 1</code>, normalized against the best returned raw score</td><td>No: <code>INVALID_REQUEST</code>, exit <code>2</code></td><td><code>lexical</code></td></tr>
-        <tr><td><code>semantic</code></td><td>Cosine KNN: <code>1 − cosine distance</code>, rounded to four decimals</td><td>No: <code>INVALID_REQUEST</code>, exit <code>2</code>; needs <code>--embedder</code></td><td><code>semantic</code></td></tr>
+        <tr><td><code>keyword</code></td><td>Keywords only: exact <code>1.0</code>, prefix <code>0.75</code>, AND across query token groups, group average</td><td>Indexed SQLite metadata</td><td><code>keyword</code></td></tr>
+        <tr><td><code>fuzzy</code></td><td>Weighted token similarity over title (<code>1.00</code>), description (<code>0.60</code>), body (<code>0.30</code>), divided by <code>1.90</code></td><td>Indexed SQLite; privacy-safe <code>search_tokens</code></td><td><code>fuzzy</code></td></tr>
+        <tr><td><code>hybrid</code></td><td>Explicit <code>--mode hybrid</code>: <code>0.50 × normalized BM25 + 0.50 × fuzzy</code>. Unqualified bare search: <code>0.50 × keyword + 0.50 × fuzzy</code></td><td>Indexed SQLite</td><td><code>hybrid</code> plus components</td></tr>
+        <tr><td><code>bm25</code></td><td>FTS5 BM25 with weights <code>10 / 8 / 4 / 1</code>, normalized against the best returned raw score</td><td>Indexed SQLite FTS5</td><td><code>lexical</code></td></tr>
+        <tr><td><code>semantic</code></td><td>Cosine KNN: <code>1 − cosine distance</code>, rounded to four decimals</td><td>Indexed SQLite plus <code>--embedder</code> and stored embeddings</td><td><code>semantic</code></td></tr>
       </tbody>
     </table>
   </div>
-  <p><code>--top-k</code> defaults to <code>10</code> and accepts <code>1..100</code>; anything else is <code>INVALID_REQUEST</code> (usage exit <code>2</code>). Lists are capped independently, and hybrid candidate sets come from the component lists, not the whole corpus. A search with no hits still returns a valid result envelope in JSON mode, but exits <code>1</code> with <code>no matches</code> on stderr. The contract always includes <code>keyword</code>, <code>fuzzy</code> and <code>hybrid</code> arrays (empty when unused). <code>lexical</code> is added for BM25 and persistent hybrid; <code>semantic</code> for semantic search; <code>filters</code> only with <code>--where</code>; <code>scorer</code> and per-hit <code>scorer_score</code> only after a successful scorer call.</p>
+  <p><code>--top-k</code> defaults to <code>10</code> and accepts <code>1..100</code>; anything else is <code>INVALID_REQUEST</code> (usage exit <code>2</code>). Lists are capped independently, and hybrid candidate sets come from the component lists, not the whole corpus. A search with no hits still returns a valid result envelope in JSON mode, but exits <code>1</code> with <code>no matches</code> on stderr. The contract always includes <code>keyword</code>, <code>fuzzy</code> and <code>hybrid</code> arrays (empty when unused). <code>lexical</code> is added for BM25 and explicit hybrid; <code>semantic</code> for semantic search; <code>filters</code> only with <code>--where</code>; <code>scorer</code> and per-hit <code>scorer_score</code> only after a successful scorer call.</p>
   <p>Hit fields are compact: keyword hits carry <code>score</code>, original <code>keywords</code> and <code>matched_keywords</code>; fuzzy hits carry <code>score</code>, <code>matched_fields</code> and an optional <code>snippet</code>; hybrid hits carry <code>keyword_score</code>, <code>lexical_score</code> (omitted when zero), <code>fuzzy_score</code>, <code>total_score</code>, <code>matched_keywords</code>, <code>matched_fields</code> and optional <code>snippet</code>; lexical hits carry <code>raw_score</code> and <code>score</code>; semantic hits carry <code>semantic_score</code>, <code>embedding_model</code>, <code>embedding_dim</code>, optional <code>keywords</code> and <code>media_type</code>.</p>
   <p>Two boundaries apply everywhere. Encrypted documents are skipped before any scorer sees them; they remain reachable through <code>list</code>, <code>show</code> (redacted) and graph operations, but never through search. Metadata filters remove hits before the top-K cut, so filtering never changes a surviving hit's score or relative order. See <a href="data-schema.html">Data &amp; schema</a> for tables and <a href="architecture.html">Architecture</a> for module boundaries.</p>
 </section>
@@ -92,7 +92,7 @@
     </svg>
     <figcaption>Component scorers are independent; hybrid combines only the relevant pair, and rerank/scorer stages act on the bounded candidate set before final truncation.</figcaption>
   </figure>
-  <p>In-memory search reads lazily built keyword and token postings; the trigram map is only built when <code>BuildOptions.Trigrams</code> is enabled (the default engine leaves it empty, so fuzzy candidate selection scans vocabulary tokens). Persistent search reads FTS5 rows, <code>search_tokens</code> postings and metadata, with encrypted rows absent. With a scorer active, the candidate limit is <code>--candidate-k</code> (default <code>100</code>, max <code>100</code>) instead of <code>--top-k</code>, then the response is truncated back to <code>--top-k</code> when the scorer has weight &gt; 0 (weight 0 returns the candidate set at this snapshot). Persistent hybrid explain is a shared pass: it computes the lexical and fuzzy top-K once and reuses that data for the target instead of rerunning both searches.</p>
+  <p>SQLite fast paths read FTS5 rows, privacy-safe <code>search_tokens</code> postings and metadata, with encrypted rows absent. Engine read models loaded from SQLite build keyword and token postings lazily; the trigram map is only built when <code>BuildOptions.Trigrams</code> is enabled (the default engine leaves it empty, so fuzzy candidate selection scans vocabulary tokens). With a scorer active, the candidate limit is <code>--candidate-k</code> (default <code>100</code>, max <code>100</code>) instead of <code>--top-k</code>, then the response is truncated back to <code>--top-k</code> when the scorer has weight &gt; 0 (weight 0 returns the candidate set at this snapshot). SQLite hybrid explain is a shared pass: it computes the lexical and fuzzy top-K once and reuses that data for the target instead of rerunning both searches.</p>
 </section>
 
 <section id="filters-tokenizers">
@@ -127,7 +127,7 @@
       </tbody>
     </table>
   </div>
-  <p>The bundle row records <code>tokenizer_name</code>, <code>tokenizer_version</code>, optional <code>tokenizer_cache_key</code> and a SHA-256 identity over name/version/cache key; built-in indexing records <code>builtin</code> and contract version <code>weave.contract/v1</code>. Persistent search uses the recorded tokenizer regardless of flags; a different flag or installed identity fails with <code>TOKENIZER_CHANGED</code> (exit <code>1</code>) and hints at <code>weave rebuild &lt;path&gt; --tokenizer &lt;name&gt;</code>. <code>ingest</code> resets to built-in unless flagged; <code>rebuild</code> and <code>sync</code> keep the recorded tokenizer when absent. <code>--no-db</code> skips identity checks and falls back to built-in with one warning on failure. Privacy handling runs before tokenization, so extensions never see encrypted ciphertext.</p>
+  <p>The bundle row records <code>tokenizer_name</code>, <code>tokenizer_version</code>, optional <code>tokenizer_cache_key</code> and a SHA-256 identity over name/version/cache key; built-in indexing records <code>builtin</code> and contract version <code>weave.contract/v1</code>. SQLite search uses the recorded tokenizer regardless of flags; a different flag or installed identity fails with <code>TOKENIZER_CHANGED</code> (exit <code>1</code>) and hints at <code>weave rebuild &lt;path&gt; --tokenizer &lt;name&gt;</code>. <code>ingest</code> resets to built-in unless flagged; <code>rebuild</code> and <code>sync</code> keep the recorded tokenizer when absent. There is no transient tokenizer fallback. Privacy handling runs before tokenization, so extensions never see encrypted ciphertext or raw protected spans.</p>
 
   <h3 id="metadata-filters">Metadata filters with <code>--where</code></h3>
   <p>Repeatable <code>--where field:value</code> filters combine with AND; values are trimmed and matched as follows. Unknown fields, a missing colon or an empty value fail with <code>INVALID_REQUEST</code> (exit <code>2</code>) before search, database or extension work.</p>
@@ -143,10 +143,10 @@
       </tbody>
     </table>
   </div>
-  <p>Filters apply before the top-K cut in every mode, so up to K matching hits are returned while surviving scores and order are unchanged. The response gains a <code>filters</code> array in the order given; it is omitted without <code>--where</code>. Filters work with and without a database and are rejected on <code>explain</code> (usage exit <code>2</code>). Persistent keyword search reads metadata only and may run a conservative SQL <code>LIKE</code> prefilter over <code>keywords_json</code> and <code>search_keywords_json</code> for all-ASCII-alphanumeric tokens up to 400 patterns, followed by an allocation-free matcher with the same exact/prefix rules. BM25 renders parameterised SQL predicates on the joined <code>documents</code> row before <code>LIMIT</code>. Filtered semantic search raises vec0 <code>k</code> to the bundle's row count in that space (capped at <code>10,000</code>), then filters hits in Go until top-K remains.</p>
+  <p>Filters apply before the top-K cut in every mode, so up to K matching hits are returned while surviving scores and order are unchanged. The response gains a <code>filters</code> array in the order given; it is omitted without <code>--where</code>. Filters work across all indexed SQLite search modes and are rejected on <code>explain</code> (usage exit <code>2</code>). SQLite keyword search reads metadata only and may run a conservative SQL <code>LIKE</code> prefilter over <code>keywords_json</code> and <code>search_keywords_json</code> for all-ASCII-alphanumeric tokens up to 400 patterns, followed by an allocation-free matcher with the same exact/prefix rules. BM25 renders parameterised SQL predicates on the joined <code>documents</code> row before <code>LIMIT</code>. Filtered semantic search raises vec0 <code>k</code> to the bundle's row count in that space (capped at <code>10,000</code>), then filters hits in Go until top-K remains.</p>
   <div class="callout note">
     <p class="callout-title">Privacy policies across modes</p>
-    <p>Encrypted documents are skipped during indexing, search and embedding generation. Protected-content <strong>alias expansion currently happens only in the BM25/FTS query path</strong>: keyword mode never expands privacy aliases and matches only frontmatter keywords. Protected spans never produce plaintext fuzzy matches. Persistent fuzzy postings are a snapshot limitation for privacy-bearing bundles: frontmatter directives clear the bundle's <code>search_tokens</code> (persistent fuzzy then falls back in-memory), but inline-only directives leave <code>concept.Privacy</code> nil, so <code>search_tokens</code> is populated from parsed prose (including protected spans) while fuzzy IDs filter to <code>privacy_policy='none'</code>; this can leak protected tokens into the index and misalign or false-match persistent fuzzy/hybrid/explain results. Avoid persistent fuzzy/hybrid/explain on bundles with inline privacy directives until this is fixed; use BM25 with keys for protected-text lookup.</p>
+    <p>Encrypted documents are skipped during indexing, search and embedding generation. Protected-content <strong>alias expansion currently happens only in the BM25/FTS query path</strong>: keyword mode never expands privacy aliases and matches only frontmatter keywords. <code>search_tokens</code> is populated only from <code>privacy_policy='none'</code> documents in the same sorted ID order used by fuzzy search; encrypted, tokenized, hashed and inline-only/mixed documents are excluded from fuzzy postings and from the fuzzy ID list, so protected tokens cannot leak or misalign fuzzy results. Engine read models loaded from SQLite contain already-transformed bodies (aliases or ciphertext), never raw inline spans, and there is no in-memory fallback. BM25 and hybrid lexical alias expansion remain the protected-text lookup path; missing search keys silently skip expansion as before.</p>
   </div>
 </section>
 
@@ -213,7 +213,7 @@ fuzzy_score = (1.00 * title_score + 0.60 * description_score + 0.30 * body_score
 
 <section id="bm25">
   <h2 id="bm25-heading">BM25 lexical ranking with SQLite FTS5</h2>
-  <p>BM25 runs inside SQLite through the <code>fts_documents</code> FTS5 table. Unlike keyword search it does not require every term to match, so partial multi-term matches rank. It requires persistent storage: with <code>--no-db</code>, <code>--mode bm25</code> and BM25 explain fail with <code>INVALID_REQUEST</code> and exit <code>2</code>; an unindexed bundle fails with <code>BUNDLE_NOT_INDEXED</code> (exit <code>1</code>).</p>
+  <p>BM25 runs inside SQLite through the <code>fts_documents</code> FTS5 table. Unlike keyword search it does not require every term to match, so partial multi-term matches rank. It requires the indexed SQLite database: a missing database is <code>INVALID_REQUEST</code> (exit <code>2</code>), an unindexed bundle is <code>BUNDLE_NOT_INDEXED</code> (exit <code>1</code>), and an outdated derived index is <code>INVALID_REQUEST</code> with a <code>weave rebuild &lt;path&gt;</code> hint.</p>
   <pre data-lang="sql"><code class="language-sql">CREATE VIRTUAL TABLE fts_documents USING fts5 (
     bundle_root UNINDEXED, id UNINDEXED,
     title, keywords, description, body,
@@ -242,10 +242,10 @@ score     = raw_score / max(raw_score among returned hits)        (0 when max <=
 
 <section id="hybrid">
   <h2 id="hybrid-heading">Hybrid ranking: blending lexical and fuzzy signals</h2>
-  <p>Hybrid search has two implementations with different component signals.</p>
+  <p>Hybrid search has two formulas with different component signals; both read the indexed SQLite database.</p>
   <div class="compare">
     <div>
-      <h3 id="hybrid-persistent">Persistent BM25 + fuzzy</h3>
+      <h3 id="hybrid-persistent">Explicit BM25 + fuzzy</h3>
       <pre data-lang="text"><code class="language-text">total = 0.50 * normalized_bm25 + 0.50 * fuzzy_score
 
 inputs: BM25 top-limit list + fuzzy top-limit list
@@ -258,13 +258,13 @@ output: fuzzy, hybrid and lexical lists; keyword empty</code></pre>
       </ul>
     </div>
     <div>
-      <h3 id="hybrid-legacy">Legacy keyword + fuzzy</h3>
+      <h3 id="hybrid-legacy">Unqualified keyword + fuzzy</h3>
       <pre data-lang="text"><code class="language-text">total = 0.50 * keyword_score + 0.50 * fuzzy_score
 
 inputs: keyword top-limit list + fuzzy top-limit list
 output: keyword, fuzzy and hybrid lists; no lexical list</code></pre>
       <ul>
-        <li>Used with <code>--no-db --mode hybrid</code>, and at this snapshot by an unqualified search when neither <code>--mode</code> nor an explicit config/env <code>search_mode</code> is set (see note).</li>
+        <li>Used by an unqualified search when neither <code>--mode</code> nor an explicit config/env <code>search_mode</code> is set (see note); there is no <code>--no-db</code> path.</li>
         <li>Merges hits by ID; absence from a component contributes <code>0</code>.</li>
         <li>Hits carry <code>keyword_score</code>, <code>fuzzy_score</code>, <code>total_score</code>, <code>matched_keywords</code>, <code>matched_fields</code> and <code>snippet</code>.</li>
         <li>Sort: <code>total_score</code> desc, <code>fuzzy_score</code> desc, <code>keyword_score</code> desc, ID asc.</li>
@@ -273,20 +273,20 @@ output: keyword, fuzzy and hybrid lists; no lexical list</code></pre>
   </div>
   <p>Both forms build hybrid candidates as the union of the two component top-limit lists; a document outside both lists is never considered, even if its blended score would be high. With a scorer, the limit becomes <code>--candidate-k</code> (up to 100) before final truncation. Component scores round to four decimals individually, then <code>total_score</code> is computed from those rounded values and rounded to four decimals.</p>
   <aside class="callout warn">
-    <p class="callout-title">Snapshot nuance: pass <code>--mode hybrid</code> explicitly</p>
-    <p>At weave <code>dd51591</code>, omitting <code>--mode</code> leaves the CLI mode unset unless a config file or environment explicitly sets <code>search_mode</code>/<code>WEAVE_SEARCH_MODE</code>. The persistent fast path treats an unset mode as legacy keyword + fuzzy hybrid, while explicit <code>--mode hybrid</code> (or explicitly configuring <code>search_mode: hybrid</code>) selects normalized BM25 + fuzzy. <code>weave explain</code> with no <code>--mode</code> resolves to hybrid and uses BM25 + fuzzy with a database. Pass <code>--mode hybrid</code> explicitly when comparing search and explain or expecting the documented persistent blend; calibration and behavior tests do.</p>
+    <p class="callout-title">Default-mode nuance: pass <code>--mode hybrid</code> explicitly</p>
+    <p>Omitting <code>--mode</code> leaves the CLI mode unset unless a config file or environment explicitly sets <code>search_mode</code>/<code>WEAVE_SEARCH_MODE</code>. The SQLite fast path treats an unset mode as the keyword + fuzzy hybrid, while explicit <code>--mode hybrid</code> (or explicitly configuring <code>search_mode: hybrid</code>) selects normalized BM25 + fuzzy. <code>weave explain</code> with no <code>--mode</code> resolves to hybrid and uses BM25 + fuzzy. Pass <code>--mode hybrid</code> explicitly when comparing search and explain or expecting the documented BM25 blend; calibration and behavior tests do.</p>
   </aside>
-  <p>With explicit modes and the built-in tokenizer (or an un-tokenized bundle), search and explain share production scoring. Persistent explain computes the lexical and fuzzy top-K once, builds the ranking with <code>HybridBM25</code>, and reuses the precomputed evidence for the target, so explain component scores match the search hit fields exactly. <code>rank</code> is 1-based in the selected mode's top-K, or <code>0</code> for a known document outside it. Tokenizer-backed parity is not guaranteed at this snapshot: explain does not select a tokenizer or use stored <code>search_keywords_json</code>/query expansions, and <code>--tokenizer</code> is not accepted by explain. <code>--mode hybrid</code> with a DB is required for BM25+fuzzy; an unqualified search uses keyword+fuzzy unless the config/env explicitly sets <code>search_mode</code>/<code>WEAVE_SEARCH_MODE</code>.</p>
+  <p>With explicit modes and the built-in tokenizer (or an un-tokenized bundle), search and explain share production scoring. SQLite hybrid explain computes the lexical and fuzzy top-K once, builds the ranking with <code>HybridBM25</code>, and reuses the precomputed evidence for the target, so explain component scores match the search hit fields exactly. <code>rank</code> is 1-based in the selected mode's top-K, or <code>0</code> for a known document outside it. Tokenizer-backed parity is not guaranteed at this snapshot: explain does not select a tokenizer or use stored <code>search_keywords_json</code>/query expansions, and <code>--tokenizer</code> is not accepted by explain. <code>--mode hybrid</code> is required for BM25+fuzzy; an unqualified search uses keyword+fuzzy unless the config/env explicitly sets <code>search_mode</code>/<code>WEAVE_SEARCH_MODE</code>. The BM25 lexical component still expands privacy aliases for tokenized/hashed/mixed documents, while fuzzy postings exclude non-<code>none</code> privacy documents.</p>
 </section>
 
 <section id="semantic">
   <h2 id="semantic-heading">Semantic search and embeddings</h2>
-  <p>Semantic search is opt-in and never runs by default. Core stores and indexes vectors but has no built-in embedding model: an embedder extension such as <code>weave-ai</code> must be installed and named. Ingest with <code>--with-embedder &lt;name&gt;</code> generates vectors; <code>--mode semantic --embedder &lt;name&gt;</code> embeds the query and requires persistent storage. Missing storage or missing <code>--embedder</code> is <code>INVALID_REQUEST</code>; a missing or failing embedder fails only semantic mode, leaving other modes unchanged.</p>
+  <p>Semantic search is opt-in and never runs by default. Core stores and indexes vectors but has no built-in embedding model: an embedder extension such as <code>weave-ai</code> must be installed and named. Ingest with <code>--with-embedder &lt;name&gt;</code> generates vectors; <code>--mode semantic --embedder &lt;name&gt;</code> embeds the query and requires the indexed SQLite database. Missing storage or missing <code>--embedder</code> is <code>INVALID_REQUEST</code>; a missing or failing embedder fails only semantic mode, leaving other modes unchanged.</p>
   <pre data-lang="sh"><code class="language-sh">weave ingest ~/notes --with-embedder ai --db ~/.weave/index.db
 weave search ~/notes "token rotation" --mode semantic --embedder ai --db ~/.weave/index.db
 weave embeddings list ~/notes --json</code></pre>
   <h3 id="semantic-schema">Durable vectors, spaces and vec0</h3>
-  <p>Schema v7 introduced the embedding tables and schema v13 retains them. <code>document_embeddings</code> is the source of truth, keyed by <code>(bundle_root, doc_id, model, dim)</code>, storing normalized float32 little-endian vectors and the document <code>content_hash</code> at embedding time. <code>embedding_indexes</code> registers spaces keyed by <code>(model, dim, metric, element_type)</code>; the first slice supports <code>cosine</code> and <code>float32</code> only. A different model or dimension is a separate space and <code>vec0</code> table, and model scores are not comparable.</p>
+  <p>Schema v7 introduced the embedding tables and schema v15 retains them. <code>document_embeddings</code> is the source of truth, keyed by <code>(bundle_root, doc_id, model, dim)</code>, storing normalized float32 little-endian vectors and the document <code>content_hash</code> at embedding time. <code>embedding_indexes</code> registers spaces keyed by <code>(model, dim, metric, element_type)</code>; the first slice supports <code>cosine</code> and <code>float32</code> only. A different model or dimension is a separate space and <code>vec0</code> table, and model scores are not comparable.</p>
   <pre data-lang="sql"><code class="language-sql">CREATE VIRTUAL TABLE vec_embeddings_&lt;modelhash&gt;_&lt;dim&gt; USING vec0(
     bundle_root TEXT PARTITION KEY,
     doc_key TEXT PRIMARY KEY,      -- bundle_root + '/' + doc_id
@@ -362,12 +362,12 @@ weave explain ~/notes "oauth sec" --mode keyword --json</code></pre>
         <tr><td><code>keyword</code></td><td><code>score</code>, <code>matched_keywords</code>, <code>tokens[]</code> with <code>query_token</code>, <code>matched_keyword</code>, <code>match</code> (<code>exact</code>/<code>prefix</code>/<code>none</code>), <code>score</code>.</td></tr>
         <tr><td><code>fuzzy</code></td><td><code>score</code>, <code>matched_fields</code>, <code>fields[]</code> (<code>field</code>, <code>score</code>, <code>weight</code>, <code>contribution</code>), <code>tokens[]</code> (<code>query_token</code>, <code>matched_token</code>, <code>field</code>, <code>similarity</code>), optional <code>snippet</code>.</td></tr>
         <tr><td><code>hybrid</code></td><td><code>keyword_weight</code>, optional <code>lexical_weight</code>, <code>fuzzy_weight</code>, <code>total</code>. Persistent hybrid reports <code>keyword_weight: 0</code>, <code>lexical_weight: 0.50</code>, <code>fuzzy_weight: 0.50</code>; legacy uses keyword <code>0.50</code> and fuzzy <code>0.50</code>.</td></tr>
-        <tr><td><code>lexical</code></td><td>For <code>--mode bm25</code> and persistent hybrid: <code>raw_score</code>, normalized <code>score</code>, <code>matched_fields</code>, per-positive-term <code>tokens[]</code> (<code>query_token</code>, <code>matched</code>, <code>contribution</code>).</td></tr>
+        <tr><td><code>lexical</code></td><td>For <code>--mode bm25</code> and explicit hybrid: <code>raw_score</code>, normalized <code>score</code>, <code>matched_fields</code>, per-positive-term <code>tokens[]</code> (<code>query_token</code>, <code>matched</code>, <code>contribution</code>).</td></tr>
         <tr><td><code>explain_scorer</code></td><td>When a scorer is active: <code>name</code>, <code>weight</code>, <code>candidate_k</code>, <code>core_score</code>, <code>scorer_score</code>, <code>final_score</code>.</td></tr>
       </tbody>
     </table>
   </div>
-  <p>Without <code>--id</code>, explain targets the rank-1 result in the selected mode. A known target outside top-K still has component scores computed directly and reports <code>rank: 0</code>. An unknown ID, empty query, or query with no result to explain returns <code>CONCEPT_NOT_FOUND</code> with exit <code>1</code>. Invalid parameters return <code>INVALID_REQUEST</code> with exit <code>2</code>; <code>--mode bm25 --no-db</code> is also <code>INVALID_REQUEST</code> with exit <code>2</code>. Scores round to four decimals like search; token/field evidence sorts deterministically, and repeated explanations are identical.</p>
+  <p>Without <code>--id</code>, explain targets the rank-1 result in the selected mode. A known target outside top-K still has component scores computed directly and reports <code>rank: 0</code>. An unknown ID, empty query, or query with no result to explain returns <code>CONCEPT_NOT_FOUND</code> with exit <code>1</code>. Invalid parameters return <code>INVALID_REQUEST</code> with exit <code>2</code>; an outdated or incomplete derived index also returns <code>INVALID_REQUEST</code> with a <code>weave rebuild &lt;path&gt;</code> hint. Scores round to four decimals like search; token/field evidence sorts deterministically, and repeated explanations are identical.</p>
   <h3 id="explain-example">Worked example and search consistency</h3>
   <p>Query <code>oauth tokn</code> with <code>--mode hybrid</code> against <code>oauth-token-rotation</code> produces this human explanation (JSON carries the same values plus arrays):</p>
   <pre data-lang="text"><code class="language-text">query: oauth tokn
@@ -409,7 +409,7 @@ hybrid   0.936
       </tbody>
     </table>
   </div>
-  <p>NDCG@K uses graded gain <code>(2^grade − 1) / log2(rank + 1)</code> normalized by ideal ordering; MRR@K is the reciprocal rank of the first expected hit with grade above zero. The spec also names precision@K and recall@K, but the Go tests assert NDCG@K and MRR@K averages against committed floors. Empty expected lists pass only when ranked lists are empty. The BM25 suite also asserts exact-order parity between keyword search and BM25 for <code>oauth</code>, and persistent hybrid asserts the 50/50 formula and determinism.</p>
+  <p>NDCG@K uses graded gain <code>(2^grade − 1) / log2(rank + 1)</code> normalized by ideal ordering; MRR@K is the reciprocal rank of the first expected hit with grade above zero. The spec also names precision@K and recall@K, but the Go tests assert NDCG@K and MRR@K averages against committed floors. Empty expected lists pass only when ranked lists are empty. The BM25 suite also asserts exact-order parity between keyword search and BM25 for <code>oauth</code>, and explicit hybrid asserts the 50/50 formula and determinism.</p>
   <ul>
     <li>Changes to fuzzy threshold <code>0.55</code>, field threshold <code>0.05</code>, field weights <code>1.00/0.60/0.30</code>, hybrid weights <code>0.50/0.50</code> or BM25 weights <code>10/8/4/1</code> require a reviewed calibration diff; baselines cannot be lowered without explicit review.</li>
     <li>Optimization preserves ranking formulas, scores, response bytes and calibration; Wave 5 changed performance, not ranking.</li>
@@ -426,7 +426,7 @@ hybrid   0.936
       </tbody>
     </table>
   </div>
-  <p>Wave 5 also recorded store-level BM25 <code>47.645 ms</code>, store-level explain <code>52.596 ms</code>, SQLite size falling from <code>115.172 MB</code> to <code>107.051 MB</code> after schema v13 dropped duplicate <code>search_vocabulary</code>, and index/body ratio from <code>3.411×</code> to <code>0.867×</code>. The earlier Linux reference baseline had failing fuzzy (<code>180 ms</code>) and explain (<code>422 ms</code>) budgets; Wave 5 closed them on the re-measured environment. These are corpus-, machine- and date-specific measurements, not universal guarantees.</p>
+  <p>Wave 5 also recorded store-level BM25 <code>47.645 ms</code>, store-level explain <code>52.596 ms</code>, SQLite size falling from <code>115.172 MB</code> to <code>107.051 MB</code> after schema v13 dropped duplicate <code>search_vocabulary</code>, and index/body ratio from <code>3.411×</code> to <code>0.867×</code>. The earlier Linux reference baseline had failing fuzzy (<code>180 ms</code>) and explain (<code>422 ms</code>) budgets; Wave 5 closed them on the re-measured environment. The subsequent in-memory read cache (default 16 entries / 64 MiB) accelerates repeated loaded read models without changing SQLite fast paths or ranking. These are corpus-, machine- and date-specific measurements, not universal guarantees.</p>
 </section>
 
 <section id="limits">
@@ -438,11 +438,11 @@ hybrid   0.936
         <li><strong>Encrypted documents are unsearchable</strong> in every mode, including semantic, explain, snippets and scorer candidates.</li>
         <li><strong>Keyword search is not full-text:</strong> strict AND over frontmatter keywords; documents without valid keywords are excluded from keyword mode.</li>
         <li><strong>Fuzzy is heuristic and fixed:</strong> weights and thresholds are code/calibration constants with no per-query CLI tuning, no stemming or synonyms, and short-token prefix-only matching. A fuzzy score is not a calibrated probability.</li>
-        <li><strong>BM25 requires persistent storage;</strong> <code>--no-db</code> cannot run BM25 or BM25 explain, and field frequencies are not exposed in explain.</li>
+        <li><strong>BM25 requires indexed SQLite storage;</strong> a missing database, unindexed bundle or outdated derived index fails explicitly, and field frequencies are not exposed in explain.</li>
         <li><strong>No cross-space or semantic fusion:</strong> different model or dimension spaces are incomparable; there is no semantic+BM25 hybrid blend or cross-space rank fusion, and the query embedder must match an active stored space.</li>
         <li><strong>Semantic KNN is brute-force</strong> <code>vec0</code>, not HNSW/IVF; no ANN index or default embedding model exists in core.</li>
         <li><strong>Filters are narrow:</strong> only <code>type</code>, <code>status</code>, <code>tag</code> and <code>keyword</code> exact matches; no ranges, negation, boolean expressions or filters on explain.</li>
-        <li><strong>Snapshot default-mode caveat:</strong> unqualified persistent search reaches legacy keyword+fuzzy hybrid unless an explicit <code>search_mode</code>/<code>WEAVE_SEARCH_MODE</code> config/env is set, while default explain uses BM25+fuzzy; pass <code>--mode</code> explicitly when comparing.</li>
+        <li><strong>Default-mode caveat:</strong> unqualified search reaches keyword+fuzzy hybrid unless an explicit <code>search_mode</code>/<code>WEAVE_SEARCH_MODE</code> config/env is set, while default explain uses BM25+fuzzy; pass <code>--mode</code> explicitly when comparing.</li>
       </ul>
     </div>
     <div>
