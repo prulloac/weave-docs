@@ -24,6 +24,10 @@ Run from `weave-docs/`.
 - Keep all content accurate to the current repository. When stating a behavior, verify it against
   the specs in `../specs/`, `../architecture/`, or the code in `../weave/`. Prefer concrete examples
   and explain the “why” as well as the “how”.
+- The manual describes the SQLite-only architecture (schema v15): SQLite is mandatory for every
+  knowledge read and write; `--no-db`, `no_db` and `WEAVE_NO_DB` fail with migration errors;
+  `search_tokens` is privacy-safe; and loaded read models may come from the bounded, generation-
+  validated per-process read cache. Do not reintroduce transient or in-memory operating modes.
 - Define jargon before using it. State limitations, security properties and non-goals honestly.
 - Do not invent commands, flags, fields, error codes or file names. Use code paths and spec names
   in inline `<code>` when useful.

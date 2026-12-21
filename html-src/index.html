@@ -1,7 +1,7 @@
 <section id="what-is-weave">
   <h2 id="what-is-weave-heading">What is Weave?</h2>
   <p class="lead-in">Weave is a <strong>local-first related-document database</strong> for ordinary Markdown files arranged as OKF bundles. It reads the files you already write, extracts their metadata, links and structure, and turns them into a queried knowledge base — without a server, browser UI, account, telemetry or network dependency.</p>
-  <p>You point Weave at a folder of Markdown documents. It parses frontmatter and bodies, builds a graph from links and <code>related</code> entries, and indexes each concept for keyword, weighted fuzzy, BM25 lexical, hybrid and optional semantic search. The same parsed bundle can live only in memory for a quick one-off command, or be persisted in a bundle-scoped SQLite database for instant reads, incremental sync, explanation and machine integration.</p>
+  <p>You point Weave at a folder of Markdown documents. It parses frontmatter and bodies, builds a graph from links and <code>related</code> entries, and indexes each concept for keyword, weighted fuzzy, BM25 lexical, hybrid and optional semantic search. Every knowledge read and write uses a bundle-scoped SQLite database; in-memory structures exist only as a write pipeline and a bounded, generation-validated read cache over committed SQLite snapshots.</p>
   <p>The command-line binary is the product boundary. A transport-neutral operations layer powers both the <code>weave</code> CLI and an optional MCP server, so an agent can use the same operations as a person in a terminal. Optional capabilities are delivered by standalone <code>weave-&lt;name&gt;</code> subprocess extensions rather than bloating the core binary.</p>
   <div class="pill-row">
     <span class="pill good">Local-first</span>
@@ -47,11 +47,11 @@ weave search ~/notes "token rotation"</code></pre>
 
 <section id="how-it-works">
   <h2 id="how-it-works-at-a-glance">How it works at a glance</h2>
-  <p>Every command follows the same core pipeline. A <strong>bundle</strong> is a directory of Markdown documents. The parser turns each document into an <strong>OKF concept</strong> with validated frontmatter, body text and resolved links. The engine builds a concept graph and derived search structures from those concepts. For reads, the CLI either works transiently (<code>--no-db</code>) or loads the bundle from SQLite using its stored <code>bundle_root</code>.</p>
+  <p>Every command follows the same core pipeline. A <strong>bundle</strong> is a directory of Markdown documents. The parser turns each document into an <strong>OKF concept</strong> with validated frontmatter, body text and resolved links. Writes persist concepts, the graph and derived search structures into SQLite in one transaction. For reads, the CLI always loads the bundle from SQLite using its stored <code>bundle_root</code>; search modes query SQLite fast paths directly, while loaded read models may come from the bounded per-process read cache after generation validation.</p>
   <figure class="diagram">
     <svg viewBox="0 0 840 320" role="img" aria-labelledby="overview-flow-title overview-flow-desc">
       <title id="overview-flow-title">Weave data flow at a glance</title>
-      <desc id="overview-flow-desc">Markdown files are parsed into concepts and validation, stored optionally in SQLite, indexed in memory for graph and search, and served through operations to the CLI and MCP server. Extension subprocesses plug into enrichment, scoring, codecs, sources and crypto.</desc>
+      <desc id="overview-flow-desc">Markdown files are parsed into concepts and validation, persisted in mandatory SQLite, loaded into an engine read model (optionally through a bounded generation-validated read cache) for graph and search, and served through operations to the CLI and MCP server. Extension subprocesses plug into enrichment, scoring, codecs, sources and crypto.</desc>
       <defs>
         <marker id="arrow-overview" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0 0 10 5 0 10z" fill="var(--muted)"/>
@@ -74,13 +74,13 @@ weave search ~/notes "token rotation"</code></pre>
 
       <line class="dg-line-accent" x1="402" y1="150" x2="466" y2="150" marker-end="url(#arrow-overview-accent)"/>
       <rect class="dg-box" x="476" y="76" width="170" height="76" rx="12"/>
-      <text class="dg-strong" x="561" y="106" text-anchor="middle">In-memory engine</text>
+      <text class="dg-strong" x="561" y="106" text-anchor="middle">Engine read model</text>
       <text class="dg-small dg-muted" x="561" y="126" text-anchor="middle">graph · nav · search</text>
 
       <rect class="dg-box-warm" x="476" y="180" width="170" height="82" rx="12"/>
       <text class="dg-strong" x="561" y="210" text-anchor="middle">SQLite index</text>
-      <text class="dg-small" x="561" y="230" text-anchor="middle">documents · edges · FTS</text>
-      <text class="dg-small" x="561" y="246" text-anchor="middle">postings · embeddings</text>
+      <text class="dg-small" x="561" y="230" text-anchor="middle">mandatory · schema v15</text>
+      <text class="dg-small" x="561" y="246" text-anchor="middle">FTS · postings · embeddings</text>
 
       <line class="dg-line-accent" x1="646" y1="118" x2="706" y2="74" marker-end="url(#arrow-overview-accent)"/>
       <line class="dg-line-accent" x1="646" y1="214" x2="706" y2="236" marker-end="url(#arrow-overview-accent)"/>
@@ -102,9 +102,9 @@ weave search ~/notes "token rotation"</code></pre>
       <text class="dg-small dg-muted" x="561" y="307" text-anchor="middle">enrich · rerank · score · tokenize · codecs · sources · crypto</text>
       <line class="dg-line" x1="326" y1="204" x2="326" y2="150"/>
     </svg>
-    <figcaption>The parser and engine are usable without a database; persistent storage and optional extension processes sit around the same operations layer.</figcaption>
+    <figcaption>The parser and engine form the write and read-model pipeline; SQLite is mandatory for every read and write, with the read cache and optional extension processes sitting around the same operations layer.</figcaption>
   </figure>
-  <p>Two commands share that pipeline: the normal CLI path opens the bundle in memory, while the persistent path reads or writes SQLite by <code>bundle_root</code>. When a bundle is indexed, documents live in <code>documents</code>, links in <code>edges</code>, lexical text in the <code>fts_documents</code> virtual table, fuzzy token postings in <code>search_tokens</code>, and optional vectors in per-space <code>vec0</code> tables. <a href="architecture.html">Architecture</a> shows the module boundaries; <a href="data-schema.html">Data &amp; schema</a> walks every table.</p>
+  <p>One pipeline serves every command: writes parse and persist into SQLite by <code>bundle_root</code>; reads load from SQLite, using direct SQLite fast paths for keyword, fuzzy, BM25, hybrid, semantic and explain and the bounded read cache for loaded engine read models. When a bundle is indexed, documents live in <code>documents</code>, links in <code>edges</code>, lexical text in the <code>fts_documents</code> virtual table, fuzzy token postings in <code>search_tokens</code>, and optional vectors in per-space <code>vec0</code> tables. <a href="architecture.html">Architecture</a> shows the module boundaries; <a href="data-schema.html">Data &amp; schema</a> walks every table.</p>
 </section>
 
 <section id="capability-map">
@@ -132,7 +132,7 @@ weave search ~/notes "token rotation"</code></pre>
     <a class="card" href="data-schema.html">
       <p class="card-kicker">Understand</p>
       <h3>Data &amp; schema</h3>
-      <p>The OKF model, SQLite ERD, indexes, migrations v1–v13, stored JSON shapes and in-memory projections.</p>
+      <p>The OKF model, SQLite ERD, indexes, migrations v1–v15, derived-index completeness, stored JSON shapes and engine read models.</p>
       <span class="card-link">Inspect the schema →</span>
     </a>
     <a class="card" href="search-ranking.html">
@@ -183,8 +183,8 @@ weave search ~/notes "token rotation"</code></pre>
     </div>
     <div class="card">
       <p class="card-kicker">Storage</p>
-      <h3>Files are the source; SQLite is an index</h3>
-      <p>Markdown files remain authoritative for source-backed documents. The SQLite database is a bundle-scoped, disposable index keyed by absolute normalized <code>bundle_root</code>. Delete it and rebuild from files at any time. <code>--no-db</code> proves the same engine works transiently.</p>
+      <h3>Files are the source; SQLite is the required index</h3>
+      <p>Markdown files remain authoritative for source-backed documents. The SQLite database is a bundle-scoped index keyed by absolute normalized <code>bundle_root</code> and is mandatory for every knowledge read and write; there is no transient or in-memory operating mode. Delete and rebuild it from files at any time for file-backed content; inline stored documents live only in SQLite until exported.</p>
     </div>
     <div class="card">
       <p class="card-kicker">Extensibility</p>
@@ -194,7 +194,7 @@ weave search ~/notes "token rotation"</code></pre>
     <div class="card">
       <p class="card-kicker">Privacy</p>
       <h3>Directives, not guesses</h3>
-      <p>Frontmatter and inline comments declare <code>encrypt</code>, <code>tokenize</code> or <code>hash</code>. Encrypted bodies are excluded from search and redacted unless decrypted with a key. Tokenized and hashed text is searchable through deterministic aliases in BM25 queries — without storing plaintext or key material in the index. Persistent fuzzy indexing has snapshot limitations for inline directives; the <a href="guides.html#privacy">privacy recipe</a> explains safe practice.</p>
+      <p>Frontmatter and inline comments declare <code>encrypt</code>, <code>tokenize</code> or <code>hash</code>. Encrypted bodies are excluded from search and redacted unless decrypted with a key. Tokenized and hashed text is searchable through deterministic aliases in BM25 queries — without storing plaintext or key material in the index. Persisted fuzzy postings include only <code>privacy_policy='none'</code> documents, so inline-only, mixed, encrypted, tokenized and hashed documents never contribute plaintext fuzzy tokens; the <a href="guides.html#privacy">privacy recipe</a> explains safe practice.</p>
     </div>
     <div class="card">
       <p class="card-kicker">Observability</p>
@@ -223,11 +223,11 @@ keywords: [tokens, storage]
 
 Store signing keys in the hardware-backed secret manager.
 </code></pre>
-  <pre data-lang="sh"><code class="language-sh"># Parse and validate without creating a database
-weave parse ~/notes --no-db
-
-# Persist the bundle in the default index (~/.weave/index.db)
+  <pre data-lang="sh"><code class="language-sh"># Parse, validate and persist the bundle in SQLite (~/.weave/index.db)
 weave ingest ~/notes --strict
+
+# Inspect the committed snapshot without re-parsing Markdown
+weave parse ~/notes --json
 
 # Explicit hybrid search: 50% normalized BM25 + 50% weighted fuzzy
 weave search ~/notes "oauth token" --mode hybrid --json
@@ -238,7 +238,7 @@ weave explain ~/notes "oauth token" --top-k 5
 # Navigate the link graph and check bundle quality
 weave backlinks ~/notes token-storage
 weave audit ~/notes --fail-on warning</code></pre>
-  <p>Pass <code>--mode hybrid</code> explicitly for the calibrated BM25 + fuzzy blend; at this snapshot a bare <code>weave search</code> uses the legacy keyword + fuzzy hybrid unless the config/env explicitly sets <code>search_mode</code> (<a href="search-ranking.html#hybrid-legacy">details</a>). The rest of the manual goes deeper: <a href="getting-started.html">Getting started</a> installs the binary and builds a first bundle step by step; <a href="search-ranking.html">Search &amp; ranking</a> derives the scores; <a href="architecture.html">Architecture</a> explains how data moves between layers; <a href="data-schema.html">Data &amp; schema</a> documents every table and field.</p>
+  <p>Pass <code>--mode hybrid</code> explicitly for the calibrated BM25 + fuzzy blend; at this snapshot a bare <code>weave search</code> uses the keyword + fuzzy hybrid unless the config/env explicitly sets <code>search_mode</code> (<a href="search-ranking.html#hybrid-legacy">details</a>). Every read uses SQLite; a read cache in long-lived processes only avoids reloading the same committed read model. The rest of the manual goes deeper: <a href="getting-started.html">Getting started</a> installs the binary and builds a first bundle step by step; <a href="search-ranking.html">Search &amp; ranking</a> derives the scores; <a href="architecture.html">Architecture</a> explains how data moves between layers; <a href="data-schema.html">Data &amp; schema</a> documents every table and field.</p>
 </section>
 
 <section id="who-it-is-for">
@@ -265,7 +265,7 @@ weave audit ~/notes --fail-on warning</code></pre>
     <div class="card">
       <p class="card-kicker">Agent &amp; tool builders</p>
       <h3>A deterministic tool surface for agents</h3>
-      <p>Run <code>weave mcp --stdio</code> or TCP with a fixed set of read-only knowledge tools and resources, or enable <code>--allow-write</code> with a persistent database for stored knowledge. Each tool maps to the same operations layer and JSON schemas used by the CLI; not every CLI operation is exposed.</p>
+      <p>Run <code>weave mcp --stdio</code> or TCP with a fixed set of read-only knowledge tools and resources, or enable <code>--allow-write</code> with an explicit SQLite database for stored knowledge. Each tool maps to the same operations layer and JSON schemas used by the CLI; not every CLI operation is exposed.</p>
       <p class="card-meta">Start with <a href="mcp.html">MCP server</a>.</p>
     </div>
     <div class="card">
@@ -291,7 +291,7 @@ weave audit ~/notes --fail-on warning</code></pre>
       <ul class="crosses">
         <li>No browser UI, HTTP API, daemon or mounted filesystem.</li>
         <li>No hosted service, telemetry or background network activity.</li>
-        <li>No forced database: <code>--no-db</code> keeps reads transient.</li>
+        <li>No transient or in-memory operating mode: SQLite is mandatory for every knowledge read and write; the removed <code>--no-db</code>, <code>no_db</code> and <code>WEAVE_NO_DB</code> fail with migration errors.</li>
         <li>No silent ranking changes: calibration and golden tests guard search behavior.</li>
         <li>No extension code linked into core; extensions are discovered executables with explicit trust for bundle-local copies.</li>
       </ul>

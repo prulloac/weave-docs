@@ -1,7 +1,7 @@
 <section id="okf-model">
   <h2 id="okf-model-heading">The OKF bundle and concept model</h2>
-  <p class="lead-in">How OKF documents become concepts, links, searchable indexes and durable SQLite rows — with every table, index, JSON shape and migration from schema v1 to v13.</p>
-  <p>A Weave <strong>bundle</strong> is an ordinary directory of Markdown files using the <strong>OKF</strong> (Open Knowledge Format) v0.2 profile. Markdown is the source of truth; SQLite is a bundle-scoped, rebuildable index. Parsing (<code>engine/okf</code>) produces a <code>contractv1.Bundle</code> of <code>OkfConcept</code> values, resolved links and validation. Go types live in <code>weave/contract/v1/types.go</code>; the authoritative JSON schema is <code>weave/contract/v1/schema/defs.schema.json</code>.</p>
+  <p class="lead-in">How OKF documents become concepts, links, searchable indexes and durable SQLite rows — with every table, index, JSON shape and migration from schema v1 to v15.</p>
+  <p>A Weave <strong>bundle</strong> is an ordinary directory of Markdown files using the <strong>OKF</strong> (Open Knowledge Format) v0.2 profile. Markdown is the source of truth for file-origin documents; SQLite is the mandatory bundle-scoped database for every knowledge read and write, and the sole store for inline documents. Parsing (<code>engine/okf</code>) produces a <code>contractv1.Bundle</code> of <code>OkfConcept</code> values, resolved links and validation. Go types live in <code>weave/contract/v1/types.go</code>; the authoritative JSON schema is <code>weave/contract/v1/schema/defs.schema.json</code>.</p>
 
   <h3 id="okf-layout">Directory layout and walk rules</h3>
   <ul>
@@ -48,7 +48,7 @@
   <ul>
     <li><code>link</code> edges target <code>*resolved</code> minus <code>.md</code> when resolved, else raw <code>target</code> with <code>dangling=1</code>.</li>
     <li><code>related</code> entries strip <code>.md</code>, leading <code>/</code> and <code>./</code>; a bare name in a nested concept tries the sibling directory first, then root; missing → <code>dangling=1</code>.</li>
-    <li>Extension <code>Relations</code> entries are <code>{to, kind, raw?}</code>; kind matches <code>^[a-z][a-z0-9_]{0,63}$</code> (built-ins include <code>imports,declares,references,calls,inherits,implements,contains,depends_on,parent_of</code>). The in-memory graph drops relations without a target node; stored edges keep <code>dangling=1</code>.</li>
+    <li>Extension <code>Relations</code> entries are <code>{to, kind, raw?}</code>; kind matches <code>^[a-z][a-z0-9_]{0,63}$</code> (built-ins include <code>imports,declares,references,calls,inherits,implements,contains,depends_on,parent_of</code>). The engine read-model graph drops relations without a target node; stored edges keep <code>dangling=1</code>.</li>
   </ul>
   <p>In-memory edges dedupe on <code>(from,to,source)</code>. Storage uses <code>edge_type = link|related|&lt;extension kind&gt;</code> with PK <code>(bundle_root, source_id, target_id, edge_type)</code>. Default traversal relations are <code>[link, related, contains]</code> plus <code>extension_relations.is_default</code> kinds unless explicit relations are requested.</p>
 
@@ -67,7 +67,7 @@
     <li><code>&lt;bundle&gt;/.weave/types/&lt;type&gt;.schema.json</code>; type matches <code>^[a-z0-9][a-z0-9._-]*$</code>. Only <code>*.schema.json</code> loads; types without files use the base profile.</li>
     <li>JSON Schema 2020-12 via <code>jsonschema/v6</code>. Relative <code>$ref</code> under <code>.weave/types</code> works; absolute/remote refs (<code>http(s):</code>, <code>file:</code>, <code>//host</code>) fail <code>TYPE_SCHEMA_UNSUPPORTED</code>; no network.</li>
     <li>Validates the frontmatter map only; base <code>type</code>/<code>keywords</code> remain. Unknown properties pass unless <code>additionalProperties:false</code>.</li>
-    <li><code>ingest</code>/<code>sync</code>/<code>rebuild</code> (including <code>--dry-run</code>) validate before writing. Schema load failure aborts before any document even with <code>--permissive</code> (<code>TYPE_SCHEMA_INVALID</code>, exit 1). Strict violations fail <code>TYPE_SCHEMA_INVALID</code>; permissive warns and indexes. <code>audit</code> emits severity <code>error</code> (including <code>audit --no-db</code>); <code>parse</code>/<code>search</code> <code>--no-db</code> reads and <code>weave store</code> skip type schemas.</li>
+    <li><code>ingest</code>/<code>sync</code>/<code>rebuild</code> (including <code>--dry-run</code>) validate before writing. Schema load failure aborts before any document even with <code>--permissive</code> (<code>TYPE_SCHEMA_INVALID</code>, exit 1). Strict violations fail <code>TYPE_SCHEMA_INVALID</code>; permissive warns and indexes. <code>audit</code> emits severity <code>error</code>; <code>parse</code>/<code>search</code> reads serve the committed snapshot and <code>weave store</code> skips type schemas.</li>
   </ul>
 
   <h3 id="okf-privacy-directives">Privacy directives and spans</h3>
@@ -125,29 +125,29 @@
   <p>Some CLI/workspace boundaries also document <code>WORKSPACE_NOT_FOUND</code>, <code>WORKSPACE_INVALID</code>, <code>INDEX_LOCKED</code>, <code>SOURCE_DEGRADED</code>; <code>OUTPUT_REQUIRED</code>/<code>OUTPUT_EXISTS</code> are stable messages on <code>INVALID_REQUEST</code>.</p>
 
   <h3 id="contract-mcp">MCP schemas and resources</h3>
-  <p>MCP wraps the same operations and payloads. Tool input schemas are objects with <code>additionalProperties:false</code>, explicit required fields, fixed bundle/db, no <code>path</code>/<code>db</code> arguments. Tools: <code>weave_search</code> (<code>query</code>; <code>mode?</code> keyword/fuzzy/hybrid/bm25; <code>top_k?</code> 1–100; <code>source?</code>), <code>weave_explain</code> (<code>query</code>, <code>id?</code>, <code>mode?</code>, <code>top_k?</code>), <code>weave_relate</code> (<code>id</code>, <code>depth?</code> 0–5, <code>direction?</code>, <code>relations?</code>), <code>weave_audit</code> (<code>fail_on?</code>, <code>verify_keys?</code>), <code>weave_list</code> (<code>types?</code>, <code>tags?</code>, <code>status?</code>, <code>limit?</code>), <code>weave_show</code>/<code>weave_backlinks</code> (<code>id</code>), <code>weave_path</code> (<code>from</code>,<code>to</code>), <code>weave_sources</code>, <code>weave_contract</code>. <code>weave_store</code> exists only with <code>--allow-write</code>, persistent <code>--db</code> and one bundle: required <code>content,type,keywords</code>; optional <code>id,title,description,tags,status,frontmatter</code>.</p>
+  <p>MCP wraps the same operations and payloads. Tool input schemas are objects with <code>additionalProperties:false</code>, explicit required fields, fixed bundle/db, no <code>path</code>/<code>db</code> arguments. Tools: <code>weave_search</code> (<code>query</code>; <code>mode?</code> keyword/fuzzy/hybrid/bm25; <code>top_k?</code> 1–100; <code>source?</code>), <code>weave_explain</code> (<code>query</code>, <code>id?</code>, <code>mode?</code>, <code>top_k?</code>), <code>weave_relate</code> (<code>id</code>, <code>depth?</code> 0–5, <code>direction?</code>, <code>relations?</code>), <code>weave_audit</code> (<code>fail_on?</code>, <code>verify_keys?</code>), <code>weave_list</code> (<code>types?</code>, <code>tags?</code>, <code>status?</code>, <code>limit?</code>), <code>weave_show</code>/<code>weave_backlinks</code> (<code>id</code>), <code>weave_path</code> (<code>from</code>,<code>to</code>), <code>weave_sources</code>, <code>weave_contract</code>. <code>weave_store</code> exists only with <code>--allow-write</code>, <code>--db</code> and one bundle: required <code>content,type,keywords</code>; optional <code>id,title,description,tags,status,frontmatter</code>.</p>
   <p>Resources: <code>weave://bundle/index|stats</code>, <code>weave://workspace/sources|concepts|stats</code>, per-item <code>weave://extension/&lt;name&gt;/&lt;key&gt;</code>; templates <code>weave://concept/{id}</code>, <code>weave://blob/{id}</code>, <code>weave://graph/neighborhood/{id}</code>, <code>weave://extension/{name}/{key}</code> and <code>weave://source/{source}/…</code> variants. Errors use <code>{code,message}</code> with stable codes; tool errors set <code>isError:true</code>. See <a href="mcp.html">MCP server</a>.</p>
 
   <h3 id="contract-determinism">Determinism rules</h3>
   <ul>
     <li>Concepts sort by <code>id</code>; graph nodes by <code>id</code>; graph edges by <code>(from,to,source)</code>; validation entries by <code>id</code>.</li>
     <li>Search and explain results sort by score descending, then <code>id</code> ascending; <code>matched_keywords</code> are deduplicated/sorted; matched fields follow the field enum order.</li>
-    <li>Scores and contributions round to four decimals (<code>RoundScore</code>: <code>math.Round(score*10000)/10000</code>). Stored/in-memory paths are POSIX slash-separated; <code>bundle_root</code> is absolute and cleaned.</li>
+    <li>Scores and contributions round to four decimals (<code>RoundScore</code>: <code>math.Round(score*10000)/10000</code>). Stored paths and engine read models use POSIX slash-separated paths; <code>bundle_root</code> is absolute and cleaned.</li>
     <li>Empty search/navigation lists serialize as <code>[]</code>; optional fields use <code>omitempty</code>.</li>
     <li>Only timestamps vary: <code>updated_at/created_at/last_synced</code> (Unix seconds), export <code>generated_at</code> (RFC 3339 UTC), watch <code>at</code>.</li>
   </ul>
 </section>
 
 <section id="memory-model">
-  <h2 id="memory-model-heading">In-memory model</h2>
-  <p>Commands run transiently with <code>--no-db</code>, and persistent reads still build an in-memory view for graph/navigation and fallbacks. The immutable <code>Bundle</code> feeds graph and search builders.</p>
+  <h2 id="memory-model-heading">Engine read models</h2>
+  <p>Every knowledge read uses SQLite; writes parse into an engine build pipeline before committing. Loaded engine read models are built from committed SQLite snapshots and may be reused per process by the generation-validated read cache (<a href="architecture.html#read-cache">architecture</a>). The immutable <code>Bundle</code> feeds graph and search builders.</p>
   <ul>
     <li><code>contractv1.Bundle</code>: <code>Root</code>, <code>OkfVersion?</code>, <code>Concepts[]</code> sorted by ID, <code>Index[]</code>, <code>Validation</code>.</li>
     <li><code>OkfConcept</code> JSON: <code>id,path,origin?,frontmatter,type,keywords,title?,description?,tags?,status?,body,links,relations?,privacy?,content_kind?,media_type?,content_metadata?</code>. Runtime-only: <code>BodyBytes,BodyText,BodyForm,BodyCodec,Size,StoredSize,ContentHash</code>.</li>
     <li><code>graph.Graph</code>: <code>Nodes</code>, <code>Outgoing</code>/<code>Incoming</code>, <code>Dangling map[string][]OkfLink</code>. Build adds resolved link edges, related edges and extension relations whose target exists; missing targets go to <code>Dangling</code>. Duplicate <code>(from,to,source)</code> collapse; degrees count afterwards.</li>
-    <li><code>engine.Engine</code>: bundle + graph. <code>Open</code> parses and <code>FromBundle</code> builds the graph eagerly; search is lazy via <code>sync.Once</code> (<code>SearchIndex()</code> builds the full index; keyword-only mode builds a separate keyword index). Persistent read fast paths query SQLite directly and construct an engine only when needed.</li>
+    <li><code>engine.Engine</code>: bundle + graph. <code>Open</code> parses and <code>FromBundle</code> builds the graph eagerly; search is lazy via <code>sync.Once</code> (<code>SearchIndex()</code> builds the full index; keyword-only mode builds a separate keyword index). Product reads load a committed SQLite snapshot with <code>LoadBundleSnapshot</code> + <code>FromBundle</code>; SQLite fast paths query the database directly and construct an engine read model only when needed.</li>
   </ul>
-  <h3 id="memory-search-index">Search index after Wave 5</h3>
+  <h3 id="memory-search-index">Engine search index after Wave 5</h3>
   <div class="table-wrap">
     <table class="table-compact">
       <thead><tr><th>Field</th><th>Type</th><th>Purpose and compaction rule</th></tr></thead>
@@ -159,7 +159,7 @@
       </tbody>
     </table>
   </div>
-  <p>Tokenization is <code>search.Tokenize</code>: lowercase and split on non-letter/non-number runs. <code>StripMarkdown</code> removes fences (keeping contents), unwraps link/image labels, drops autolinks, heading markers and emphasis/code markers; it is the shared field text normalizer.</p>
+  <p>Tokenization is <code>search.Tokenize</code>: lowercase and split on non-letter/non-number runs. <code>StripMarkdown</code> removes fences (keeping contents), unwraps link/image labels, drops autolinks, heading markers and emphasis/code markers; it is the shared field text normalizer. Engine read models are built from stored SQLite rows, so privacy-transformed bodies contain aliases or ciphertext, never raw protected inline spans; the SQLite <code>--mode fuzzy</code> fast path uses privacy-safe <code>search_tokens</code> populated only from <code>privacy_policy='none'</code> documents.</p>
 
   <h3 id="memory-cache">Bundle parse cache</h3>
   <ul>
@@ -170,13 +170,13 @@
 </section>
 
 <section id="sqlite-schema">
-  <h2 id="sqlite-schema-heading">SQLite schema v13 overview</h2>
-  <p>The default index is <code>~/.weave/index.db</code> (<code>--db</code>, <code>WEAVE_DB</code>, config override). One database stores many bundles keyed by absolute normalized <code>bundle_root</code>; every bundle-scoped table is filtered by that key. Opening creates <code>~/.weave</code> mode <code>0700</code> if needed and uses one connection slot with <code>PRAGMA journal_mode=WAL</code>, <code>PRAGMA foreign_keys=ON</code>, <code>PRAGMA busy_timeout=5000</code>, DSN <code>_txlock=immediate</code> and bounded <code>SQLITE_BUSY</code> retry. Schema version lives in <code>PRAGMA user_version</code> = <strong>13</strong>.</p>
+  <h2 id="sqlite-schema-heading">SQLite schema v15 overview</h2>
+  <p>SQLite is mandatory for every knowledge read and write. The default database is <code>~/.weave/index.db</code> (<code>--db</code>, <code>WEAVE_DB</code>, config override). One database stores many bundles keyed by absolute normalized <code>bundle_root</code>; every bundle-scoped table is filtered by that key. Opening creates <code>~/.weave</code> mode <code>0700</code> if needed and uses one connection slot with <code>PRAGMA journal_mode=WAL</code>, <code>PRAGMA foreign_keys=ON</code>, <code>PRAGMA busy_timeout=5000</code>, DSN <code>_txlock=immediate</code> and bounded <code>SQLITE_BUSY</code> retry. Schema version lives in <code>PRAGMA user_version</code> = <strong>15</strong>.</p>
   <div class="stat-grid">
-    <div class="stat"><p class="stat-label">Schema</p><p class="stat-value">v13</p><p class="stat-hint"><code>PRAGMA user_version</code></p></div>
+    <div class="stat"><p class="stat-label">Schema</p><p class="stat-value">v15</p><p class="stat-hint"><code>PRAGMA user_version</code></p></div>
     <div class="stat"><p class="stat-label">Declared tables</p><p class="stat-value">13</p><p class="stat-hint">2 are FTS5 virtual tables</p></div>
     <div class="stat"><p class="stat-label">Explicit indexes</p><p class="stat-value">5</p><p class="stat-hint">2 partial, added in v13</p></div>
-    <div class="stat"><p class="stat-label">Embedding spaces</p><p class="stat-value">vec0</p><p class="stat-hint">One dynamic table per tuple</p></div>
+    <div class="stat"><p class="stat-label">Derived index</p><p class="stat-value">v1</p><p class="stat-hint">Marker + bundle generation</p></div>
   </div>
   <p>Declared tables: <code>bundles</code>, <code>documents</code>, <code>edges</code>, <code>fts_documents</code>, <code>fts_trigrams</code>, <code>search_tokens</code>, <code>extension_data</code>, <code>enrichments</code>, <code>document_embeddings</code>, <code>embedding_indexes</code>, <code>sources</code>, <code>extension_artifacts</code>, <code>extension_relations</code>, plus SQLite shadow tables for FTS5 and dynamic <code>vec_embeddings_*</code> virtual tables. <code>search_vocabulary</code> existed in v5–v12 and was dropped in v13. DDL is core-owned; extensions never create tables or run migrations.</p>
   <div class="callout note">
@@ -189,8 +189,8 @@
   <h2 id="erd-heading">Entity relationships</h2>
   <figure class="diagram">
     <svg viewBox="0 0 940 620" role="img" aria-labelledby="erd-title erd-desc">
-      <title id="erd-title">SQLite schema v13 entity relationship diagram</title>
-      <desc id="erd-desc">Bundles own documents; documents cascade to edges, enrichments and embeddings, and are referenced by extension data, FTS and search tokens. Sources map aliases to bundle roots without a foreign key. Embedding indexes map spaces to dynamic vec0 tables.</desc>
+      <title id="erd-title">SQLite schema v15 entity relationship diagram</title>
+      <desc id="erd-desc">Bundles own documents; documents cascade to edges, enrichments and embeddings, and are referenced by extension data, FTS and search tokens. Sources map aliases to bundle roots without a foreign key. Embedding indexes map spaces to dynamic vec0 tables. Bundles carry the derived-index version marker and generation used for read-cache coherence.</desc>
       <defs>
         <marker id="arrow-erd-cascade" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0 0 10 5 0 10z" fill="var(--accent)"/>
@@ -206,12 +206,13 @@
       <text class="dg-small" x="24" y="70">status · generation</text>
       <text class="dg-small" x="24" y="86">content_hash · provider · metadata</text>
 
-      <rect class="dg-box-accent" x="12" y="156" width="220" height="100" rx="10"/>
+      <rect class="dg-box-accent" x="12" y="156" width="220" height="118" rx="10"/>
       <text class="dg-strong" x="24" y="178">bundles</text>
       <text class="dg-small" x="24" y="198">bundle_root PK</text>
       <text class="dg-small" x="24" y="214">mode · okf_version · updated_at</text>
       <text class="dg-small" x="24" y="230">index_json · validation_json</text>
       <text class="dg-small" x="24" y="246">asset_types_json · tokenizer_*</text>
+      <text class="dg-small" x="24" y="262">derived_index_version · generation</text>
 
       <rect class="dg-box-accent" x="12" y="314" width="248" height="246" rx="10"/>
       <text class="dg-strong" x="24" y="336">documents</text>
@@ -288,7 +289,7 @@
       <line class="dg-line dg-dash" x1="122" y1="118" x2="122" y2="156" marker-end="url(#arrow-erd-logical)"/>
       <text class="dg-small dg-muted" x="130" y="141">path ≈ root</text>
 
-      <line class="dg-line-accent" x1="122" y1="256" x2="122" y2="314" marker-end="url(#arrow-erd-cascade)"/>
+      <line class="dg-line-accent" x1="122" y1="274" x2="122" y2="314" marker-end="url(#arrow-erd-cascade)"/>
       <text class="dg-small dg-muted" x="130" y="290">1 : N cascade</text>
 
       <path class="dg-line-accent" d="M260 344 L300 344 L300 62 L320 62" fill="none" marker-end="url(#arrow-erd-cascade)"/>
@@ -320,6 +321,8 @@
         <tr><td><code>index_json</code>, <code>validation_json</code></td><td>TEXT NOT NULL</td><td><code>[]IndexEntry</code>; <code>Validation</code> (inline merged)</td></tr>
         <tr><td><code>asset_types_json</code></td><td>TEXT NOT NULL <code>'[]'</code></td><td>Blob filter; <code>[]</code> = Markdown-only</td></tr>
         <tr><td><code>tokenizer_name</code>, <code>tokenizer_version</code>, <code>tokenizer_cache_key</code>, <code>tokenizer_id</code></td><td>TEXT NOT NULL <code>''</code></td><td>Tokenizer identity; built-in ingest writes <code>builtin</code>, <code>weave.contract/v1</code>, <code>''</code>, <code>''</code>; store rows leave empty</td></tr>
+        <tr><td><code>derived_index_version</code></td><td>INTEGER NOT NULL <code>0</code> (v14)</td><td>Current derived-index marker (<code>1</code>); every bundle write sets it. Migrated pre-v14 rows stay <code>0</code> and fail reads with <code>INVALID_REQUEST</code> and a <code>weave rebuild &lt;path&gt;</code> hint until rebuilt.</td></tr>
+        <tr><td><code>generation</code></td><td>INTEGER NOT NULL <code>1</code> (v15)</td><td>Committed bundle generation for read-cache coherence; incremented inside write transactions on each committed bundle change (no-op sync does not bump). Distinct from <code>sources.generation</code>.</td></tr>
         <tr><td><code>updated_at</code></td><td>INTEGER NOT NULL</td><td>Unix seconds</td></tr>
       </tbody>
     </table>
@@ -375,7 +378,7 @@
       <thead><tr><th>Table / columns</th><th>Definition and behavior</th></tr></thead>
       <tbody>
         <tr><td><code>fts_documents(bundle_root UNINDEXED, id UNINDEXED, title, keywords, description, body)</code></td><td><code>USING fts5(..., tokenize = 'porter unicode61')</code>; rowid = <code>documents.rowid</code>; shadow tables <code>_data/_idx/_content/_docsize/_config</code>.</td></tr>
-        <tr><td><code>fts_trigrams(bundle_root UNINDEXED, id UNINDEXED, field UNINDEXED, token)</code></td><td><code>USING fts5(..., tokenize = 'trigram')</code>; <code>field</code> intended <code>title|description|body</code>. Reserved: write paths create it and delete inline rows but currently insert no rows; fuzzy uses the in-memory trigram map and <code>search_tokens</code>.</td></tr>
+        <tr><td><code>fts_trigrams(bundle_root UNINDEXED, id UNINDEXED, field UNINDEXED, token)</code></td><td><code>USING fts5(..., tokenize = 'trigram')</code>; <code>field</code> intended <code>title|description|body</code>. Reserved: write paths create it and delete inline rows but currently insert no rows; SQLite fuzzy uses <code>search_tokens</code> and the engine read-model trigram map is populated only when enabled.</td></tr>
       </tbody>
     </table>
   </div>
@@ -385,12 +388,12 @@
     <table class="table-compact">
       <thead><tr><th>Column</th><th>Type / constraint</th><th>Meaning</th></tr></thead>
       <tbody>
-        <tr><td><code>bundle_root</code>, <code>field</code>, <code>token</code></td><td>TEXT NOT NULL; composite PK</td><td><code>field</code> is <code>title|description|body</code>; <code>token</code> from <code>search.Tokenize</code> (body stripped of Markdown).</td></tr>
-        <tr><td><code>postings</code></td><td>BLOB NOT NULL</td><td>Ascending 0-based document positions, delta-encoded as unsigned varints; no header/count; empty lists are deleted rather than stored.</td></tr>
+        <tr><td><code>bundle_root</code>, <code>field</code>, <code>token</code></td><td>TEXT NOT NULL; composite PK</td><td><code>field</code> is <code>title|description|body</code>; <code>token</code> from <code>search.Tokenize</code> (body stripped of Markdown). Only documents with <code>privacy_policy='none'</code> contribute tokens.</td></tr>
+        <tr><td><code>postings</code></td><td>BLOB NOT NULL</td><td>Ascending 0-based positions in the sorted <code>privacy_policy='none'</code> document ID list, delta-encoded as unsigned varints; no header/count; empty lists are deleted rather than stored.</td></tr>
       </tbody>
     </table>
   </div>
-  <p>No foreign keys; regenerated per bundle on ingest/rebuild/store and incrementally maintained by sync. The PK is a covering index for the vocabulary scan.</p>
+  <p>No foreign keys; regenerated per bundle on ingest/rebuild/store and incrementally maintained by sync. The PK is a covering index for the vocabulary scan. <strong>Privacy:</strong> population selects only <code>privacy_policy='none'</code> rows in the same sorted ID order used by fuzzy search, so encrypted, tokenized, hashed and inline-only/mixed documents contribute no tokens and occupy no positions; a bundle with no plain documents has an empty vocabulary and returns empty fuzzy hits (never an in-memory fallback).</p>
 
   <h3 id="table-search-vocabulary"><code>search_vocabulary</code> (v5–v12, dropped in v13)</h3>
   <p>Was <code>(bundle_root, field, token, PRIMARY KEY(bundle_root,field,token))</code>, a duplicate of the <code>search_tokens</code> key. Dropped because the covering PK of <code>search_tokens</code> answers vocabulary queries while saving space.</p>
@@ -433,7 +436,7 @@
       <tbody>
         <tr><td><code>alias</code></td><td>TEXT PK NOT NULL</td><td>Stable alias (<code>[a-z0-9][a-z0-9-]*</code>; reserved <code>contract,weave,workspace</code>).</td></tr>
         <tr><td><code>path</code></td><td>TEXT NOT NULL UNIQUE</td><td>Absolute normalized root or provider snapshot path.</td></tr>
-        <tr><td><code>status</code>, <code>generation</code>, <code>last_synced</code></td><td>TEXT <code>'indexing'</code>; INTEGER <code>0</code>; INTEGER <code>0</code></td><td><code>indexing|active|degraded|removed</code>; manifest generation; last sync Unix seconds.</td></tr>
+        <tr><td><code>status</code>, <code>generation</code>, <code>last_synced</code></td><td>TEXT <code>'indexing'</code>; INTEGER <code>0</code>; INTEGER <code>0</code></td><td><code>indexing|active|degraded|removed</code>; manifest generation (distinct from <code>bundles.generation</code>); last sync Unix seconds.</td></tr>
         <tr><td><code>content_hash</code>, <code>provider</code>, <code>metadata_json</code></td><td>TEXT <code>''</code>; TEXT <code>'path'</code>; TEXT <code>'{}'</code></td><td>Manifest/commit hash; <code>path|git|…</code> (v9); git metadata carries <code>uri,ref_name,commit_sha,host,owner,name,worktree</code> (v9).</td></tr>
       </tbody>
     </table>
@@ -496,17 +499,16 @@
       <tbody>
         <tr><td><code>none</code></td><td>Plaintext</td><td><code>redacted=0</code>; all indexes and snippets include it.</td></tr>
         <tr><td><code>encrypt</code></td><td><code>enc:v1:&lt;base64(nonce||ciphertext)&gt;</code> (AES-256-GCM, random 12-byte nonce)</td><td><code>privacy_provider='aes-256-gcm'</code>, <code>redacted=1</code>; omitted from FTS, keyword/fuzzy/BM25/semantic and snippets; metadata/graph remain. <code>show --decrypt</code> returns plaintext or key/decrypt error. <code>encoded:true</code> stores an export envelope verbatim.</td></tr>
-        <tr><td><code>tokenize</code></td><td>Alphanumeric runs become <code>tok&lt;hmac-sha256-hex&gt;</code>; punctuation/whitespace preserved</td><td><code>privacy_provider='hmac-sha256'</code>; stays in FTS; BM25 query alias expansion finds terms (keyword mode does not expand aliases); no body snippets; no fuzzy/trigram matches on protected content.</td></tr>
-        <tr><td><code>hash</code></td><td>Whole body <code>hash&lt;hmac-sha256-hex&gt;</code> over trimmed, whitespace-collapsed, lowercased text</td><td>Exact BM25 alias match only (keyword mode does not expand aliases); no prefix/fuzzy; no body snippets.</td></tr>
-        <tr><td><code>mixed</code></td><td>Inline spans transformed per policy; surrounding prose plaintext</td><td>Stored policy <code>mixed</code>; <code>privacy_spans_json</code> holds spans (offsets 0 post-transform); <code>privacy_key_id</code> = first span key when absent; BM25 aliases expand per distinct <code>(key_id,policy)</code>.</td></tr>
+        <tr><td><code>tokenize</code></td><td>Alphanumeric runs become <code>tok&lt;hmac-sha256-hex&gt;</code>; punctuation/whitespace preserved</td><td><code>privacy_provider='hmac-sha256'</code>; stays in FTS; BM25 query alias expansion finds terms (keyword mode does not expand aliases); no body snippets; no fuzzy/trigram matches on protected content; excluded from <code>search_tokens</code>.</td></tr>
+        <tr><td><code>hash</code></td><td>Whole body <code>hash&lt;hmac-sha256-hex&gt;</code> over trimmed, whitespace-collapsed, lowercased text</td><td>Exact BM25 alias match only (keyword mode does not expand aliases); no prefix/fuzzy; no body snippets; excluded from <code>search_tokens</code>.</td></tr>
+        <tr><td><code>mixed</code></td><td>Inline spans transformed per policy; surrounding prose plaintext</td><td>Stored policy <code>mixed</code>; <code>privacy_spans_json</code> holds spans (offsets 0 post-transform); <code>privacy_key_id</code> = first span key when absent; BM25 aliases expand per distinct <code>(key_id,policy)</code>; excluded from <code>search_tokens</code>.</td></tr>
       </tbody>
     </table>
   </div>
   <p><code>privacy_provider_name</code>/<code>privacy_key_version</code> record external provider identity/version. Only policy, algorithm, <code>key_id</code>, provider name, version, flags and spans are stored — <strong>no key material ever enters the database</strong>. Keys resolve from <code>WEAVE_KEY_&lt;NORMALIZED_KEY_ID&gt;</code>, then <code>keys.&lt;key_id&gt;</code>/<code>keys.&lt;NORMALIZED_ID&gt;</code> in <code>&lt;root&gt;/.weave/security.yaml</code> (64 hex decoded; exact 32-byte base64 decoded; else SHA-256 to 32 bytes). Missing keys fail strict ingest/sync/show with <code>PRIVACY_KEY_UNAVAILABLE</code>; permissive ingest skips with a warning.</p>
-  <div class="callout warn">
-    <p class="callout-title">Persistent fuzzy search and privacy (important snapshot limitation)</p>
-    <p>Any concept with a non-nil frontmatter privacy directive makes <code>populateSearchTokens</code> leave the bundle's <code>search_tokens</code> empty; <code>updateSearchTokens</code> clears them when a changed concept has privacy. Persistent fuzzy/hybrid/explain then gets <code>ErrSearchIndexUnavailable</code> and falls back to the in-memory engine; plain bundles keep the persistent fast path.</p>
-    <p><strong>Inline-only directives are not handled safely by persistent fuzzy indexing.</strong> <code>parse</code> populates <code>concept.Privacy</code> only from frontmatter, so a bundle containing only inline <code>&lt;!-- weave:... --&gt;</code> spans still populates <code>search_tokens</code> from the parsed prose (including protected spans), while fuzzy IDs filter to <code>privacy_policy = 'none'</code> and exclude <code>mixed</code> rows; this can leak protected tokens into the database and misalign or false-match persistent fuzzy/hybrid/explain results. Avoid persistent fuzzy/hybrid/explain for bundles using inline privacy directives at this snapshot; use BM25 with resolved keys for protected-content lookup. Also, privacy alias expansion exists only in the BM25/FTS query path, not keyword mode.</p>
+  <div class="callout note">
+    <p class="callout-title">Privacy-safe persisted search</p>
+    <p><code>search_tokens</code> is populated only from committed documents with <code>privacy_policy='none'</code>, in the same sorted ID order used by fuzzy search (<code>idx_documents_search_ids</code>). Encrypted, tokenized, hashed and inline-only/mixed documents are excluded from fuzzy postings and from the fuzzy ID list, so protected spans can never leak plaintext tokens or misalign fuzzy results. There is no in-memory fallback and no old inline-only leak: stored bodies are already transformed when read models load from SQLite. BM25 alias expansion for tokenized/hashed/mixed documents remains unchanged; keyword mode still searches frontmatter keywords only.</p>
   </div>
 
   <h3 id="policy-inline">Stored knowledge: <code>origin='inline'</code> vs <code>'file'</code></h3>
@@ -535,10 +537,10 @@
 
   <h3 id="search-token-postings">Fuzzy token postings</h3>
   <ul>
-    <li><strong>Build:</strong> documents sort by concept ID; position is the 0-based index in that sorted list (when no privacy directive is present). Field texts: title (falls back to ID), description (empty fallback), body (<code>StripMarkdown</code>); <code>Tokenize</code>, dedupe per document, append position to each token's list. Positions are ascending and unique.</li>
+    <li><strong>Build:</strong> only documents with <code>privacy_policy='none'</code> are selected, ordered by ID; position is the 0-based index in that sorted list, matching <code>searchDocumentIDs</code>. Field texts: title (falls back to ID), description (empty fallback), body (<code>StripMarkdown</code>); <code>Tokenize</code>, dedupe per document, append position to each token's list. Positions are ascending and unique; protected documents contribute no tokens and occupy no positions.</li>
     <li><strong>Encoding:</strong> <code>postings</code> is consecutive differences (<code>value-previous</code>, starting 0) encoded with <code>binary.AppendUvarint(uint64(uint32(delta)))</code>. No header/count; truncated tails stop decoding; empty lists delete the row.</li>
-    <li><strong>Maintenance:</strong> ingest/rebuild/store and sync with additions/removals call <code>populateSearchTokens</code> (delete bundle rows, rebuild). Update-only sync calls <code>updateSearchTokens</code>: load postings, remove changed positions, append new ones, rewrite dirty tokens; empty table triggers repopulate; any changed concept with privacy clears all bundle rows.</li>
-    <li><strong>Read/fallback:</strong> fuzzy loads IDs (<code>WHERE privacy_policy='none' ORDER BY id</code>), vocabulary (<code>SELECT field,token FROM search_tokens WHERE bundle_root=?</code>, covering PK), scores similarities with weights <code>title 1.00, description 0.60, body 0.30</code> normalized by 1.90, and fetches candidate postings in sorted chunks of 900. Empty vocabulary returns <code>ErrSearchIndexUnavailable</code> and falls back in-memory. Note: only frontmatter privacy sets <code>concept.Privacy</code> and clears postings; inline-only directives currently leave raw parsed tokens in <code>search_tokens</code> and can misalign the <code>privacy_policy='none'</code> ID list (see the privacy callout above). Keyword search bypasses <code>search_tokens</code>, reading <code>keywords_json</code>/<code>search_keywords_json</code> (optional LIKE prefilter, excludes <code>encrypt</code>) and does not expand privacy aliases.</li>
+    <li><strong>Maintenance:</strong> ingest/rebuild/store and sync with additions/removals call <code>populateSearchTokens</code> (delete bundle rows, rebuild from committed stored docs). Update-only sync calls <code>updateSearchTokens</code>: load postings, remove changed positions, append new ones, rewrite dirty tokens; empty table triggers repopulate; any changed concept with privacy clears and rebuilds privacy-safe rows.</li>
+    <li><strong>Read:</strong> fuzzy loads IDs (<code>WHERE privacy_policy='none' ORDER BY id</code>), vocabulary (<code>SELECT field,token FROM search_tokens WHERE bundle_root=?</code>, covering PK), scores similarities with weights <code>title 1.00, description 0.60, body 0.30</code> normalized by 1.90, and fetches candidate postings in sorted chunks of 900. An empty vocabulary returns empty fuzzy hits without an error or fallback; an outdated/incomplete derived-index marker returns <code>ErrIndexIncomplete</code> mapped to <code>INVALID_REQUEST</code> with a <code>weave rebuild &lt;path&gt;</code> hint. Keyword search bypasses <code>search_tokens</code>, reading <code>keywords_json</code>/<code>search_keywords_json</code> (optional LIKE prefilter, excludes <code>encrypt</code>) and does not expand privacy aliases.</li>
   </ul>
 
   <h3 id="search-partial-indexes">Partial indexes and query patterns</h3>
@@ -547,8 +549,8 @@
 </section>
 
 <section id="migrations">
-  <h2 id="migrations-heading">Migrations: v1 to v13</h2>
-  <p><code>PRAGMA user_version</code> tracks schema evolution independently of product/contract versions. On <code>Open</code>: version 0 runs <code>createSchema</code> and sets 13; older versions run pending migrations then set 13; newer versions are refused (<code>unsupported database schema version N</code>, <code>INVALID_REQUEST</code>, exit 2). <code>OpenExisting</code> requires exactly 13. Migrations are core-owned, forward-only, additive; extensions never run DDL. A failed migration returns before advancing <code>user_version</code>; v6→v7 rewrites documents transactionally with foreign keys disabled/re-enabled.</p>
+  <h2 id="migrations-heading">Migrations: v1 to v15</h2>
+  <p><code>PRAGMA user_version</code> tracks schema evolution independently of product/contract versions. On <code>Open</code>: version 0 runs <code>createSchema</code> and sets 15; older versions run pending migrations then set 15; newer versions are refused (<code>unsupported database schema version N</code>, <code>INVALID_REQUEST</code>, exit 2). <code>OpenExisting</code> requires exactly 15. Migrations are core-owned, forward-only, additive; extensions never run DDL. A failed migration returns before advancing <code>user_version</code>; v6→v7 rewrites documents transactionally with foreign keys disabled/re-enabled.</p>
   <div class="table-wrap">
     <table class="table-compact">
       <thead><tr><th>Version</th><th>Exact change</th></tr></thead>
@@ -565,14 +567,16 @@
         <tr><td>v10</td><td>Create <code>extension_artifacts</code> and <code>extension_relations</code> keyed by <code>bundle_root</code>.</td></tr>
         <tr><td>v11</td><td>Idempotently add <code>bundles.tokenizer_name/version/cache_key/id</code> (TEXT NOT NULL DEFAULT <code>''</code>) and <code>documents.search_keywords_json TEXT NOT NULL DEFAULT '[]'</code>.</td></tr>
         <tr><td>v12</td><td>Idempotently add <code>documents.origin TEXT NOT NULL DEFAULT 'file'</code>.</td></tr>
-        <tr><td>v13</td><td><code>DROP TABLE IF EXISTS search_vocabulary</code>; create partial indexes <code>idx_documents_search_ids</code> <code>(bundle_root,id) WHERE privacy_policy='none'</code> and <code>idx_documents_privacy_refs</code> <code>(bundle_root,privacy_policy) WHERE privacy_policy IN ('tokenize','hash','mixed')</code>. New postings are delta uvarints; v13 SQL does not rewrite existing <code>search_tokens</code> rows. Only <code>Open</code>-based commands (<code>ingest</code>, <code>rebuild</code>, <code>store</code>, workspace <code>source add</code>) migrate a v12 database; <code>sync</code> and all read commands use <code>OpenExisting</code> and fail <code>INVALID_REQUEST: unsupported database schema version 12</code> until it is migrated. After migration, run <code>weave rebuild &lt;root&gt;</code> before trusting persistent fuzzy/hybrid results; any other <code>Open</code> path that migrates the schema without rebuilding leaves old fixed-width postings that are silently misdecoded (non-empty stale rows are not detected; only an empty token table falls back in-memory).</td></tr>
+        <tr><td>v13</td><td><code>DROP TABLE IF EXISTS search_vocabulary</code>; create partial indexes <code>idx_documents_search_ids</code> <code>(bundle_root,id) WHERE privacy_policy='none'</code> and <code>idx_documents_privacy_refs</code> <code>(bundle_root,privacy_policy) WHERE privacy_policy IN ('tokenize','hash','mixed')</code>. New postings are delta uvarints; v13 SQL does not rewrite existing <code>search_tokens</code> rows. Only <code>Open</code>-based commands (<code>ingest</code>, <code>rebuild</code>, <code>store</code>, workspace <code>source add</code>) migrate a v12 database; <code>sync</code> and all read commands use <code>OpenExisting</code> and fail <code>INVALID_REQUEST: unsupported database schema version 12</code> until it is migrated. Since v14, migrated legacy bundles carry <code>derived_index_version=0</code> and reads fail until <code>weave rebuild &lt;root&gt;</code> rebuilds their derived rows.</td></tr>
+        <tr><td>v14</td><td>Idempotently add <code>bundles.derived_index_version INTEGER NOT NULL DEFAULT 0</code>. Existing rows receive <code>0</code>, so bundles migrated from v13 or earlier are not served until rebuilt; every bundle write sets the current marker (<code>DerivedIndexVersion = 1</code>). Reads reject a marker that does not match with <code>ErrIndexIncomplete</code> → <code>INVALID_REQUEST</code> (exit 2) and a <code>weave rebuild &lt;path&gt;</code> hint.</td></tr>
+        <tr><td>v15</td><td>Idempotently add <code>bundles.generation INTEGER NOT NULL DEFAULT 1</code>. Existing v14 bundles receive <code>1</code>; new bundles start at <code>1</code>; committed bundle writes increment it in the same transaction. The generation is the read-cache coherence token; a no-op sync does not bump it. A v14 database with a current derived marker remains readable after migrating to v15 without a rebuild.</td></tr>
       </tbody>
     </table>
   </div>
-  <p><code>ensureExtensionTables</code> reasserts the two extension tables with <code>IF NOT EXISTS</code> on existing v13 databases. Newer versions are rejected, older ones migrate, downgrade is unsupported.</p>
+  <p><code>ensureExtensionTables</code> reasserts the two extension tables with <code>IF NOT EXISTS</code> on existing v15 databases. Newer versions are rejected, older ones migrate, downgrade is unsupported.</p>
   <aside class="callout warn">
-    <p class="callout-title">Upgrading an existing v12 database</p>
-    <p>The v13 SQL migration drops <code>search_vocabulary</code> and adds indexes, but it does not convert posting blobs written in the older fixed-width format. <code>Open</code>-based commands (<code>ingest</code>, <code>rebuild</code>, <code>store</code>, workspace <code>source add</code>) migrate on open; <code>sync</code> and all read commands use <code>OpenExisting</code> and refuse a v12 database with <code>INVALID_REQUEST: unsupported database schema version 12</code>. After migrating, run <code>weave rebuild &lt;bundle-root&gt; --json</code> before trusting persistent fuzzy/hybrid/explain results. Other <code>Open</code> paths can migrate without rebuilding (leaving old fixed-width tokens in place); those non-empty stale rows are silently misdecoded rather than detected, so rebuild immediately after upgrading. <code>--no-db</code> is unaffected.</p>
+    <p class="callout-title">Upgrading a pre-v14 database</p>
+    <p>The v13 migration drops <code>search_vocabulary</code> and adds indexes but does not convert posting blobs written in the older fixed-width format. <code>Open</code>-based commands (<code>ingest</code>, <code>rebuild</code>, <code>store</code>, workspace <code>source add</code>) migrate on open; <code>sync</code> and all read commands use <code>OpenExisting</code> and refuse an older database with <code>INVALID_REQUEST: unsupported database schema version N</code> until it is migrated. Migrating through v14 leaves existing bundles with <code>derived_index_version=0</code>; run <code>weave rebuild &lt;bundle-root&gt; --json</code> (with the same database) before serving reads. The outdated marker prevents old postings from being silently misdecoded, and there is no in-memory fallback.</p>
   </aside>
 </section>
 
@@ -586,9 +590,9 @@
         <tr><td>Concept ID / hash</td><td>File: relative path minus <code>.md</code>; blob: full relative path with suffix; inline: explicit ID or deterministic <code>knowledge-&lt;slug&gt;-&lt;hash12&gt;</code>. File/blob <code>content_hash</code> = SHA-256 of raw file bytes (fallback SHA-256 of <code>ID+"\x00"+body</code> if unreadable); inline = SHA-256 of content bytes. Sync compares hashes, never mtimes.</td></tr>
         <tr><td>Ordering</td><td>Parsing/validation by ID; graph nodes by ID, edges by <code>(from,to,source)</code>; SQL reads ordered by id/edge keys/extension/doc/key/alias/table/model as applicable; results tie-break by ID; scores round to 4 decimals; timestamps are Unix seconds except RFC 3339 <code>generated_at</code> and watch <code>at</code>.</td></tr>
         <tr><td>Bundle / source delete</td><td><code>bundles</code> delete cascades <code>documents</code>; document delete cascades outgoing <code>edges</code>, <code>enrichments</code> and <code>document_embeddings</code>. <code>vec0</code> rows are explicitly deleted. No-FK tables (<code>search_tokens</code>, FTS, extension tables) are not cascade-deleted; ingest/rebuild overwrite them and GC collects sidecar blobs.</td></tr>
-        <tr><td>Ingest / rebuild</td><td>One bundle transaction: conflict-check inline IDs, delete file-origin docs (cascade) and vec0 rows, clear artifacts (and extension data without enricher), upsert bundle, insert concepts, rebuild edges from file+inline concepts, repopulate FTS and token postings, replace artifacts/relation defaults; GC sidecar after commit. Other bundles untouched.</td></tr>
-        <tr><td>Sync</td><td>Hash-compares file rows against filesystem (plus blob scans when filtered). Added inserts; updated re-inserts (restoring prior enrichments/embeddings unless refreshed, preserving codec unless overridden); removed deletes rows, extension bindings and vec0 rows; edges rebuild; FTS replaces changed IDs; token postings rebuild on add/remove or update incrementally. Inline rows never change or count in sync buckets.</td></tr>
-        <tr><td>Inline store / update</td><td>One transaction: bundle metadata, document upsert, stale enrichment/embedding/vec0 cleanup, full edge rebuild, FTS replacement by rowid and token repopulation; any failure rolls back.</td></tr>
+        <tr><td>Ingest / rebuild</td><td>One bundle transaction: conflict-check inline IDs, delete file-origin docs (cascade) and vec0 rows, clear artifacts (and extension data without enricher), upsert bundle with current derived-index marker and bumped generation, insert concepts, rebuild edges from file+inline concepts, repopulate FTS and privacy-safe token postings, replace artifacts/relation defaults; GC sidecar after commit. Other bundles untouched.</td></tr>
+        <tr><td>Sync</td><td>Hash-compares file rows against filesystem (plus blob scans when filtered). Added inserts; updated re-inserts (restoring prior enrichments/embeddings unless refreshed, preserving codec unless overridden); removed deletes rows, extension bindings and vec0 rows; edges rebuild; FTS replaces changed IDs; privacy-safe token postings rebuild on add/remove or update incrementally; marker and generation update on a committing change (no-op sync leaves them unchanged). Inline rows never change or count in sync buckets.</td></tr>
+        <tr><td>Inline store / update</td><td>One transaction: bundle metadata, document upsert, stale enrichment/embedding/vec0 cleanup, full edge rebuild, FTS replacement by rowid and privacy-safe token repopulation; sets derived marker and bumps generation; any failure rolls back.</td></tr>
         <tr><td>Link reconciliation</td><td><code>LoadBundle</code> recomputes <code>resolves_in_bundle</code> from stored <code>resolved</code> targets against current IDs; deleted targets become dangling without rewriting docs. Edges store <code>dangling=1</code>; FK is on source only, so incoming edges remain as dangling rows/findings.</td></tr>
       </tbody>
     </table>
@@ -621,7 +625,7 @@ Rotate signing keys every 30 days. See [Token storage](token-storage.md).
         <tr><td><code>documents</code></td><td><code>bundle_root="/home/user/notes"</code>, <code>id="notes/oauth"</code>, <code>file_path="notes/oauth.md"</code>, <code>origin="file"</code>, <code>content_hash</code>=SHA-256 of raw bytes, <code>keywords_json</code>/<code>search_keywords_json</code>=<code>["oauth","tokens","security"]</code>, <code>frontmatter_json</code>=map JSON, <code>tags_json</code>, <code>status="stable"</code>, <code>content_kind="document"</code>, <code>media_type="text/markdown"</code>, <code>content_metadata='{"v":1}'</code>, <code>body_raw</code>=body after delimiter, compressed/codec NULL, <code>size=stored_size=len(body_raw)</code>, <code>privacy_policy="none"</code>, <code>redacted=0</code>, <code>privacy_spans_json="[]"</code>.</td></tr>
         <tr><td><code>edges</code></td><td><code>(root,"notes/oauth","notes/token-storage","link",0)</code>, <code>(root,"notes/oauth","notes/token-storage","related",0)</code></td></tr>
         <tr><td><code>fts_documents</code></td><td>rowid = document rowid; <code>title="OAuth token rotation"</code>, <code>keywords="oauth tokens security"</code>, <code>description="Rotate signing keys every 30 days."</code>, <code>body</code>=stripped Markdown (link text kept).</td></tr>
-        <tr><td><code>search_tokens</code></td><td>At sorted position 0: <code>title</code> tokens <code>oauth,rotation,token</code>; <code>description</code> <code>rotate,signing,keys,every,days</code>; <code>body</code> adds <code>see,storage</code> (and numeric <code>30</code>), each <code>postings=0x00</code>. A document at index 2 adds delta varint <code>0x02</code> to the same token's blob. If the target file is absent, link/related rows store <code>dangling=1</code> and audit reports <code>BROKEN_LINK</code>/<code>BROKEN_RELATED</code>.</td></tr>
+        <tr><td><code>search_tokens</code></td><td>At sorted position 0 among <code>privacy_policy='none'</code> documents: <code>title</code> tokens <code>oauth,rotation,token</code>; <code>description</code> <code>rotate,signing,keys,every,days</code>; <code>body</code> adds <code>see,storage</code> (and numeric <code>30</code>), each <code>postings=0x00</code>. A document at index 2 adds delta varint <code>0x02</code> to the same token's blob. Protected documents (encrypted, tokenized, hashed, mixed) contribute no tokens and occupy no positions. If the target file is absent, link/related rows store <code>dangling=1</code> and audit reports <code>BROKEN_LINK</code>/<code>BROKEN_RELATED</code>.</td></tr>
       </tbody>
     </table>
   </div>
@@ -694,9 +698,11 @@ Rotate signing keys every 30 days. See [Token storage](token-storage.md).
   <h3 id="examples-sql">SQLite inspection queries</h3>
   <pre data-lang="sh"><code class="language-sh">DB=~/.weave/index.db
 
-# Version, tables and indexes
+# Version, tables, indexes and bundle markers
 sqlite3 "$DB" "PRAGMA user_version;"
 sqlite3 "$DB" "SELECT type,name FROM sqlite_master WHERE type IN ('table','index') ORDER BY 1,2;"
+sqlite3 -header -column "$DB" "
+SELECT bundle_root, derived_index_version, generation FROM bundles ORDER BY bundle_root;"
 
 # Core counts and sizes
 sqlite3 -header -column "$DB" "
