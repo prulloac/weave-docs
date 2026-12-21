@@ -187,7 +187,7 @@ The suite covers the following in one linear scenario, with a fresh bundle and d
 | Export | raw with confirmation, encrypted with a key, re-ingest of the encrypted export |
 | MCP | `--stdio` initialize, `tools/list`, `weave_search`, `weave_explain`, `weave_audit`, `resources/list`, redacted default |
 | Errors | unknown command, unknown flag, missing bundle, unindexed bundle, missing key and invalid input; assert exit codes and remediation hints |
-| Parity | the same representative query returns equivalent results with `--db` and `--no-db` |
+| Parity | the same representative query returns equivalent results through the default database and an explicit `--db` path |
 
 ### 5.3 Artifact smoke
 

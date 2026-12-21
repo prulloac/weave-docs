@@ -55,7 +55,7 @@ Unknown fields and empty values fail with `INVALID_REQUEST`, exit `2`, before an
 - Relative order of remaining hits is unchanged.
 - Documents that are invalid for keyword search (missing `keywords`) can still match `type`, `status` and
   `tag` filters, because those filters do not use keywords.
-- Filters work with persistent and `--no-db` searches.
+- Filters work across all SQLite-backed search modes.
 
 ### 2.4 Output
 

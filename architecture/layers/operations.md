@@ -57,7 +57,7 @@ Rules:
 - `op` is required.
 - Bundle operations require `path`; multi-source operations may use `sources` instead.
 - `search` requires `query`; `mode` defaults to `hybrid`; `top_k` defaults to 10.
-- `--no-db` and `--db` are mutually exclusive.
+- Every request carries a resolved database path; there is no transient/no-DB request mode.
 - Unknown fields are ignored.
 - Requests are stateless; a one-shot process may use the parse cache.
 

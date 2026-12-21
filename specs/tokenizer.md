@@ -36,8 +36,7 @@ weave search  <path> "<query>" --tokenizer <name> --json
 - `--tokenizer` names one `weave-<name>` extension whose manifest declares the `tokenizer` role.
 - Without `--tokenizer`, the built-in tokenizer runs and output is byte-identical to today.
 - A tokenizer is never selected implicitly from a bundle or manifest.
-- `search --no-db` may select any tokenizer; a persistent search must use the tokenizer recorded in
-  the index.
+- A search must use the tokenizer identity recorded in the index; there is no transient/no-DB search.
 
 ### 2.2 Request
 
@@ -83,7 +82,6 @@ with a hint naming `weave rebuild <path> --tokenizer <name>`.
 
 - A persistent search uses the recorded tokenizer regardless of the flag.
 - Passing `--tokenizer` with a different name is `TOKENIZER_CHANGED`.
-- `--no-db` has no stored identity and performs no comparison.
 - The built-in tokenizer records `builtin` as its name and the core contract version as its version.
 
 ### 2.5 Bounds
@@ -105,8 +103,8 @@ with a hint naming `weave rebuild <path> --tokenizer <name>`.
 - Fuzzy and semantic search are unchanged.
 - A tokenizer failure during a write fails that write with `TOKENIZER_PROTOCOL` or
   `TOKENIZER_TIMEOUT`; no partial index is committed.
-- A tokenizer failure during `--no-db` search falls back to the built-in tokenizer and adds one
-  warning; a persistent search cannot fall back because its index already uses the stored terms.
+- A tokenizer failure during search is an error; the search cannot fall back because its index
+  already uses the stored terms.
 
 ## 4. Errors
 
@@ -129,7 +127,6 @@ with a hint naming `weave rebuild <path> --tokenizer <name>`.
 - `sync` indexes changed/new documents with the selected or recorded tokenizer; a sync without
   `--tokenizer` keeps the recorded tokenizer identity.
 - Core omits the optional `language` hint today; extensions must accept its absence.
-- A `--no-db` search falls back with one warning.
 - Encrypted or redacted text is absent from the request.
 
 ## 6. Acceptance Criteria

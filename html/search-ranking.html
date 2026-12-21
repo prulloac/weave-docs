@@ -91,13 +91,13 @@
       <tbody>
         <tr><td><code>keyword</code></td><td>Keywords only: exact <code>1.0</code>, prefix <code>0.75</code>, AND across query token groups, group average</td><td>Indexed SQLite metadata</td><td><code>keyword</code></td></tr>
         <tr><td><code>fuzzy</code></td><td>Weighted token similarity over title (<code>1.00</code>), description (<code>0.60</code>), body (<code>0.30</code>), divided by <code>1.90</code></td><td>Indexed SQLite; privacy-safe <code>search_tokens</code></td><td><code>fuzzy</code></td></tr>
-        <tr><td><code>hybrid</code></td><td>Explicit <code>--mode hybrid</code>: <code>0.50 × normalized BM25 + 0.50 × fuzzy</code>. Unqualified bare search: <code>0.50 × keyword + 0.50 × fuzzy</code></td><td>Indexed SQLite</td><td><code>hybrid</code> plus components</td></tr>
+        <tr><td><code>hybrid</code></td><td>Default and explicit <code>hybrid</code>: <code>0.20 × keyword + 0.40 × normalized BM25 + 0.40 × fuzzy</code></td><td>Indexed SQLite</td><td><code>hybrid</code> plus components</td></tr>
         <tr><td><code>bm25</code></td><td>FTS5 BM25 with weights <code>10 / 8 / 4 / 1</code>, normalized against the best returned raw score</td><td>Indexed SQLite FTS5</td><td><code>lexical</code></td></tr>
         <tr><td><code>semantic</code></td><td>Cosine KNN: <code>1 − cosine distance</code>, rounded to four decimals</td><td>Indexed SQLite plus <code>--embedder</code> and stored embeddings</td><td><code>semantic</code></td></tr>
       </tbody>
     </table>
   </div>
-  <p><code>--top-k</code> defaults to <code>10</code> and accepts <code>1..100</code>; anything else is <code>INVALID_REQUEST</code> (usage exit <code>2</code>). Lists are capped independently, and hybrid candidate sets come from the component lists, not the whole corpus. A search with no hits still returns a valid result envelope in JSON mode, but exits <code>1</code> with <code>no matches</code> on stderr. The contract always includes <code>keyword</code>, <code>fuzzy</code> and <code>hybrid</code> arrays (empty when unused). <code>lexical</code> is added for BM25 and explicit hybrid; <code>semantic</code> for semantic search; <code>filters</code> only with <code>--where</code>; <code>scorer</code> and per-hit <code>scorer_score</code> only after a successful scorer call.</p>
+  <p><code>--top-k</code> defaults to <code>10</code> and accepts <code>1..100</code>; anything else is <code>INVALID_REQUEST</code> (usage exit <code>2</code>). Lists are capped independently, and hybrid candidate sets come from the component lists, not the whole corpus. A search with no hits still returns a valid result envelope in JSON mode, but exits <code>1</code> with <code>no matches</code> on stderr. The contract always includes <code>keyword</code>, <code>fuzzy</code> and <code>hybrid</code> arrays (empty when unused). <code>lexical</code> is added for BM25 and hybrid; <code>semantic</code> for semantic search; <code>filters</code> only with <code>--where</code>; <code>scorer</code> and per-hit <code>scorer_score</code> only after a successful scorer call.</p>
   <p>Hit fields are compact: keyword hits carry <code>score</code>, original <code>keywords</code> and <code>matched_keywords</code>; fuzzy hits carry <code>score</code>, <code>matched_fields</code> and an optional <code>snippet</code>; hybrid hits carry <code>keyword_score</code>, <code>lexical_score</code> (omitted when zero), <code>fuzzy_score</code>, <code>total_score</code>, <code>matched_keywords</code>, <code>matched_fields</code> and optional <code>snippet</code>; lexical hits carry <code>raw_score</code> and <code>score</code>; semantic hits carry <code>semantic_score</code>, <code>embedding_model</code>, <code>embedding_dim</code>, optional <code>keywords</code> and <code>media_type</code>.</p>
   <p>Two boundaries apply everywhere. Encrypted documents are skipped before any scorer sees them; they remain reachable through <code>list</code>, <code>show</code> (redacted) and graph operations, but never through search. Metadata filters remove hits before the top-K cut, so filtering never changes a surviving hit's score or relative order. See <a href="data-schema.html">Data &amp; schema</a> for tables and <a href="architecture.html">Architecture</a> for module boundaries.</p>
 </section>
@@ -165,7 +165,7 @@
       <line class="dg-line" x1="420" y1="270" x2="420" y2="294" marker-end="url(#arrow-pipeline)"/>
       <rect class="dg-box-accent" x="236" y="300" width="348" height="72" rx="10"/>
       <text class="dg-strong" x="410" y="327" text-anchor="middle">combine · optional rerank/scorer · sort</text>
-      <text class="dg-small" x="410" y="345" text-anchor="middle">50/50 hybrid · candidate limit · tie-break by id</text>
+      <text class="dg-small" x="410" y="345" text-anchor="middle">0.20/0.40/0.40 hybrid · candidate limit · tie-break by id</text>
       <text class="dg-small" x="410" y="361" text-anchor="middle">truncate to top_k</text>
       <line class="dg-line-accent" x1="584" y1="336" x2="650" y2="336" marker-end="url(#arrow-pipeline-accent)"/>
       <rect class="dg-box-soft" x="658" y="300" width="166" height="72" rx="10"/>
@@ -175,7 +175,7 @@
     </svg>
     <figcaption>Component scorers are independent; hybrid combines only the relevant pair, and rerank/scorer stages act on the bounded candidate set before final truncation.</figcaption>
   </figure>
-  <p>SQLite fast paths read FTS5 rows, privacy-safe <code>search_tokens</code> postings and metadata, with encrypted rows absent. Engine read models loaded from SQLite build keyword and token postings lazily; the trigram map is only built when <code>BuildOptions.Trigrams</code> is enabled (the default engine leaves it empty, so fuzzy candidate selection scans vocabulary tokens). With a scorer active, the candidate limit is <code>--candidate-k</code> (default <code>100</code>, max <code>100</code>) instead of <code>--top-k</code>, then the response is truncated back to <code>--top-k</code> when the scorer has weight &gt; 0 (weight 0 returns the candidate set at this snapshot). SQLite hybrid explain is a shared pass: it computes the lexical and fuzzy top-K once and reuses that data for the target instead of rerunning both searches.</p>
+  <p>SQLite fast paths read FTS5 rows, privacy-safe <code>search_tokens</code> postings and metadata, with encrypted rows absent. Engine read models loaded from SQLite build keyword and token postings lazily; the trigram map is only built when <code>BuildOptions.Trigrams</code> is enabled (the default engine leaves it empty, so fuzzy candidate selection scans vocabulary tokens). With a scorer active, the candidate limit is <code>--candidate-k</code> (default <code>100</code>, max <code>100</code>) instead of <code>--top-k</code>, then the response is truncated back to <code>--top-k</code> when the scorer has weight &gt; 0 (weight 0 returns the candidate set at this snapshot). SQLite hybrid explain is a shared pass: it computes the keyword, lexical and fuzzy top-K once and reuses that data for the target instead of rerunning the searches.</p>
 </section>
 
 <section id="filters-tokenizers">
@@ -324,42 +324,38 @@ score     = raw_score / max(raw_score among returned hits)        (0 when max <=
 </section>
 
 <section id="hybrid">
-  <h2 id="hybrid-heading">Hybrid ranking: blending lexical and fuzzy signals<a class="anchor" href="#hybrid-heading" aria-label="Permalink to Hybrid ranking: blending lexical and fuzzy signals">#</a></h2>
-  <p>Hybrid search has two formulas with different component signals; both read the indexed SQLite database.</p>
+  <h2 id="hybrid-heading">Hybrid ranking: keyword, BM25 and fuzzy signals<a class="anchor" href="#hybrid-heading" aria-label="Permalink to Hybrid ranking: keyword, BM25 and fuzzy signals">#</a></h2>
+  <p>Hybrid is the default search mode and blends three signals from the indexed SQLite database. Omitted mode and explicit <code>--mode hybrid</code> are identical.</p>
   <div class="compare">
     <div>
-      <h3 id="hybrid-persistent">Explicit BM25 + fuzzy<a class="anchor" href="#hybrid-persistent" aria-label="Permalink to Explicit BM25 + fuzzy">#</a></h3>
-      <pre data-lang="text"><code class="language-text">total = 0.50 * normalized_bm25 + 0.50 * fuzzy_score
+      <h3 id="hybrid-default">Default hybrid (keyword + BM25 + fuzzy)<a class="anchor" href="#hybrid-default" aria-label="Permalink to Default hybrid (keyword + BM25 + fuzzy)">#</a></h3>
+      <pre data-lang="text"><code class="language-text">total = 0.20 * keyword_score + 0.40 * normalized_bm25 + 0.40 * fuzzy_score
 
-inputs: BM25 top-limit list + fuzzy top-limit list
-output: fuzzy, hybrid and lexical lists; keyword empty</code></pre>
+inputs: keyword top-limit list + BM25 top-limit list + fuzzy top-limit list
+output: keyword, fuzzy, hybrid and lexical lists</code></pre>
       <ul>
-        <li>Explicit <code>--mode hybrid</code> against an indexed bundle.</li>
-        <li><code>HybridBM25</code> merges hits by ID from both filtered, limited lists.</li>
-        <li>Hits carry <code>keyword_score = 0</code>, <code>lexical_score</code> (normalized BM25, omitted when zero), <code>fuzzy_score</code>, <code>total_score</code>, fuzzy <code>matched_fields</code>/<code>snippet</code>, and empty <code>matched_keywords</code>.</li>
-        <li>Sort: <code>total_score</code> desc, <code>lexical_score</code> desc, <code>fuzzy_score</code> desc, ID asc.</li>
+        <li>Omitted <code>--mode</code>, explicit <code>--mode hybrid</code>, configured <code>search_mode: hybrid</code> and <code>weave explain</code> all use this algorithm.</li>
+        <li>Candidates are the union of the three filtered, limited lists; absence from a component contributes <code>0</code>.</li>
+        <li>Hits carry <code>keyword_score</code>, <code>lexical_score</code>, <code>fuzzy_score</code>, <code>total_score</code>, <code>matched_keywords</code>, <code>matched_fields</code> and optional <code>snippet</code>.</li>
+        <li>Sort: <code>total_score</code> desc, ID asc; ties are deterministic.</li>
       </ul>
     </div>
     <div>
-      <h3 id="hybrid-legacy">Unqualified keyword + fuzzy<a class="anchor" href="#hybrid-legacy" aria-label="Permalink to Unqualified keyword + fuzzy">#</a></h3>
+      <h3 id="hybrid-aux">Auxiliary keyword + fuzzy<a class="anchor" href="#hybrid-aux" aria-label="Permalink to Auxiliary keyword + fuzzy">#</a></h3>
       <pre data-lang="text"><code class="language-text">total = 0.50 * keyword_score + 0.50 * fuzzy_score
 
 inputs: keyword top-limit list + fuzzy top-limit list
-output: keyword, fuzzy and hybrid lists; no lexical list</code></pre>
+output: auxiliary hybrid list for explicit keyword/fuzzy responses</code></pre>
       <ul>
-        <li>Used by an unqualified search when neither <code>--mode</code> nor an explicit config/env <code>search_mode</code> is set (see note); there is no <code>--no-db</code> path.</li>
+        <li>Retained for the auxiliary <code>hybrid</code> list attached to explicit <code>keyword</code> and <code>fuzzy</code> mode responses; omitted mode no longer uses it.</li>
         <li>Merges hits by ID; absence from a component contributes <code>0</code>.</li>
         <li>Hits carry <code>keyword_score</code>, <code>fuzzy_score</code>, <code>total_score</code>, <code>matched_keywords</code>, <code>matched_fields</code> and <code>snippet</code>.</li>
         <li>Sort: <code>total_score</code> desc, <code>fuzzy_score</code> desc, <code>keyword_score</code> desc, ID asc.</li>
       </ul>
     </div>
   </div>
-  <p>Both forms build hybrid candidates as the union of the two component top-limit lists; a document outside both lists is never considered, even if its blended score would be high. With a scorer, the limit becomes <code>--candidate-k</code> (up to 100) before final truncation. Component scores round to four decimals individually, then <code>total_score</code> is computed from those rounded values and rounded to four decimals.</p>
-  <aside class="callout warn">
-    <p class="callout-title">Default-mode nuance: pass <code>--mode hybrid</code> explicitly</p>
-    <p>Omitting <code>--mode</code> leaves the CLI mode unset unless a config file or environment explicitly sets <code>search_mode</code>/<code>WEAVE_SEARCH_MODE</code>. The SQLite fast path treats an unset mode as the keyword + fuzzy hybrid, while explicit <code>--mode hybrid</code> (or explicitly configuring <code>search_mode: hybrid</code>) selects normalized BM25 + fuzzy. <code>weave explain</code> with no <code>--mode</code> resolves to hybrid and uses BM25 + fuzzy. Pass <code>--mode hybrid</code> explicitly when comparing search and explain or expecting the documented BM25 blend; calibration and behavior tests do.</p>
-  </aside>
-  <p>With explicit modes and the built-in tokenizer (or an un-tokenized bundle), search and explain share production scoring. SQLite hybrid explain computes the lexical and fuzzy top-K once, builds the ranking with <code>HybridBM25</code>, and reuses the precomputed evidence for the target, so explain component scores match the search hit fields exactly. <code>rank</code> is 1-based in the selected mode's top-K, or <code>0</code> for a known document outside it. Tokenizer-backed parity is not guaranteed at this snapshot: explain does not select a tokenizer or use stored <code>search_keywords_json</code>/query expansions, and <code>--tokenizer</code> is not accepted by explain. <code>--mode hybrid</code> is required for BM25+fuzzy; an unqualified search uses keyword+fuzzy unless the config/env explicitly sets <code>search_mode</code>/<code>WEAVE_SEARCH_MODE</code>. The BM25 lexical component still expands privacy aliases for tokenized/hashed/mixed documents, while fuzzy postings exclude non-<code>none</code> privacy documents.</p>
+  <p>Default hybrid candidates are the union of the three component top-limit lists; a document outside all three is never considered. With a scorer, the limit becomes <code>--candidate-k</code> (up to 100) before final truncation. Component scores round to four decimals individually, then <code>total_score</code> is computed from those rounded values and rounded to four decimals.</p>
+  <p>With the built-in tokenizer (or an un-tokenized bundle), search and explain share production scoring. SQLite hybrid explain computes the keyword, lexical and fuzzy top-K once and reuses the precomputed evidence for the target, so explain component scores match the search hit fields exactly. <code>rank</code> is 1-based in the selected mode's top-K, or <code>0</code> for a known document outside it. The BM25 lexical component expands privacy aliases for tokenized/hashed/mixed documents, while fuzzy postings exclude non-<code>none</code> privacy documents.</p>
 </section>
 
 <section id="semantic">
@@ -444,8 +440,8 @@ weave explain ~/notes "oauth sec" --mode keyword --json</code></pre>
         <tr><td><code>query</code>, <code>mode</code>, <code>top_k</code>, <code>id</code>, <code>rank</code>, <code>found</code></td><td>Echoed request and resolved target. <code>rank</code> is 1-based inside the selected mode's top-K, or <code>0</code> for a known document outside top-K. <code>found</code> is true for any existing target.</td></tr>
         <tr><td><code>keyword</code></td><td><code>score</code>, <code>matched_keywords</code>, <code>tokens[]</code> with <code>query_token</code>, <code>matched_keyword</code>, <code>match</code> (<code>exact</code>/<code>prefix</code>/<code>none</code>), <code>score</code>.</td></tr>
         <tr><td><code>fuzzy</code></td><td><code>score</code>, <code>matched_fields</code>, <code>fields[]</code> (<code>field</code>, <code>score</code>, <code>weight</code>, <code>contribution</code>), <code>tokens[]</code> (<code>query_token</code>, <code>matched_token</code>, <code>field</code>, <code>similarity</code>), optional <code>snippet</code>.</td></tr>
-        <tr><td><code>hybrid</code></td><td><code>keyword_weight</code>, optional <code>lexical_weight</code>, <code>fuzzy_weight</code>, <code>total</code>. Persistent hybrid reports <code>keyword_weight: 0</code>, <code>lexical_weight: 0.50</code>, <code>fuzzy_weight: 0.50</code>; legacy uses keyword <code>0.50</code> and fuzzy <code>0.50</code>.</td></tr>
-        <tr><td><code>lexical</code></td><td>For <code>--mode bm25</code> and explicit hybrid: <code>raw_score</code>, normalized <code>score</code>, <code>matched_fields</code>, per-positive-term <code>tokens[]</code> (<code>query_token</code>, <code>matched</code>, <code>contribution</code>).</td></tr>
+        <tr><td><code>hybrid</code></td><td><code>keyword_weight</code>, <code>lexical_weight</code>, <code>fuzzy_weight</code>, <code>total</code>. Default and explicit hybrid report <code>0.20 / 0.40 / 0.40</code>; explicit keyword/fuzzy auxiliary responses use <code>0.50 / 0.50</code>.</td></tr>
+        <tr><td><code>lexical</code></td><td>For <code>--mode bm25</code> and hybrid: <code>raw_score</code>, normalized <code>score</code>, <code>matched_fields</code>, per-positive-term <code>tokens[]</code> (<code>query_token</code>, <code>matched</code>, <code>contribution</code>).</td></tr>
         <tr><td><code>explain_scorer</code></td><td>When a scorer is active: <code>name</code>, <code>weight</code>, <code>candidate_k</code>, <code>core_score</code>, <code>scorer_score</code>, <code>final_score</code>.</td></tr>
       </tbody>
     </table>
@@ -469,12 +465,12 @@ lexical  raw 2.523  normalized 0.993
   oauth  contribution 2.523
   tokn  contribution 0.000
 
-hybrid   0.936
-  0.50 * 0.993 (lexical) + 0.50 * 0.879 (fuzzy)</code></pre>
-  <p>The JSON breakdown includes <code>"hybrid":{"keyword_weight":0,"lexical_weight":0.5,"fuzzy_weight":0.5,"total":0.9361}</code>, <code>"fuzzy":{"score":0.8789,...}</code> and <code>"lexical":{"raw_score":2.5232786310165825,"score":0.9933,"matched_fields":["title","keywords","description","body"],"tokens":[{"query_token":"oauth","matched":true,"contribution":2.5232786310165825},{"query_token":"tokn","matched":false,"contribution":0}]}</code>. Fuzzy evidence records six matches: <code>oauth</code> in all three fields at <code>1</code>; <code>tokn</code> to <code>token</code> in title and body at <code>0.8</code>, and to <code>tokens</code> in description at <code>0.6667</code>. Hybrid total <code>0.5 × 0.9933 + 0.5 × 0.8789 = 0.9361</code> matches the search hit. Raw BM25 scores and lexical contributions stay full precision; normalized scores, components and token evidence round to four decimals.</p>
+hybrid   0.749
+  0.20 * 0.000 (keyword) + 0.40 * 0.993 (lexical) + 0.40 * 0.879 (fuzzy)</code></pre>
+  <p>The JSON breakdown includes <code>"hybrid":{"keyword_weight":0.2,"lexical_weight":0.4,"fuzzy_weight":0.4,"total":0.7489}</code>, <code>"fuzzy":{"score":0.8789,...}</code> and <code>"lexical":{"raw_score":2.5232786310165825,"score":0.9933,"matched_fields":["title","keywords","description","body"],"tokens":[{"query_token":"oauth","matched":true,"contribution":2.5232786310165825},{"query_token":"tokn","matched":false,"contribution":0}]}</code>. Fuzzy evidence records six matches: <code>oauth</code> in all three fields at <code>1</code>; <code>tokn</code> to <code>token</code> in title and body at <code>0.8</code>, and to <code>tokens</code> in description at <code>0.6667</code>. Hybrid total <code>0.2 × 0 + 0.4 × 0.9933 + 0.4 × 0.8789 = 0.7489</code> when keyword score is zero; with keyword <code>1.0</code> it adds <code>0.2</code>. Raw BM25 scores and lexical contributions stay full precision; normalized scores, components and token evidence round to four decimals.</p>
   <div class="callout tip">
     <p class="callout-title">Debugging workflow</p>
-    <p>Reproduce search with the same explicit <code>--mode</code>, <code>--top-k</code> and scorer flags, then explain the candidate with <code>--id</code>. Inspect keyword token matches, fuzzy field contributions/similarities, lexical raw score/matched fields/term contributions, and hybrid weights. Remember the snapshot default-mode caveat when comparing unqualified search and explain.</p>
+    <p>Reproduce search with the same explicit <code>--mode</code>, <code>--top-k</code> and scorer flags, then explain the candidate with <code>--id</code>. Inspect keyword token matches, fuzzy field contributions/similarities, lexical raw score/matched fields/term contributions, and hybrid weights. Unqualified search and explain use the same default hybrid formula.</p>
   </div>
 </section>
 
@@ -486,21 +482,21 @@ hybrid   0.936
       <caption>Calibration suites at this snapshot</caption>
       <th scope="col"ead><tr><th scope="col">Suite</th><th scope="col">Cases</th><th scope="col">Floor (NDCG@10 / MRR@10)</th><th scope="col">Measured (dd51591)</th></tr></thead>
       <tbody>
-        <tr><td>Core keyword/fuzzy/hybrid</td><td>10 cases: exact keyword, prefix, multi-keyword AND, typo, title/description weighting, missing-keywords exclusion and fuzzy inclusion, graph hybrid, empty query</td><td><code>0.75 / 0.70</code></td><td><code>0.9737 / 1.0000</code></td></tr>
+        <tr><td>Core keyword/fuzzy/hybrid</td><td>11 cases: exact keyword, prefix, multi-keyword AND, typo, title/description weighting, missing-keywords exclusion and fuzzy inclusion, graph hybrid, keyword hybrid, empty query</td><td><code>0.97 / 1.00</code></td><td><code>0.9766 / 1.0000</code></td></tr>
         <tr><td>BM25</td><td>6 cases: multi-token subset, title weighting, phrase, permissive synthetic document, exact parity, title-versus-body</td><td><code>0.70 / 0.60</code></td><td><code>1.0000 / 1.0000</code></td></tr>
-        <tr><td>Persistent hybrid</td><td>2 cases: hybrid typo and graph traversal</td><td><code>0.70 / 0.60</code></td><td><code>0.9779 / 1.0000</code></td></tr>
+        <tr><td>Persistent hybrid</td><td>3 cases: hybrid typo, graph traversal and keyword hybrid</td><td><code>0.98 / 1.00</code></td><td><code>0.9853 / 1.0000</code></td></tr>
       </tbody>
     </table>
   </div>
-  <p>NDCG@K uses graded gain <code>(2^grade − 1) / log2(rank + 1)</code> normalized by ideal ordering; MRR@K is the reciprocal rank of the first expected hit with grade above zero. The spec also names precision@K and recall@K, but the Go tests assert NDCG@K and MRR@K averages against committed floors. Empty expected lists pass only when ranked lists are empty. The BM25 suite also asserts exact-order parity between keyword search and BM25 for <code>oauth</code>, and explicit hybrid asserts the 50/50 formula and determinism.</p>
+  <p>NDCG@K uses graded gain <code>(2^grade − 1) / log2(rank + 1)</code> normalized by ideal ordering; MRR@K is the reciprocal rank of the first expected hit with grade above zero. The spec also names precision@K and recall@K, but the Go tests assert NDCG@K and MRR@K averages against committed floors. Empty expected lists pass only when ranked lists are empty. The BM25 suite also asserts exact-order parity between keyword search and BM25 for <code>oauth</code>, and hybrid asserts the 0.20/0.40/0.40 formula and determinism.</p>
   <ul>
-    <li>Changes to fuzzy threshold <code>0.55</code>, field threshold <code>0.05</code>, field weights <code>1.00/0.60/0.30</code>, hybrid weights <code>0.50/0.50</code> or BM25 weights <code>10/8/4/1</code> require a reviewed calibration diff; baselines cannot be lowered without explicit review.</li>
+    <li>Changes to fuzzy threshold <code>0.55</code>, field threshold <code>0.05</code>, field weights <code>1.00/0.60/0.30</code>, hybrid weights <code>0.20/0.40/0.40</code> (legacy auxiliary <code>0.50/0.50</code>) or BM25 weights <code>10/8/4/1</code> require a reviewed calibration diff; baselines cannot be lowered without explicit review.</li>
     <li>Optimization preserves ranking formulas, scores, response bytes and calibration; Wave 5 changed performance, not ranking.</li>
     <li>On the pinned 10k corpus (<code>b1e3aaf4…338fe</code>, darwin/arm64 Apple M1 Pro, 10 cores, Go 1.27.5, 2026-12-19) Wave 5 met all CLI budgets:</li>
   </ul>
   <div class="table-wrap" role="region" tabindex="0" aria-label="Calibration, quality gates and performance context # table">
     <table class="table-compact">
-      <caption>Wave 5 10k-corpus CLI measurements</caption>
+      <caption>Wave 5 10k-corpus CLI measurements (before keyword-aware hybrid; release verification re-measures hybrid)</caption>
       <th scope="col"ead><tr><th scope="col">Scenario</th><th scope="col">Measured</th><th scope="col">Budget</th></tr></thead>
       <tbody>
         <tr><td>Keyword / fuzzy</td><td><code>52.112 ms</code> / <code>71.545 ms</code></td><td><code>80 ms</code> / <code>120 ms</code></td></tr>
@@ -525,7 +521,7 @@ hybrid   0.936
         <li><strong>No cross-space or semantic fusion:</strong> different model or dimension spaces are incomparable; there is no semantic+BM25 hybrid blend or cross-space rank fusion, and the query embedder must match an active stored space.</li>
         <li><strong>Semantic KNN is brute-force</strong> <code>vec0</code>, not HNSW/IVF; no ANN index or default embedding model exists in core.</li>
         <li><strong>Filters are narrow:</strong> only <code>type</code>, <code>status</code>, <code>tag</code> and <code>keyword</code> exact matches; no ranges, negation, boolean expressions or filters on explain.</li>
-        <li><strong>Default-mode caveat:</strong> unqualified search reaches keyword+fuzzy hybrid unless an explicit <code>search_mode</code>/<code>WEAVE_SEARCH_MODE</code> config/env is set, while default explain uses BM25+fuzzy; pass <code>--mode</code> explicitly when comparing.</li>
+        <li><strong>Explicit modes:</strong> keyword, fuzzy, BM25 and semantic remain dedicated diagnostics; omitted and explicit hybrid both use keyword 0.20 + normalized BM25 0.40 + fuzzy 0.40.</li>
       </ul>
     </div>
     <div>
@@ -560,9 +556,9 @@ hybrid   0.936
 <a class="level-3" href="#fuzzy-example">Worked example on the calibration bundle</a>
 <a class="level-2" href="#bm25-heading">BM25 lexical ranking with SQLite FTS5</a>
 <a class="level-3" href="#bm25-queries">Query syntax and normalization</a>
-<a class="level-2" href="#hybrid-heading">Hybrid ranking: blending lexical and fuzzy signals</a>
-<a class="level-3" href="#hybrid-persistent">Explicit BM25 + fuzzy</a>
-<a class="level-3" href="#hybrid-legacy">Unqualified keyword + fuzzy</a>
+<a class="level-2" href="#hybrid-heading">Hybrid ranking: keyword, BM25 and fuzzy signals</a>
+<a class="level-3" href="#hybrid-default">Default hybrid (keyword + BM25 + fuzzy)</a>
+<a class="level-3" href="#hybrid-aux">Auxiliary keyword + fuzzy</a>
 <a class="level-2" href="#semantic-heading">Semantic search and embeddings</a>
 <a class="level-3" href="#semantic-schema">Durable vectors, spaces and vec0</a>
 <a class="level-3" href="#semantic-search">KNN search, scores and maintenance</a>

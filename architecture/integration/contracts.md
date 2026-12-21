@@ -40,8 +40,8 @@ Guarantees:
 - stderr is diagnostics.
 - Exit codes: 0 success, 1 runtime/no match, 2 usage/confirmation, 3 permission/privacy.
 - No network, daemon or UI.
-- Bundle reads use `~/.weave/index.db` by default; `--no-db` forces in-memory parsing and
-  `--db <file>` selects another database.
+- Bundle reads use `~/.weave/index.db` by default; `--db <file>`, `WEAVE_DB` or config `db`
+  selects another database. There is no transient/no-DB mode.
 - An unindexed bundle returns `BUNDLE_NOT_INDEXED`; missing databases are `INVALID_REQUEST`.
 - Parse cache enabled by default; `--no-cache` disables it.
 
@@ -107,7 +107,7 @@ See [Contract layer](../layers/contract.md) for full fields.
 - Keyword, fuzzy and hybrid lists are independently capped; `lexical` and `semantic` are additive.
 - Keyword exact = 1.0, prefix = 0.75, AND across query tokens.
 - Fuzzy weights: title 1.00, description 0.60, body 0.30.
-- Hybrid = persistent normalized BM25 + fuzzy (50/50); `--no-db` keeps legacy keyword + fuzzy.
+- Hybrid = keyword 0.20 + normalized BM25 0.40 + fuzzy 0.40; explicit keyword/fuzzy keep auxiliary 0.50/0.50.
 - Scores are deterministic and rounded to four decimals.
 - `find` is removed.
 
@@ -119,7 +119,7 @@ Optional for Go hosts:
 eng, err := engine.Open(ctx, root, engine.Options{})
 response, err := eng.Search("oauth", contractv1.SearchHybrid, 10)
 
-server, err := mcp.New(operations.New(version, engine.Options{}), mcp.Options{Bundle: root})
+server, err := mcp.New(operations.New(version, engine.Options{}), mcp.Options{Bundle: root, DB: dbPath})
 result, err := server.Call(ctx, "weave_search", map[string]any{"query": "oauth"})
 ```
 

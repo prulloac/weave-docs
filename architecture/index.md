@@ -161,24 +161,24 @@ remains the compatibility promise.
 | Keyword search | Exact token + prefix boost; AND semantics |
 | Fuzzy fields | Title 1.00, description 0.60, body 0.30 |
 | Fuzzy similarity | Normalized Levenshtein and trigram Dice, max |
-| Search output | Keyword, fuzzy and hybrid top-K lists |
+| Search output | Keyword, fuzzy, hybrid and lexical top-K lists |
 | Graph neighborhood | 0.7 `weave relate`, bounded BFS depth 0..5 across out/in/both |
-| Explainability | 0.7 `weave explain`, keyword/fuzzy/BM25 evidence and hybrid breakdown |
+| Explainability | 0.7 `weave explain`, keyword/lexical/fuzzy evidence and hybrid breakdown (0.20/0.40/0.40) |
 | Ingestion | Strict OKF for parse/graph/search; permissive mode for `ingest`/`rebuild`/`audit` |
 | Default mode | Hybrid |
 | Default top-K | 10; max 100 |
 | Contract version | v1 authoritative; may evolve in place until 1.0.0, then breaking changes need v2 |
 | CLI operation | `search` replaces `find` |
 | Calibration | Labeled corpus with NDCG@K and MRR@K baselines |
-| Storage | Bundle-scoped SQLite default at `~/.weave/index.db`; `--no-db` in-memory; XDG state migration deferred (ADR 0002) |
+| Storage | Bundle-scoped SQLite required at `~/.weave/index.db`; no transient mode; bounded generation-validated read cache; XDG state migration deferred (ADR 0002) |
 | Config paths | Platform config dir (`os.UserConfigDir`), platform cache dir, `~/.weave/index.db` for 0.7 |
 | Machine output | Additive `weave.cli/v1` schemas, goldens and schema-diff gate |
 | Local-first | No telemetry or network by default; `config paths`; network only through opt-in extensions |
-| Ranking | Persistent hybrid BM25 + fuzzy; `--no-db` legacy keyword + fuzzy |
+| Ranking | Hybrid = keyword `0.20` + normalized BM25 `0.40` + fuzzy `0.40`; explicit keyword/fuzzy retain auxiliary 0.50/0.50 |
 | Privacy | 0.7 explicit encrypt/tokenize/hash directives |
 | Extensions | 0.7 subprocess IPC over `weave.cli/v1` |
 | Blob assets | 0.7 opaque blob documents with `content_metadata`; media semantics stay in extensions |
-| Workspaces | 0.7 manifest plus persisted `sources` registry (created in schema v8; current schema v13) and one index per workspace |
+| Workspaces | 0.7 manifest plus persisted `sources` registry (created in schema v8; current schema v15) and one index per workspace |
 | Scoring | Opt-in `--scorer` extensions reorder a bounded candidate set with a configurable blend; default ranking unchanged |
 | Integration | CLI first; Go package optional; MCP tools, transport, resources, multi-source and sensitive access shipped |
 | Source providers | Git and future source providers resolve URIs into snapshots before analysis; core stays local-first |

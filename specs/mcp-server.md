@@ -28,15 +28,16 @@ engine/operations
 ```
 
 The server supports **stdio** for local clients and **TCP** for explicit operator-started service.
-TCP binds to localhost by default and requires a token for non-loopback binds. It can wrap either the
-in-memory engine or the persistent store; the operations and tool schemas stay the same.
+TCP binds to localhost by default and requires a token for non-loopback binds. It always wraps the
+persistent SQLite store; there is no in-memory server mode.
 
 ## 2. Goals and Non-Goals
 
 ### Goals
 
-- Expose search, relate, explain, audit, show, backlinks and path as MCP tools.
-- Load one bundle once and serve many read-only calls.
+- Expose task-oriented MCP tools: search, explain, show, list, graph (neighbors/path/backlinks)
+  and audit, plus default inline writes on single-bundle servers.
+- Serve persisted SQLite snapshots with bounded generation-validated read caching.
 - Keep the same scoring, validation and determinism as the CLI.
 - Authenticate TCP clients with a token.
 - Default to localhost-only binding.
@@ -45,8 +46,9 @@ in-memory engine or the persistent store; the operations and tool schemas stay t
 ### Non-Goals
 
 - Remote multi-tenant hosting.
-- Write operations or bundle mutation by default; the only opt-in write is `weave_store` with
-  `--allow-write` (see [Stored Knowledge](stored-knowledge.md)).
+- Markdown file writes or workspace/multi-source write routing; single-bundle servers expose
+  inline SQLite writes (`weave_store`) by default, with `--read-only` as the opt-out (see
+  [Stored Knowledge](stored-knowledge.md) and [MCP Default Write Access](mcp-default-write.md)).
 - Arbitrary filesystem access per request.
 - An HTTP REST API.
 - A UI.
@@ -55,7 +57,7 @@ in-memory engine or the persistent store; the operations and tool schemas stay t
 ## 3. Process Model
 
 ```sh
-weave mcp --bundle <path> [--source <alias=path> ...] [--db <file>] [--watch] [--listen 127.0.0.1:7331] [--token <token>] [--top-k-default 10] [--allow-sensitive] [--allow-write]
+weave mcp --bundle <path> [--source <alias=path> ...] [--db <file>] [--watch] [--listen 127.0.0.1:7331] [--token <token>] [--top-k-default 10] [--allow-sensitive] [--read-only]
 weave mcp --workspace <dir|file> [--db <file>] [--watch] [--listen 127.0.0.1:7331] [--token <token>] [--top-k-default 10] [--allow-sensitive]
 ```
 
@@ -63,12 +65,17 @@ weave mcp --workspace <dir|file> [--db <file>] [--watch] [--listen 127.0.0.1:733
 - `--source` adds bundle sources; repeatable, using the same alias rules as the CLI.
 - `--listen` defaults to `127.0.0.1:7331`.
 - `--token` is required for non-loopback binding. For loopback, a token is optional but recommended.
-- `--db` uses the persistent SQLite store; without it, the in-memory engine is used.
-- `--watch` requires `--db`; it starts the polling watcher and keeps the database current.
+- `--db` selects the persistent SQLite database. Bundle mode requires `--db`, configured `db` or
+  `WEAVE_DB` (the built-in default does not implicitly enable MCP persistence); workspace mode uses
+  the manifest index unless `--db` overrides it. There is no in-memory mode.
+- `--watch` requires `--db` in bundle mode; it starts the polling watcher and keeps the database
+  current.
 - `--allow-sensitive` enables server-wide decryption for `weave_show`, concept resources and
   `weave_audit --verify-keys` findings; see [MCP Sensitive Access](mcp-sensitive.md).
-- `--allow-write` enables the opt-in `weave_store` tool; it requires persistent `--db` and a single
-  bundle target; see [Stored Knowledge](stored-knowledge.md).
+- Single-bundle servers expose `weave_store` by default. `--read-only` omits it from `tools/list`
+  and rejects calls as unknown tools; workspace and multi-source servers are always read-only.
+  `--allow-write` is accepted as a deprecated compatibility no-op. See
+  [Stored Knowledge](stored-knowledge.md) and [MCP Default Write Access](mcp-default-write.md).
 - The server fixes the bundle path for the process lifetime and exits on SIGINT/SIGTERM.
 - Without `--watch`, tools and resources load the bundle per call through the operations executor.
 - With `--watch`, a background polling watcher keeps the persistent database current; tool and
@@ -82,9 +89,11 @@ M1 delivers the tool layer without networking. It is the contract that M2 stdio 
 ```go
 type Options struct {
     Bundle       string
-    DB           string // empty means in-memory
+    DB           string // required persistent SQLite database
     TopKDefault  int
     AllowSensitive bool
+    ReadOnly     bool // omit weave_store and reject store calls
+    AllowWrite   bool // deprecated compatibility no-op
 }
 
 type Server struct { /* ... */ }
@@ -95,7 +104,7 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 ```
 
 - `Bundle` is fixed at construction; tools never take a path.
-- `DB` empty selects in-memory operation; otherwise the persistent store is used.
+- `DB` must be a non-empty SQLite database path; empty is rejected at construction.
 - `TopKDefault` defaults to `10`; tool `top_k` has the same valid range `1..100` as search.
 - `Call` builds the equivalent `OperationRequest` and returns the same payload as the CLI
   envelope’s `result`.
@@ -110,29 +119,34 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 
 - Unknown tools, missing required arguments and wrong argument types return `INVALID_REQUEST`.
 - `weave_audit` is successful even when the report contains findings.
-- `weave_contract` returns the operations contract.
+- `weave://contract` (and the legacy callable `weave_contract` alias) returns the operations
+  contract.
 - M1 has no sockets, tokens, resources or watch mode.
 
 ## 5. MCP Tools
+
+The advertised target surface is:
 
 | Tool | Input | Result |
 | --- | --- | --- |
 | `weave_search` | `query`, `mode?`, `top_k?` | `SearchResponse` |
 | `weave_explain` | `query`, `id?`, `mode?`, `top_k?` | `ExplainResult` |
-| `weave_relate` | `id`, `depth?`, `direction?`, `relations?` | `RelateResult` |
-| `weave_audit` | `fail_on?`, `verify_keys?` | `AuditReport` |
-| `weave_list` | `types?`, `tags?`, `status?`, `limit?` | `ListResults` |
 | `weave_show` | `id` | `ShowResult` |
-| `weave_backlinks` | `id` | `BacklinksResult` |
-| `weave_path` | `from`, `to`, `relations?` | `PathResult` |
-| `weave_sources` | — | workspace source registry |
-| `weave_contract` | — | `ContractInfo` |
+| `weave_list` | `types?`, `tags?`, `status?`, `limit?` | `ListResults` |
+| `weave_graph` | `operation?` (`neighbors` default, `path`, `backlinks`), operation fields | `RelateResult`, `PathResult` or `BacklinksResult` |
+| `weave_audit` | `fail_on?`, `verify_keys?` | `AuditReport` |
+| `weave_store` | `content`, `type`, `keywords`, optional metadata | `StoreResult` (write-enabled single-bundle servers only) |
+
+Legacy tools `weave_relate`, `weave_path`, `weave_backlinks`, `weave_sources` and
+`weave_contract` are no longer advertised in `tools/list` but remain callable aliases during the
+transition; catalog data is served by `weave://workspace/sources` and `weave://contract`. See
+[MCP Tool Surface Consolidation](mcp-tool-surface.md).
 
 Rules:
 
 - Inputs use the same names and semantics as the operations contract.
 - `relations` accepts the same kinds as the CLI `--relation` flag; omitted means the default set.
-  The `weave_relate` and `weave_path` tool schemas advertise the core and first-party relation kinds
+  The `weave_graph` schema advertises the core and first-party relation kinds
   (`link`, `related`, `imports`, `declares`, `references`, `calls`, `inherits`, `implements`,
   `contains`, `depends_on` and `parent_of`). A custom extension-declared kind is accepted by the
   handler when supplied, though the static schema cannot enumerate dynamic extension kinds.
@@ -141,9 +155,10 @@ Rules:
 - Results are the same payloads as the CLI JSON envelope `result`.
 - Errors map to MCP tool errors with `INVALID_REQUEST`, `CONCEPT_NOT_FOUND`, `PATH_NOT_FOUND`,
   `INTERNAL`, etc.
-- Tools are read-only by default. With `--allow-write`, persistent `--db` and one bundle target,
-  the server adds the opt-in `weave_store` write tool; without the flag it is absent from
-  `tools/list` and treated as an unknown tool. See [Stored Knowledge](stored-knowledge.md).
+- Single-bundle servers expose `weave_store` by default. `--read-only` removes it from
+  `tools/list` and treats calls as unknown tools; workspace and multi-source servers are always
+  read-only. `weave_store` writes inline SQLite documents only and never edits Markdown files. See
+  [Stored Knowledge](stored-knowledge.md) and [MCP Default Write Access](mcp-default-write.md).
 - `weave_show` returns metadata plus the blob resource URI for blob documents; it never embeds
   bytes.
 - `weave_audit` returning findings is a successful tool call; the report contains its own `ok`.
@@ -159,9 +174,10 @@ Resources are read-only and use the same initialize/auth gate as tools.
 | --- | --- |
 | `weave://bundle/index` | `IndexEntry[]`; `[]` when the bundle has no root index |
 | `weave://bundle/stats` | bundle counts and validation summary |
-| `weave://workspace/sources` | source registry with status and counts |
+| `weave://workspace/sources` | source registry with status and counts; `[]` on a plain single-bundle server, source entries for `--source`/workspace |
 | `weave://workspace/concepts` | `ListResult[]` across active sources |
 | `weave://workspace/stats` | aggregate and per-source counts |
+| `weave://contract` | operations contract (`ContractInfo`) in bundle and workspace modes |
 
 In workspace mode the `weave://bundle/...` resources are not valid and return `RESOURCE_NOT_FOUND`;
 use the workspace or `weave://source/<alias>/...` form.
@@ -235,7 +251,7 @@ ping
 ```json
 {
   "protocolVersion": "2025-06-18",
-  "capabilities": {"tools": {}},
+  "capabilities": {"tools": {}, "resources": {}},
   "serverInfo": {"name": "weave", "version": "dev"}
 }
 ```
@@ -271,7 +287,7 @@ ping
 ### 7.4 CLI
 
 ```sh
-weave mcp --bundle <path> [--db <file>] [--top-k-default 10] [--allow-sensitive] [--allow-write]
+weave mcp --bundle <path> [--db <file>] [--top-k-default 10] [--allow-sensitive] [--read-only]
 weave mcp --workspace <dir|file> --db <file> [--watch] [--stdio|--listen <addr>]
 weave mcp --bundle <path> [--source <alias=path> ...] --stdio
 weave mcp --bundle <path> --listen 127.0.0.1:7331 [--token <token>]
@@ -288,8 +304,9 @@ weave mcp --bundle <path> --db <file> --watch
 - Bind to `127.0.0.1` by default.
 - Require a bearer token for any non-loopback bind.
 - Constant-time token comparison.
-- No arbitrary paths, shell commands or writes, except the opt-in `weave_store` tool behind
-  `--allow-write` (see [Stored Knowledge](stored-knowledge.md)).
+- No arbitrary paths or shell commands. Inline SQLite writes are available through `weave_store`
+  on single-bundle servers by default and can be disabled with `--read-only`; Markdown files are
+  never modified (see [Stored Knowledge](stored-knowledge.md)).
 - Limit tool output size; `top_k` and `relate` depth are bounded.
 - Log connection and tool metadata, never document bodies by default.
 - Encrypted fields require `--allow-sensitive`; tokenized/hashed fields follow the privacy spec.
@@ -346,8 +363,9 @@ weave mcp --bundle <path> --db <file> --watch
 - All tools return the same payloads as the CLI operations.
 - Unknown tools and invalid inputs return structured MCP errors.
 - A non-loopback bind without a token is refused.
-- The server is read-only by default and serves one bundle or workspace; `weave_store` is
-  available only with `--allow-write`, persistent `--db` and one bundle target.
+- The server serves one bundle or workspace from persistent SQLite; single-bundle servers expose
+  `weave_store` by default with `--read-only` opt-out, while workspace and multi-source servers
+  remain read-only.
 - Conformance and race tests pass.
 
 ## Related Documents

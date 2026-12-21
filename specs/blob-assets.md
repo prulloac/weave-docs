@@ -151,8 +151,8 @@ weave sync ~/notes --no-assets
 - `--asset-types` on a later run replaces the stored filter.
 - `--no-assets` clears the stored filter; the next ingest, rebuild or sync removes the bundle's blob
   rows. Combining it with `--assets` or `--asset-types` exits `2` with `INVALID_REQUEST`.
-- Blob ingestion requires persistent storage; `--no-db` with `--assets` exits with
-  `BLOBS_REQUIRE_DB`.
+- Blob ingestion requires persistent SQLite storage; the removed `--no-db` is rejected with the
+  migration error.
 - Files are matched by detected media type, not by hardcoded core extensions.
 
 ### 4.2 Project analyzer discovery
@@ -342,7 +342,7 @@ weave list ~/notes --type Image --json
 - Encrypted export excludes blob documents in the first slice and emits one warning per skipped
   blob; opaque blob encryption is deferred.
 - A missing blob is an export error; Weave never silently drops a blob.
-- `--no-db` cannot export blob documents; they are not in the in-memory index.
+- Blob export requires the persisted SQLite index; there is no transient/no-DB export path.
 
 ## 8. Privacy and Security
 
@@ -414,8 +414,7 @@ Behavior scenarios: [blob-assets.md](https://github.com/prulloac/weave/blob/main
    `--no-assets` clears it. Bundles that never enabled assets are unchanged.
 6. AI/extension metadata fills empty fields only; declared metadata always wins.
 7. Raw export includes blobs; encrypted export warns and excludes them in the first slice.
-8. `--no-db` rejects blob ingestion, ingestion failures preserve the previous state, and quotas are
-   enforced.
+8. Removed `--no-db` is rejected with the migration error, ingestion failures preserve the previous state, and quotas are enforced.
 
 ## Related Documents
 

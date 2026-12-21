@@ -85,7 +85,7 @@ contract change requires `weave.contract/v2` or `weave.cli/v2`.
 | --- | --- |
 | Bundle MCP | Requires a SQLite database. Resolution: explicit `--db` first; otherwise an explicitly configured `db` in the config file or `WEAVE_DB` if configured and `no_db` is absent. The built-in CLI default does not implicitly turn on MCP persistence. If none is configured, startup exits `2` with a message to pass `--db` or configure `db`. |
 | Workspace MCP | Uses the manifest index unless `--db` overrides it, as today. The manifest must contain at least one source; empty workspace exits `2` as today. |
-| `--watch` / `--allow-write` | Continue to require the explicit `--db` flag and their existing target constraints. |
+| `--watch` / `--read-only` / `--allow-write` | Bundle `--watch` still requires the explicit `--db` flag. `--read-only` disables default writes; deprecated `--allow-write` is a no-op; workspace/multi-source servers stay read-only. |
 | Server implementation | No in-memory server mode, no `request.NoDB` assignment and no in-memory `sanitize` branch. All tool/resource requests are DB-backed. |
 | Auth/sensitive behavior | Token/auth behavior and `--allow-sensitive` per-request decryption remain unchanged; `verify_keys` still reports `KEY_UNAVAILABLE` regardless of `--allow-sensitive`. |
 
@@ -161,8 +161,8 @@ accept `--no-db` as a no-op: an explicit error is the compatibility boundary.
 - Contract: schemas/Go types/goldens have no `NoDB`; `go run ./cmd/schema-diff` passes; contract
   tests and envelope schemas remain green.
 - MCP: bundle server without `--db` and without configured `db` exits `2`; with `--db`/configured
-  `db` all tools/resources work against SQLite; workspace mode uses manifest index; `--watch` and
-  `--allow-write` constraints unchanged; no in-memory path remains.
+  `db` all tools/resources work against SQLite; workspace mode uses manifest index; `--watch`
+  constraints remain, default writes are controlled by `--read-only`; no in-memory path remains.
 - Harness migration: `cmd/weave/harness_test.go` creates temporary SQLite fixtures; every BDD
   command test runs against SQLite; suite runtime is measured and acceptable.
 - Docs: all Markdown links, consistency, markdownlint and HTML build/check pass; examples run

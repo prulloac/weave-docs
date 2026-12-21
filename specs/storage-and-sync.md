@@ -54,7 +54,7 @@ documents); version 13 drops the duplicate `search_vocabulary` table (vocabulary
 `search_tokens` covering primary key), adds partial indexes for search document IDs and privacy
 alias lookups, and stores posting lists as delta-encoded unsigned varints. Older databases migrate
 automatically; new tables start empty, new columns use their defaults, and fuzzy/hybrid search falls
-back to the in-memory engine until the next ingest, rebuild or sync populates them.
+back with an explicit rebuild hint until the next ingest, rebuild or sync populates them.
 
 ```sql
 -- 0. Bundle Registry (v1; tokenizer identity in v11)
@@ -330,25 +330,24 @@ weave ingest <path> [--db <file>] [--strict|--permissive] [--assets|--no-assets]
 weave rebuild <path> [--db <file>] [--strict|--permissive] [--assets|--no-assets] [--asset-types <mime,...>] [--json] [--no-cache]
 weave sync <path> [--db <file>] [--strict|--permissive] [--assets|--no-assets] [--asset-types <mime,...>] [--json] [--no-cache]
 
-weave parse <path> ... [--db <file> | --no-db]
-weave graph <path> ... [--db <file> | --no-db]
-weave search <path> ... [--db <file> | --no-db]
-weave list <path> ... [--db <file> | --no-db]
-weave show <path> ... [--db <file> | --no-db]
-weave backlinks <path> ... [--db <file> | --no-db]
-weave path <path> ... [--db <file> | --no-db]
-weave audit <path> ... [--db <file> | --no-db]
-weave relate <path> ... [--db <file> | --no-db]
-weave explain <path> ... [--db <file> | --no-db]
+weave parse <path> ... [--db <file>]
+weave graph <path> ... [--db <file>]
+weave search <path> ... [--db <file>]
+weave list <path> ... [--db <file>]
+weave show <path> ... [--db <file>]
+weave backlinks <path> ... [--db <file>]
+weave path <path> ... [--db <file>]
+weave audit <path> ... [--db <file>]
+weave relate <path> ... [--db <file>]
+weave explain <path> ... [--db <file>]
 ```
 
 - The default database is `~/.weave/index.db`; `~` is expanded from the user home directory.
-- **Persistence is on by default for bundle-reading commands.** `--no-db` opts out and uses the
-  transient in-memory parser. `--db <file>` selects a different database.
-- `--db` and `--no-db` are mutually exclusive.
-- `ingest`, `rebuild` and `sync` always require a database; `--no-db` is a usage error for them.
-- With persistence enabled, read commands load the bundle from SQLite and do not read Markdown
-  sources. `<path>` is still required as the logical bundle root.
+- **SQLite is mandatory for every knowledge command.** `--db <file>`, `WEAVE_DB` or config `db`
+  selects a different database. The removed `--no-db`/`no_db`/`WEAVE_NO_DB` fail with explicit
+  migration errors.
+- Read commands load the bundle from SQLite and do not read Markdown sources. `<path>` is still
+  required as the logical bundle root.
 - A missing database file is `INVALID_REQUEST` with exit `2`.
 - An existing database that does not contain `<path>` is `BUNDLE_NOT_INDEXED` with exit `1`; the
   diagnostic tells the user to run `weave ingest <path>`.
@@ -448,9 +447,9 @@ func (s *Store) Close() error
 
 ### 5.5 Query Parity
 
-For the same bundle, database-backed reads return the same envelopes and payloads as in-memory
-reads. Graph, search, navigation, audit, relate and explain build their in-memory views from the
-loaded bundle; they must not read Markdown sources when persistence is enabled. `LoadBundle`
+For the same bundle, reads return deterministic envelopes and payloads from the persisted
+snapshot. Graph, search, navigation, audit, relate and explain build read models from SQLite; they
+must not read Markdown sources. `LoadBundle`
 recomputes link resolution against the stored concept IDs so deleted targets become dangling
 without rewriting unchanged source documents.
 
@@ -459,7 +458,7 @@ without rewriting unchanged source documents.
 - `weave ingest` creates `~/.weave/index.db` by default and reports document and edge counts.
 - Repeated `ingest` is idempotent for the same bundle.
 - A read command with no `--db` works after the source Markdown files are removed.
-- `--no-db` restores transient in-memory behavior.
+- `--no-db` is rejected with an explicit migration error and exit `2`.
 - Two bundles can be ingested into the same database without overwriting each other.
 - A read for an unindexed bundle fails with `BUNDLE_NOT_INDEXED` and exit `1`.
 - Missing databases and unsupported schema versions fail with exit `2`.
@@ -476,7 +475,7 @@ without rewriting unchanged source documents.
 - Renaming a file reports one addition and one removal.
 - Deleting a link target leaves the source concept's link dangling and audit reports `BROKEN_LINK`.
 - `sync` refuses to run on an unindexed bundle or a missing database.
-- `sync --no-db` is a usage error.
+- `sync --no-db` is rejected with the removed-flag migration error.
 - `sync` preserves the stored ingest mode unless explicitly overridden.
 
 ## Related Documents

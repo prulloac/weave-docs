@@ -205,6 +205,11 @@ Sort by `fuzzy_score` descending, then id ascending. Return at most K.
 
 ## 8. Hybrid Search
 
+The default and explicit `hybrid` mode is specified in
+[Hybrid Search with Keyword](hybrid-search-keyword.md): it blends keyword `0.20`, normalized BM25
+`0.40` and fuzzy `0.40`. The 50/50 keyword+fuzzy combination below remains the auxiliary hybrid list
+attached to explicit `keyword` and `fuzzy` responses; omitted mode no longer uses it.
+
 ### 8.1 Component Scores
 
 - Keyword score: `0` when the document has no keyword match or no valid keywords.
@@ -212,24 +217,26 @@ Sort by `fuzzy_score` descending, then id ascending. Return at most K.
 
 ### 8.2 Combination
 
-Starting formula:
+Legacy auxiliary hybrid formula:
 
 ```text
 total_score = 0.50 * keyword_score + 0.50 * fuzzy_score
 ```
 
-The 50/50 weights are calibration parameters.
+The 50/50 weights are retained for auxiliary hybrid output in explicit keyword/fuzzy modes; default
+and explicit hybrid searches use the calibrated keyword+BM25+fuzzy weights.
 
 ### 8.3 Candidate Set
 
-The hybrid list is computed from the union of the keyword top-K and fuzzy top-K candidate sets.
-This is an explicit performance trade-off for the in-memory engine. If a document is outside both
-component top-K lists, it is not considered for the hybrid list.
+The auxiliary hybrid list is computed from the union of the keyword top-K and fuzzy top-K candidate
+sets. The default hybrid list additionally includes BM25 top-K candidates per
+[Hybrid Search with Keyword](hybrid-search-keyword.md).
 
 ### 8.4 Sorting
 
-Sort by `total_score` descending, then `fuzzy_score` descending, then `keyword_score` descending,
-then id ascending. Return at most K.
+Auxiliary hybrid results sort by `total_score` descending, then `fuzzy_score` descending, then
+`keyword_score` descending, then id ascending. Default/explicit hybrid sorts by total score
+descending then id ascending. Return at most K.
 
 ## 9. Search Response
 
@@ -286,7 +293,8 @@ then id ascending. Return at most K.
 
 ### 9.2 Modes
 
-- `--mode hybrid` (default): human output uses `hybrid`.
+- `--mode hybrid` (default): human output uses `hybrid`; omitted mode and explicit `hybrid` use the
+  same keyword + normalized BM25 + fuzzy algorithm.
 - `--mode keyword`: human output uses `keyword`.
 - `--mode fuzzy`: human output uses `fuzzy`.
 - JSON responses always include all three lists.
@@ -359,8 +367,10 @@ Cases must cover:
 
 ### 11.3 Baseline
 
-- The first implementation records measured baselines: NDCG@10 ≈ 0.974, MRR@10 = 1.0.
-- CI fails if NDCG@K or MRR@K drops below the committed baseline (0.75 / 0.70).
+- The current committed baseline is `NDCG@10 >= 0.97`, `MRR@10 >= 1.0` (measured `0.9766 / 1.0`
+  after keyword-aware hybrid calibration); the earlier keyword/fuzzy measurement was NDCG@10 ≈
+  0.974, MRR@10 = 1.0.
+- CI fails if NDCG@K or MRR@K drops below the committed baseline.
 - Weight/threshold changes require a calibration diff in the PR.
 
 ### 11.4 Tunable Parameters
@@ -368,7 +378,8 @@ Cases must cover:
 - `fuzzyThreshold` (start `0.55`)
 - `fieldThreshold` (start `0.05`)
 - field weights `1.00 / 0.60 / 0.30`
-- hybrid weights `0.50 / 0.50`
+- default hybrid weights `0.20 keyword / 0.40 BM25 / 0.40 fuzzy`; legacy auxiliary keyword+fuzzy
+  weights `0.50 / 0.50`
 
 ## 12. Performance
 

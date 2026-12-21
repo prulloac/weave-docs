@@ -48,7 +48,7 @@ never edits Markdown files. The durable decision is
 | Server mode | `weave_store` |
 | --- | --- |
 | Bundle MCP with SQLite (default) | Present in `tools/list`; callable without `--allow-write` |
-| Bundle MCP with `--read-only` (proposed flag) | Absent from `tools/list`; calling it returns `INVALID_REQUEST` unknown-tool error (`isError: true`) |
+| Bundle MCP with `--read-only` | Absent from `tools/list`; calling it returns `INVALID_REQUEST` unknown-tool error (`isError: true`) |
 | Workspace or multi-source MCP | Absent; existing read-only behavior remains |
 | Bundle MCP with `--allow-write` | Accepted as a deprecated compatibility flag; same as default write-enabled behavior |
 
@@ -149,14 +149,16 @@ Product paths are relative to the `weave` repository; documentation changes in
    exposure.
 5. Tests, goldens, docs-lint and Markdown checks pass.
 
-## Open questions
+## Resolved questions
 
-- **W1 — opt-out flag name:** confirm `--read-only` (proposed) versus
-  `--no-write` or another name.
-- **W2 — workspace/multi-source writes:** confirm workspace servers remain
-  read-only for this slice, or define a target-aware write contract.
-- **W3 — `--allow-write` compatibility:** confirm accepting it as a deprecated
-  no-op during the transition, then removing it in a later release.
+- **W1 — opt-out flag name:** `--read-only` is the confirmed flag; it removes
+  `weave_store` from discovery and dispatch.
+- **W2 — workspace/multi-source writes:** workspace and `--source`
+  multi-source servers remain read-only until a target-aware write contract is
+  specified.
+- **W3 — `--allow-write` compatibility:** `--allow-write` is accepted as a
+  deprecated compatibility no-op during the transition; it does not change
+  default write behavior. Removal is deferred to a later release note.
 
 ## Related Documents
 

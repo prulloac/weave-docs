@@ -15,13 +15,14 @@ status: draft
 
 ## 1. Overview
 
-The MCP server currently exposes ten read-only tools plus opt-in `weave_store`.
-Several tools overlap or expose catalog data that is already available through
-MCP resources. This contract defines a smaller task-oriented tool surface for
-agents: task verbs stay as tools, static/catalog data moves to resources, graph
-questions consolidate into one tool, and legacy tools remain as evaluated
-deprecation aliases until tool-selection measurements show the new surface is
-better.
+The MCP server previously exposed ten read-only tools plus opt-in
+`weave_store`. Several tools overlapped or exposed catalog data that is already
+available through MCP resources. This contract defines the smaller
+task-oriented tool surface now advertised by the server: task verbs stay as
+tools, static/catalog data moves to resources, graph questions consolidate into
+one tool, and legacy tools remain callable deprecation aliases (no longer
+advertised in `tools/list`) until tool-selection measurements show complete
+removal is safe.
 
 The recommendation follows the analysis in this specification; it does not
 change the underlying operations layer, CLI commands, search formulas or
@@ -72,13 +73,14 @@ H2); if folded, the read count becomes five.
 
 ### 3.2 Resources replace catalog tools
 
-- `weave_sources` is removed from the tool list in the target surface; agents
-  use the existing `weave://workspace/sources` resource and bundle/workspace
-  stats resources. A non-workspace bundle returns its single-source/empty
-  source view consistently through the resource contract.
-- `weave_contract` is removed from the tool list; add a read-only
-  `weave://contract` resource returning `ContractInfo`, and keep bundle/workspace
-  index/stats resources.
+- `weave_sources` is removed from `tools/list`; agents use the
+  `weave://workspace/sources` resource and bundle/workspace stats resources.
+  `weave://workspace/sources` is available in bundle, multi-source and workspace
+  modes; a plain single-bundle server returns `[]`, while `--source`
+  multi-source servers return their source entries.
+- `weave_contract` is removed from `tools/list`; the read-only
+  `weave://contract` resource returns `ContractInfo` in bundle and workspace
+  modes, and bundle/workspace index/stats resources remain.
 - Existing resources remain: `weave://bundle/{index,stats}`,
   `weave://workspace/{sources,concepts,stats}`, `weave://concept/{id}`,
   `weave://blob/{id}`, `weave://graph/neighborhood/{id}`,
@@ -94,17 +96,18 @@ H2); if folded, the read count becomes five.
   `both`), `relations` and `source`.
 
 The result is the existing `RelateResult`, `PathResult` or `BacklinksResult`
-shape for the selected operation, with an additive `operation` discriminator if
-needed for clients that branch on a single result type. Invalid combinations
-(missing required fields for the operation, path with depth/direction, unknown
-operation) return `INVALID_REQUEST` with a targeted message.
+shape for the selected operation, preserving payloads as-is (no wrapper or
+contract change). Invalid combinations (missing required fields for the
+operation, path with `id`/`depth`/`direction`, neighbors with `from`/`to`,
+backlinks with unrelated fields, unknown operation) return `INVALID_REQUEST`
+with a targeted message.
 
 ### 3.4 Compatibility and migration
 
-- During transition, legacy tools remain callable as deprecated aliases with
-  descriptions naming the replacement (`weave_relate`/`weave_path`/
-  `weave_backlinks` → `weave_graph`; `weave_sources` → `weave://workspace/sources`;
-  `weave_contract` → `weave://contract`).
+- During transition, legacy tools remain callable as deprecated aliases but are
+  not advertised in `tools/list` (`weave_relate`/`weave_path`/`weave_backlinks`
+  → `weave_graph`; `weave_sources` → `weave://workspace/sources`;
+  `weave_contract` → `weave://contract`). Docs name the replacements.
 - New tools/resources land first; legacy removal happens only after the
   evaluation criteria in §3.5 pass and a release note announces removal.
 - Tool descriptions include “use when / do not use / returns / example” and the
@@ -127,7 +130,9 @@ bundle, store knowledge). Measure:
 
 The target surface must not regress task success and should reduce wrong-tool
 attempts or round trips without hiding required capability. Record the eval
-results in the backlog row before removing legacy tools.
+results in the backlog row before removing legacy tools. Current status:
+aliases are hidden from discovery and covered by payload-parity tests; agent
+tool-selection evaluation remains pending before complete alias removal.
 
 ## Ownership
 
@@ -182,18 +187,17 @@ Product paths are relative to the `weave` repository; documentation changes in
    no regression in wrong-tool/round-trip metrics before legacy removal.
 6. Full verification, docs-lint and Markdown checks pass.
 
-## Open questions
+## Resolved questions
 
-- **H1 — graph payload shape:** return the existing per-operation payload as-is,
-  or add a wrapper with an `operation` discriminator. Proposed: preserve
-  existing payloads and add only an optional discriminator if clients need it.
-- **H2 — explain folding:** keep `weave_explain` as a separate debugging tool
-  (proposed) or add an optional evidence mode to `weave_search`.
-- **H3 — non-workspace sources resource:** confirm whether
-  `weave://workspace/sources` should also serve single-bundle source views or a
-  new `weave://sources` resource should be added.
-- **H4 — deprecation window:** confirm legacy aliases remain through one release
-  after evaluation and are removed with release notes.
+- **H1 — graph payload shape:** preserve existing `RelateResult`, `PathResult`
+  and `BacklinksResult` payloads as-is; no wrapper or discriminator was added.
+- **H2 — explain folding:** `weave_explain` remains a separate debugging tool
+  with explicit “use only to inspect ranking” guidance.
+- **H3 — non-workspace sources resource:** `weave://workspace/sources` serves
+  bundle, multi-source and workspace views (`[]` for a plain bundle).
+- **H4 — deprecation window:** legacy aliases remain callable but hidden from
+  discovery through the transition; removal waits for agent tool-selection
+  evaluation and release notes.
 
 ## Related Documents
 

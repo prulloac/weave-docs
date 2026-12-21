@@ -69,8 +69,8 @@ Metrics:
 - recall@K (reported)
 
 CI fails if the averages drop below the committed baseline. Current baseline:
-**NDCG@10 >= 0.75, MRR@10 >= 0.70**. Measured at implementation time: NDCG@10 ≈ 0.974,
-MRR@10 = 1.0.
+**NDCG@10 >= 0.97, MRR@10 >= 1.0** (measured `0.9766 / 1.0`); the BM25 hybrid baseline is
+`NDCG@10 >= 0.98`, `MRR@10 >= 1.0` (measured `0.9853 / 1.0`), and BM25-only remains `0.7 / 0.6`.
 
 ## CLI Tests
 
@@ -80,14 +80,15 @@ MRR@10 = 1.0.
   `--fail-on`, human output, invalid roots and bundle immutability. `cmd/weave/relate_bdd_test.go`
   covers relate depth, direction, cycles, related edges, ordering and human output.
   `cmd/weave/explain_bdd_test.go` covers explain score parity, rank, modes and human output.
-  `cmd/weave/storage_bdd_test.go` covers default-DB ingest, bundle isolation, `--db`/`--no-db`,
-  persistence without sources and storage error paths. `cmd/weave/permissive_bdd_test.go` covers
+  `cmd/weave/storage_bdd_test.go` covers default-DB ingest, bundle isolation, `--db`, removed
+  `--no-db` migration errors, persistence without sources and storage error paths. `cmd/weave/permissive_bdd_test.go` covers
   permissive ingest, synthetic documents, search inclusion and permissive audit.
   `cmd/weave/sync_bdd_test.go` covers hash skip/update/add/remove/rename, cascade and sync errors.
   `cmd/weave/bm25_bdd_test.go` covers FTS indexing, multi-token OR, field weights, phrases,
   negative terms, top-K and BM25 persistence errors. `cmd/weave/bm25_calibration_bdd_test.go` covers
-  persistent hybrid scoring and the legacy `--no-db` fallback. `cmd/weave/bm25_explain_bdd_test.go`
-  covers BM25 lexical evidence and persistent hybrid explanations.
+  keyword+BM25+fuzzy hybrid scoring, default/explicit parity and calibration.
+  `cmd/weave/bm25_explain_bdd_test.go` covers BM25 lexical evidence and persistent hybrid
+  explanations.
   `engine/search/bm25_calibration_test.go` covers BM25 and hybrid calibration baselines.
   `mcp/server_test.go` covers MCP tool discovery, dispatch parity, validation and error mapping.
   `mcp/transport_test.go` covers stdio/TCP JSON-RPC framing, initialize, tools and auth.

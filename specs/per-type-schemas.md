@@ -52,7 +52,7 @@ both surfaces agree. The decision is
 | `ingest`, `sync`, `rebuild` | Validate each document before it enters the index, including `--dry-run` |
 | `audit` | Report one finding per violation, severity `error` |
 | `--permissive` ingest | Downgrade violations to warnings and index the document |
-| `--no-db` read commands | Do not validate; they do not write |
+| Read commands | Read the persisted snapshot; they do not write or revalidate source files |
 
 - A schema load failure (invalid JSON, unsupported ref, invalid type file name) fails the command
   before any document is processed, even with `--permissive`.

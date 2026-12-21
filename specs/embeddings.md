@@ -30,7 +30,7 @@ pure-Go SQLite module.
 
 - External vector databases, ANN clusters or HNSW/IVF indexes in the first slice.
 - Cross-model score averaging; different spaces are not comparable.
-- Embeddings without persistent storage; `--no-db` does not support semantic search.
+- Embeddings without persistent storage; semantic search requires the indexed SQLite database.
 - Native C `sqlite-vec` loading or a different SQLite driver.
 - Multimodal image/audio/video embeddings in the first release; the schema supports them later.
 - Encrypted embeddings or exported embeddings in the first slice.
@@ -293,7 +293,7 @@ Behavior scenarios: [embeddings.md](https://github.com/prulloac/weave/blob/main/
 5. Model and dimension changes do not corrupt existing spaces.
 6. Deletes and sync keep source rows and `vec0` rows consistent.
 7. No native C extension, CGO or new release matrix is required.
-8. Existing search modes, calibration and `--no-db` behavior remain unchanged.
+8. Existing search modes, calibration and SQLite persistence behavior remain unchanged.
 
 ## Related Documents
 

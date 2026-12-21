@@ -49,7 +49,7 @@ Non-goals:
   before collision suffixing.
 - Relative paths resolve against the working directory; each root is normalized to an absolute path.
 - The same root may appear twice only under different aliases; duplicate aliases are rejected.
-- `--source` with `--no-db` parses each root in memory.
+- Every `--source` root is read from the selected SQLite database; there is no transient mode.
 - Commands that write (`ingest`, `rebuild`, `sync`) accept `--source` too.
   `export` exports exactly one indexed source per invocation and rejects `--source` (see its spec).
 
@@ -176,7 +176,7 @@ CLI sources
 - List limit after merge; audit summary sums and finding ordering.
 - Multi-source ingest/sync reports and sequential failure semantics (later sources stop, earlier
   commits remain).
-- `--no-db` multi-source parity with persistent mode.
+- Multi-source reads always use persistent SQLite snapshots.
 - Single-source output unchanged (goldens untouched).
 - MCP multi-source tools and resources.
 - Race suite and calibration unchanged.

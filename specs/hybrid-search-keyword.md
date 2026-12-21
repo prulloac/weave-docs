@@ -62,8 +62,10 @@ reporting `mode: "hybrid"` is removed.
   - normalized BM25 score (raw BM25 divided by best raw hit);
   - normalized fuzzy score from field-weighted token similarity.
 - The hybrid total is a deterministic weighted blend of the three normalized
-  components. The weights are calibration-owned constants recorded in this
-  specification and in the calibration corpus/baseline (open question H1).
+  components: `total_score = 0.20 * keyword_score + 0.40 * lexical_score + 0.40 * fuzzy_score`.
+  The weights are calibration-owned constants (`HybridKeywordWeight`,
+  `HybridLexicalWeight`, `HybridFuzzyWeight`) recorded in `engine/search`,
+  this specification and `engine/search/testdata/calibration.json`.
 - Tie-breaking remains score descending, then document ID ascending (and source
   ordering in multi-source merges), deterministic across runs.
 
@@ -80,11 +82,14 @@ reporting `mode: "hybrid"` is removed.
 
 ### 3.4 Calibration and performance
 
-- Update the labeled calibration corpus expectations/baselines and NDCG@K/MRR@K
-  floors for the new hybrid formula.
-- Re-measure 10k hybrid latency and ensure Wave 5 budgets remain met or are
-  explicitly revised.
+- The labeled calibration corpus records the hybrid weights and keyword-aware
+  hybrid cases. The main baseline is `NDCG@10 >= 0.97`, `MRR@10 >= 1.0`
+  (measured `0.9766 / 1.0`); the BM25 hybrid baseline is `NDCG@10 >= 0.98`,
+  `MRR@10 >= 1.0` (measured `0.9853 / 1.0`). BM25-only calibration remains
+  `0.7 / 0.6`.
 - Keep component scores rounded to four decimals and deterministic.
+- Hybrid latency remains covered by `cmd/bench` and the Wave 5 budget; any
+  release verification records the current 10k measurement.
 
 ## Ownership
 
@@ -132,17 +137,16 @@ Product paths are relative to the `weave` repository; documentation changes in
 3. Explicit non-hybrid modes and privacy exclusions remain correct.
 4. Calibration, performance, goldens, contract and docs checks pass.
 
-## Open questions
+## Resolved questions
 
-- **H1 — hybrid weights:** confirm calibration-owned weights (for example
-  `0.20 keyword + 0.40 BM25 + 0.40 fuzzy`, or another calibrated blend). The
-  implementation must record the chosen constants in spec, calibration data and
-  explain output.
-- **H2 — keyword normalization:** confirm whether keyword score uses the
-  existing per-hit 1.0/0.75 values directly or a separate query-level
-  normalization before blending.
-- **H3 — MCP evidence shape:** confirm whether `weave_explain` adds any new
-  fields or only populates existing keyword/lexical/fuzzy evidence and weights.
+- **H1 — hybrid weights:** `0.20 keyword + 0.40 normalized BM25 + 0.40 fuzzy`
+  are the calibration-owned constants, exported as `HybridKeywordWeight`,
+  `HybridLexicalWeight` and `HybridFuzzyWeight`.
+- **H2 — keyword normalization:** keyword scores use the existing per-hit
+  exact `1.0` / prefix `0.75` values directly before blending.
+- **H3 — MCP evidence shape:** no new contract fields were needed;
+  `weave_explain` populates existing keyword, lexical and fuzzy evidence plus
+  `hybrid.keyword_weight`, `hybrid.lexical_weight` and `hybrid.fuzzy_weight`.
 
 ## Related Documents
 

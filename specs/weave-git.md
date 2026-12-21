@@ -504,7 +504,7 @@ Rules:
 ### 10.3 Source registry and MCP
 
 - `weave source list` and `weave source show` include `provider`, `uri`, `ref` and `commit`.
-- `weave://workspace/sources` and the `weave_sources` MCP tool include the same provenance.
+- `weave://workspace/sources` (and the legacy `weave_sources` MCP alias) include the same provenance.
 - The MCP server remains read-only and never fetches.
 - `--watch` watches the manifest and cached snapshots; it does not poll remotes. A remote refresh is
   an explicit `weave sync`.
@@ -512,7 +512,7 @@ Rules:
 ### 10.4 Source registry schema
 
 The workspace source registry gained these columns in schema v9; they persist unchanged through the
-current schema v13 (see [Workspace](workspace.md) for later migrations):
+current schema v15 (see [Workspace](workspace.md) for later migrations):
 
 ```sql
 provider TEXT NOT NULL DEFAULT 'path',

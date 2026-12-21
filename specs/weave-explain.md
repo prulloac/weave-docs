@@ -54,8 +54,9 @@ weave explain <path> <query> [--id <id>] [--mode hybrid|keyword|fuzzy|bm25] [--t
 - Without `--id`, explain the rank-1 result in the selected mode.
 - `--mode` defaults to `hybrid`.
 - `--top-k` defaults to 10; valid `1..100`.
-- `--mode bm25` requires persistent storage. With `--no-db`, it is `INVALID_REQUEST` with exit `2`.
-- Persistent `--mode hybrid` explains the BM25 + fuzzy score.
+- Every mode reads persistent SQLite storage; there is no transient/no-DB fallback.
+- Default/omitted mode and explicit `hybrid` explain the keyword + normalized BM25 + fuzzy score
+  with the same weights as `weave search`.
 - Exit codes:
   - `0` — explanation produced.
   - `1` — no result to explain (`--id` not found and no matches, or empty query).
@@ -106,8 +107,9 @@ weave explain <path> <query> [--id <id>] [--mode hybrid|keyword|fuzzy|bm25] [--t
     "snippet": "…"
   },
   "hybrid": {
-    "keyword_weight": 0.50,
-    "fuzzy_weight": 0.50,
+    "keyword_weight": 0.20,
+    "lexical_weight": 0.40,
+    "fuzzy_weight": 0.40,
     "total": 0.81
   },
   "lexical": {
@@ -138,8 +140,9 @@ weave explain <path> <query> [--id <id>] [--mode hybrid|keyword|fuzzy|bm25] [--t
 - `lexical.raw_score` and `lexical.score` match `weave search --mode bm25`.
 - `lexical.tokens` reports each positive query term and whether it matched.
 - `matched_fields` lists the FTS fields that matched.
-- `hybrid.keyword_weight` is `0` for persisted BM25 hybrid; `lexical_weight` is `0.50` and
-  `fuzzy_weight` is `0.50`.
+- `hybrid.keyword_weight` is `0.20`, `lexical_weight` is `0.40` and `fuzzy_weight` is `0.40` for
+  default/explicit hybrid; the total is
+  `0.20 * keyword.score + 0.40 * lexical.score + 0.40 * fuzzy.score`.
 
 ## 5. Scoring Semantics
 
@@ -148,8 +151,8 @@ The explanation must reuse the production scoring logic, not duplicate it:
 - Keyword: exact `1.0`, prefix `0.75`, AND across query tokens.
 - Fuzzy: max of normalized Levenshtein and trigram Dice; title `1.00`, description `0.60`,
   body `0.30`; normalized by `1.90`.
-- Hybrid: persistent searches use `0.50 * BM25 + 0.50 * fuzzy`; `--no-db` keeps legacy
-  `0.50 * keyword + 0.50 * fuzzy`.
+- Hybrid: default and explicit hybrid use `0.20 * keyword + 0.40 * normalized BM25 + 0.40 * fuzzy`;
+  explicit keyword/fuzzy responses retain the auxiliary `0.50 / 0.50` keyword+fuzzy list.
 - BM25: FTS5 weights title `10`, keywords `8`, description `4`, body `1`.
 - Field and fuzzy thresholds match the search spec.
 
@@ -175,7 +178,7 @@ fuzzy    0.870
     tokn → token  title  0.89
 
 hybrid   0.810
-  0.50 * 0.750 + 0.50 * 0.870
+  0.20 * 0.750 + 0.40 * 1.000 + 0.40 * 0.870
 
 lexical  3.420  normalized 1.000
   title  matched

@@ -51,7 +51,7 @@ Gate: conformance and race tests pass.
 
 - Labeled corpus in `engine/search/testdata/calibration.json`.
 - NDCG@K, MRR@K, precision and recall.
-- Committed baseline: NDCG@10 >= 0.75, MRR@10 >= 0.70.
+- Committed baseline: NDCG@10 >= 0.97, MRR@10 >= 1.0 (keyword-aware hybrid calibration).
 - Test fails below baseline.
 
 Gate: `TestCalibration` passes.

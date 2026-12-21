@@ -53,7 +53,7 @@ binding for the drafts that follow.
 | Batched envelopes | done | Spec §2.2.1. Generic `batch_request`/`batch_response`, enrichment batching in chunks of 128, per-item fallback, one timeout per batch and the `batch` conformance check. |
 | Parallel invocations | done | ADR 0016 and spec §2.2.2. `--extension-parallelism N` (1..8) overlaps batch chunks and per-document enrichment; results and warnings merge in input order. |
 | Snapshot diff | shipped in v0.12.0 | Generic source `diff` plus `weave source diff` in core and the `weave-git` provider; BDD, unit and end-to-end tests are green. |
-| Pluggable tokenizer role | done | ADR 0018 and `tokenizer.md`. Role selection, index identity with rebuild enforcement, keyword and BM25 terms, query expansions, `--no-db` fallback, privacy, protocol and timeout errors are green. |
+| Pluggable tokenizer role | done | ADR 0018 and `tokenizer.md`. Role selection, index identity with rebuild enforcement, keyword and BM25 terms, query expansions, privacy, protocol and timeout errors are green. |
 | Per-type frontmatter schemas | done | ADR 0020 and `per-type-schemas.md`. `.weave/types` loading, strict/permissive ingest, audit parity, local refs and both schema error codes are green. |
 | SARIF audit output | done | `weave audit --format sarif` maps findings to SARIF 2.1.0, keeps `--fail-on` exit codes, sorts deterministically and writes `--out` atomically. |
 | `weave mv` with link rewriting | done | ADR 0019 and `document-move.md`. Moves one document, rewrites relative links, images, reference definitions and `related` ids, updates the index in one transaction, refuses an existing destination and supports `--dry-run`. |
@@ -187,7 +187,7 @@ v0.7.0.
 Workspace and sources: ADR 0007 and the
 [Workspace and Source Registry specification](specs/workspace.md) are accepted (2026-11-06). The
 schema v8 registry, `weave workspace`/`weave source` commands, `ingest|rebuild|sync --workspace`,
-`weave mcp --workspace` with the `weave_sources` tool, runtime re-reconciliation and the
+`weave mcp --workspace` with the `weave://workspace/sources` resource (legacy `weave_sources` alias), runtime re-reconciliation and the
 single-writer index lock are implemented, merged on `main` and released in v0.7.0.
 
 ## Tier 9 — Stability and community
@@ -256,7 +256,7 @@ and re-prioritize them when needed.
 - [x] Remote git fetch for HTTPS, SSH, SCP-like and `file://` URIs, shallow depth hints and offline
   cached-commit reuse.
 - [x] Documented the system `git` backend; pure-Go `go-git` remains deferred.
-- [x] MCP `weave_sources` and `weave://workspace/sources` serve snapshot paths plus provider, URI,
+- [x] MCP `weave://workspace/sources` (and legacy `weave_sources` alias) serves snapshot paths plus provider, URI,
   ref and commit provenance without fetching.
 - [x] Snapshot size, file, project and file-count limits with safe failure before the worktree swap.
 - [x] Explicit `weave-git gc` for stale staging trees, incomplete source caches and mirror pruning.
@@ -374,8 +374,8 @@ the roadmap. Git-specific capabilities such as snapshot diff belong to `weave-gi
 | Graph export formats: `graph --format dot`, `mermaid` and `graphml` | [graph-export.md](specs/graph-export.md) | - | x | x | x | done |
 | SARIF output for `weave audit` to surface gate failures in code-scanning UIs. Implemented with deterministic mapping and `--out` | [sarif-output.md](specs/sarif-output.md) | - | x | x | x | done |
 | Enrichment caching by content hash, with `--force` to bypass and an optional manifest `cache_key`. Implemented with file-producing responses excluded | [enrichment-caching.md](specs/enrichment-caching.md) | - | x | x | x | done |
-| Pluggable tokenizer role for stemming and query expansions; the index records the tokenizer identity. Implemented with `--no-db` fallback | [tokenizer.md](specs/tokenizer.md) | - | x | x | x | done |
-| Stored knowledge writes: direct CLI/MCP writes of structured Markdown knowledge into persistent SQLite without source files, deterministic/explicit IDs, opt-in MCP write tool and OKF export. Implemented in `weave` with schema v12 inline origin (current schema v13), CLI `store`, `weave_store` behind `--allow-write`, and raw/encrypted export | [stored-knowledge.md](specs/stored-knowledge.md) | - | x | x | x | done |
+| Pluggable tokenizer role for stemming and query expansions; the index records the tokenizer identity. Implemented for SQLite-backed indexes | [tokenizer.md](specs/tokenizer.md) | - | x | x | x | done |
+| Stored knowledge writes: direct CLI/MCP writes of structured Markdown knowledge into persistent SQLite without source files, deterministic/explicit IDs, default MCP write tool with read-only opt-out and OKF export. Implemented in `weave` with inline origin (schema v12; current schema v15), CLI `store`, default `weave_store`, and raw/encrypted export | [stored-knowledge.md](specs/stored-knowledge.md) | - | x | x | x | done |
 
 ## Tier 16 — SQLite-only persistence
 
@@ -391,15 +391,16 @@ pipeline. Specs are drafts; implementation starts after acceptance.
 
 ## Tier 17 — Agent workflow and search corrections
 
-Planned corrections from the owner: MCP knowledge writes become the default and
-hybrid becomes the default search mode with keyword included. Specs are drafts;
-ADRs 0023 and 0024 are accepted decisions.
+Implemented corrections from the owner: MCP knowledge writes are the default for
+single-bundle servers with a read-only opt-out, hybrid is the default search mode
+with keyword included, and the MCP tool surface is consolidated with legacy
+aliases still callable. ADRs 0023 and 0024 are accepted decisions.
 
 | Feature | Spec | PR | Spec | BDD | TDD | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| MCP default write access: expose `weave_store` by default for single-bundle SQLite MCP servers, add read-only opt-out and keep workspace/multi-source read-only | [mcp-default-write.md](specs/mcp-default-write.md) | - | - | - | - | backlog |
-| Hybrid search with keyword: make hybrid the default mode and blend keyword, normalized BM25 and fuzzy with calibration/explain updates | [hybrid-search-keyword.md](specs/hybrid-search-keyword.md) | - | - | - | - | backlog |
-| MCP tool surface consolidation: task-oriented read tools, resources for catalog data, one graph tool and evaluation before legacy removal | [mcp-tool-surface.md](specs/mcp-tool-surface.md) | - | - | - | - | backlog |
+| MCP default write access: expose `weave_store` by default for single-bundle SQLite MCP servers, add read-only opt-out and keep workspace/multi-source read-only | [mcp-default-write.md](specs/mcp-default-write.md) | - | x | x | x | green |
+| Hybrid search with keyword: make hybrid the default mode and blend keyword, normalized BM25 and fuzzy with calibration/explain updates | [hybrid-search-keyword.md](specs/hybrid-search-keyword.md) | - | x | x | x | green |
+| MCP tool surface consolidation: task-oriented read tools, resources for catalog data, one graph tool and evaluation before legacy removal | [mcp-tool-surface.md](specs/mcp-tool-surface.md) | - | x | x | x | green |
 
 ## Cross-cutting
 
@@ -435,7 +436,7 @@ ADRs 0023 and 0024 are accepted decisions.
 - [x] Audit contract, engine and CLI behavior suite (`weave audit`)
 - [x] Relate contract, engine and CLI behavior suite (`weave relate`)
 - [x] Explain contract, search evidence and CLI behavior suite (`weave explain`)
-- [x] SQLite storage foundation: default bundle-scoped DB, ingest, rebuild, `--db`/`--no-db`
+- [x] SQLite storage foundation: default bundle-scoped DB, ingest, rebuild, `--db`
 - [x] Permissive ingestion: synthetic documents, warnings, permissive audit and search inclusion
 - [x] Incremental sync: hash skip, add/update/remove/rename, cascade and mode persistence
 - [x] BM25 lexical ranking: FTS indexing, multi-token OR, phrases, negative terms and field weights
@@ -525,13 +526,13 @@ migration work that the existing contracts already allow.
 | Tier 15: graph export formats | [graph-export.md](specs/graph-export.md) | none | Implemented for DOT, Mermaid and GraphML; BDD and renderer tests are green |
 | Tier 15: SARIF output for audit | [sarif-output.md](specs/sarif-output.md) | none | Implemented: SARIF 2.1.0 mapping, deterministic order, atomic `--out`, gate-preserving exit |
 | Tier 15: enrichment caching | [enrichment-caching.md](specs/enrichment-caching.md) | none | Implemented: key with version/`cache_key`/request, reuse, `--force`, file-safety |
-| Tier 15: pluggable tokenizer role | [tokenizer.md](specs/tokenizer.md) | [ADR 0018](architecture/adr/0018-pluggable-tokenizer-role.md) accepted | Implemented: role, identity, rebuild, keyword/BM25 terms, expansions, `--no-db` fallback |
+| Tier 15: pluggable tokenizer role | [tokenizer.md](specs/tokenizer.md) | [ADR 0018](architecture/adr/0018-pluggable-tokenizer-role.md) accepted | Implemented: role, identity, rebuild, keyword/BM25 terms, expansions |
 | Tier 16: SQLite-authoritative persistence | [sqlite-authoritative-persistence.md](specs/sqlite-authoritative-persistence.md) | [ADR 0021](architecture/adr/0021-sqlite-sole-persistence-layer.md) accepted | Implemented on main: schema v14/v15 markers, privacy-safe tokens, mandatory SQLite reads/writes, contract/CLI/MCP migration |
 | Tier 16: in-memory read cache | [in-memory-read-cache.md](specs/in-memory-read-cache.md) | [ADR 0022](architecture/adr/0022-in-memory-read-cache.md) accepted | Implemented on main: bounded generation-validated read cache; cache-bench slice and final budget evidence pending |
 | Tier 16: mandatory SQLite interface migration | [mandatory-sqlite-interface-migration.md](specs/mandatory-sqlite-interface-migration.md) | [ADR 0021](architecture/adr/0021-sqlite-sole-persistence-layer.md) accepted | Implemented on main: flags/config/contract removed, MCP requires SQLite, weave README/BDD updated; manual and release verification pending |
-| Tier 17: MCP default write access | [mcp-default-write.md](specs/mcp-default-write.md) | [ADR 0023](architecture/adr/0023-mcp-write-default.md) accepted | Draft spec: expose `weave_store` by default, add `--read-only`, keep single-bundle SQLite scope |
-| Tier 17: hybrid search with keyword | [hybrid-search-keyword.md](specs/hybrid-search-keyword.md) | [ADR 0024](architecture/adr/0024-hybrid-search-keyword.md) accepted | Draft spec: default hybrid with keyword+BM25+fuzzy, calibration and explain updates |
-| Tier 17: MCP tool surface consolidation | [mcp-tool-surface.md](specs/mcp-tool-surface.md) | none | Draft spec: consolidate graph tools, move catalog data to resources, evaluate before removing legacy tools |
+| Tier 17: MCP default write access | [mcp-default-write.md](specs/mcp-default-write.md) | [ADR 0023](architecture/adr/0023-mcp-write-default.md) accepted | Implemented: `weave_store` default on single-bundle SQLite servers, `--read-only` opt-out, deprecated `--allow-write` no-op, workspace/multi-source read-only |
+| Tier 17: hybrid search with keyword | [hybrid-search-keyword.md](specs/hybrid-search-keyword.md) | [ADR 0024](architecture/adr/0024-hybrid-search-keyword.md) accepted | Implemented: default/explicit hybrid = 0.20 keyword + 0.40 BM25 + 0.40 fuzzy, keyword/lexical/fuzzy explain evidence, recalibrated baselines |
+| Tier 17: MCP tool surface consolidation | [mcp-tool-surface.md](specs/mcp-tool-surface.md) | none | Implemented: target 6-tool surface + default store, `weave_graph`, `weave://contract`/sources resources, legacy aliases callable; agent selection evaluation pending before alias removal |
 
 ### Dependencies
 
@@ -635,7 +636,7 @@ Features follow the docs work:
    `weave mv` and the authoring guide are implemented.
 5. fsnotify event delivery is implemented on `main` with polling fallback.
 6. Tier 16 (implemented on main; review pending): ADR 0021/0022 accepted, SQLite-authoritative persistence, privacy/index tests, read cache integration and breaking interface migration landed; cache benchmarks, manual/status verification and release notes remain.
-7. Tier 17 (planned): implement MCP default write with read-only opt-out, then default hybrid search with keyword component and recalibration; tool-surface consolidation remains a separate evaluation.
+7. Tier 17 (implemented on main; verification pending): default MCP write with `--read-only` opt-out, default keyword+BM25+fuzzy hybrid with recalibrated explain/calibration, and consolidated MCP tool surface with legacy aliases callable; agent tool-selection evaluation remains before alias removal.
 
 ### Release Line
 

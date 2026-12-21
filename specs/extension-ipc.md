@@ -304,7 +304,7 @@ Rules:
 - One project invocation is allowed per write. The default timeout is 120 seconds and `--timeout`
   overrides it.
 - Request and response bounds are 64 MiB.
-- Project analysis is not invoked for `--no-db` writes.
+- Project analysis runs only for persistent writes; there is no transient/no-DB write path.
 - A missing or malformed response follows the normal extension failure rules.
 
 The code-specific document and relation contract is in [Weave Code Extension](weave-code.md).

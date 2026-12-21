@@ -35,8 +35,7 @@ Non-goals:
 - External crypto providers ([External Crypto Providers](external-crypto-providers.md)).
 - Body compression ([Compression](compression.md)).
 - Reversible tokenization: `tokenize` and `hash` are one-way by contract.
-- Protecting content that never enters the index (`weave parse`, `--no-db`) — the source files on disk
-  are the author's responsibility.
+- Protecting content that never enters the index — source files on disk are the author's responsibility.
 
 ## 2. Contracts
 

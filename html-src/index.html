@@ -150,7 +150,7 @@ weave search ~/notes "token rotation"</code></pre>
     <a class="card" href="mcp.html">
       <p class="card-kicker">Integrate</p>
       <h3>MCP server</h3>
-      <p>Expose search, show, graph, audit, explain and resources to agents over stdio or TCP — safely and read-only by default.</p>
+      <p>Expose search, show, graph, audit, explain, default inline writes and resources to agents over stdio or TCP — with an explicit read-only opt-out.</p>
       <span class="card-link">Connect an agent →</span>
     </a>
     <a class="card" href="guides.html">
@@ -229,7 +229,7 @@ weave ingest ~/notes --strict
 # Inspect the committed snapshot without re-parsing Markdown
 weave parse ~/notes --json
 
-# Explicit hybrid search: 50% normalized BM25 + 50% weighted fuzzy
+# Default hybrid search: keyword 0.20 + normalized BM25 0.40 + fuzzy 0.40
 weave search ~/notes "oauth token" --mode hybrid --json
 
 # Inspect why the first result ranked where it did
@@ -238,7 +238,7 @@ weave explain ~/notes "oauth token" --top-k 5
 # Navigate the link graph and check bundle quality
 weave backlinks ~/notes token-storage
 weave audit ~/notes --fail-on warning</code></pre>
-  <p>Pass <code>--mode hybrid</code> explicitly for the calibrated BM25 + fuzzy blend; at this snapshot a bare <code>weave search</code> uses the keyword + fuzzy hybrid unless the config/env explicitly sets <code>search_mode</code> (<a href="search-ranking.html#hybrid-legacy">details</a>). Every read uses SQLite; a read cache in long-lived processes only avoids reloading the same committed read model. The rest of the manual goes deeper: <a href="getting-started.html">Getting started</a> installs the binary and builds a first bundle step by step; <a href="search-ranking.html">Search &amp; ranking</a> derives the scores; <a href="architecture.html">Architecture</a> explains how data moves between layers; <a href="data-schema.html">Data &amp; schema</a> documents every table and field.</p>
+  <p>Hybrid is the default everywhere: omitted and explicit <code>--mode hybrid</code> both blend keyword, normalized BM25 and fuzzy scores (<a href="search-ranking.html#hybrid">details</a>). Every read uses SQLite; a read cache in long-lived processes only avoids reloading the same committed read model. The rest of the manual goes deeper: <a href="getting-started.html">Getting started</a> installs the binary and builds a first bundle step by step; <a href="search-ranking.html">Search &amp; ranking</a> derives the scores; <a href="architecture.html">Architecture</a> explains how data moves between layers; <a href="data-schema.html">Data &amp; schema</a> documents every table and field.</p>
 </section>
 
 <section id="who-it-is-for">
@@ -265,7 +265,7 @@ weave audit ~/notes --fail-on warning</code></pre>
     <div class="card">
       <p class="card-kicker">Agent &amp; tool builders</p>
       <h3>A deterministic tool surface for agents</h3>
-      <p>Run <code>weave mcp --stdio</code> or TCP with a fixed set of read-only knowledge tools and resources, or enable <code>--allow-write</code> with an explicit SQLite database for stored knowledge. Each tool maps to the same operations layer and JSON schemas used by the CLI; not every CLI operation is exposed.</p>
+      <p>Run <code>weave mcp --stdio</code> or TCP with a task-oriented set of knowledge tools and resources. Single-bundle SQLite servers expose inline stored-knowledge writes by default; use <code>--read-only</code> to opt out, and note workspace/multi-source servers stay read-only. Each tool maps to the same operations layer and JSON schemas used by the CLI; not every CLI operation is exposed.</p>
       <p class="card-meta">Start with <a href="mcp.html">MCP server</a>.</p>
     </div>
     <div class="card">

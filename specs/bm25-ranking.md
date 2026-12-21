@@ -52,15 +52,15 @@ weave explain <path> <query> --mode bm25 --id <id> --json
 | `exact` | Exact/prefix keyword matching, AND across query tokens |
 | `bm25` | SQLite FTS5 BM25 lexical ranking |
 | `fuzzy` | Weighted Levenshtein + trigram similarity |
-| `hybrid` | Normalized BM25 + fuzzy for persistent searches; legacy keyword + fuzzy with `--no-db` |
+| `hybrid` | Keyword `0.20` + normalized BM25 `0.40` + fuzzy `0.40`; default search mode |
 
 - `keyword` is an alias for `exact` during the 0.7 transition; new documentation prefers `exact`.
-- Default mode remains `hybrid`.
+- Default mode is `hybrid`; omitted mode and explicit `hybrid` use the same algorithm.
 - `--mode bm25` is additive; it does not change existing `keyword` or `fuzzy` results.
 - BM25 mode, FTS indexing, hybrid calibration and explain evidence are implemented.
-- `--mode bm25` requires persistent storage. With `--no-db`, it is `INVALID_REQUEST` with exit `2`.
-- Persistent `--mode hybrid` uses normalized BM25 + fuzzy. `--no-db --mode hybrid` retains the
-  legacy keyword + fuzzy fallback for transient operation.
+- Every mode requires persistent SQLite storage; there is no transient/no-DB fallback.
+- Hybrid uses keyword matches, normalized BM25 and fuzzy scores (see
+  [Hybrid Search with Keyword](hybrid-search-keyword.md)).
 
 ## 4. FTS5 Index
 
@@ -142,14 +142,16 @@ bm25_norm = max_score > 0 ? bm25_raw / max_score : 0
 ## 7. Hybrid Ranking
 
 ```text
-total = a * bm25_norm + b * fuzzy_score + c * rerank_score
+total = 0.20 * keyword_score + 0.40 * bm25_norm + 0.40 * fuzzy_score
 ```
 
-- Initial `a = 0.50`, `b = 0.50`, `c = 0` (no extension).
-- When a reranker extension is active, `c` is configured by the extension contract.
-- Hybrid candidates are the union of the BM25 top-K and fuzzy top-K.
-- Sort by `total` descending, then BM25 descending, then fuzzy descending, then id.
-- Hybrid hits carry `lexical_score`, `fuzzy_score` and `total_score`.
+- The three calibrated weights are `HybridKeywordWeight = 0.20`,
+  `HybridLexicalWeight = 0.40` and `HybridFuzzyWeight = 0.40`; reranker/scorer extensions apply
+  their own bounded post-processing per the extension contract.
+- Hybrid candidates are the union of the keyword top-K, BM25 top-K and fuzzy top-K lists,
+  deduplicated by document id.
+- Core hybrid sort is total descending then id ascending; deterministic across runs.
+- Hybrid hits carry `keyword_score`, `lexical_score`, `fuzzy_score` and `total_score`.
 - Exact keyword mode remains available for deterministic facet-like retrieval.
 
 ## 8. Explain Integration
@@ -161,8 +163,9 @@ total = a * bm25_norm + b * fuzzy_score + c * rerank_score
 - per-query-term contributions,
 - matched FTS fields.
 
-Persistent `weave explain --mode hybrid` includes BM25, fuzzy and hybrid components. Field
-frequencies are not exposed yet; term contributions are raw single-term BM25 scores.
+Persistent `weave explain --mode hybrid` (and omitted mode) includes keyword, BM25, fuzzy and
+hybrid components with weights `0.20 / 0.40 / 0.40`. Field frequencies are not exposed yet; term
+contributions are raw single-term BM25 scores.
 
 ## 9. Calibration
 
@@ -176,9 +179,10 @@ Extend `engine/search/testdata/calibration.json` with:
 
 Baseline metrics:
 
-- NDCG@10 and MRR@10 must be recorded for BM25 and hybrid.
+- BM25: `NDCG@10 >= 0.70`, `MRR@10 >= 0.60` (measured `1.0 / 1.0`).
+- Hybrid: `NDCG@10 >= 0.98`, `MRR@10 >= 1.0` (measured `0.9853 / 1.0`).
 - Hybrid must not regress the existing calibration baseline.
-- Changes to field weights require a calibration diff.
+- Changes to field weights or hybrid weights require a calibration diff.
 
 ## 10. Migration and Compatibility
 
@@ -202,16 +206,17 @@ Baseline metrics:
 
 - Multi-token queries no longer drop documents that match a subset of terms.
 - BM25 ranking is deterministic and reproducible.
-- Persistent hybrid ranking is `0.50 * normalized BM25 + 0.50 * fuzzy`.
+- Hybrid ranking is `0.20 * keyword + 0.40 * normalized BM25 + 0.40 * fuzzy`.
 - BM25 and hybrid calibration meet or exceed their recorded baselines.
 - FTS rows are created on ingest and updated on sync.
-- `--mode bm25` works against the default database and fails cleanly without persistence.
+- `--mode bm25` works against the default database and fails cleanly without an indexed database.
 - Exact mode preserves existing behavior.
 - BM25 explain evidence exposes raw/normalized scores, matched fields and term contributions.
 
 ## Related Documents
 
 - [Keyword + Fuzzy Search](keyword-fuzzy-search.md)
+- [Hybrid Search with Keyword](hybrid-search-keyword.md)
 - [Storage & Sync](storage-and-sync.md)
 - [Weave Explain](weave-explain.md)
 - [Permissive Ingestion](permissive-ingestion.md)

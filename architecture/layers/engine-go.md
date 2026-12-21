@@ -19,7 +19,8 @@ status: draft
 
 ## Purpose
 
-The engine turns an OKF bundle into an in-memory related-document database:
+The engine turns an OKF bundle into a deterministic read model (loaded from the persistent SQLite
+snapshot or built during writes):
 
 ```text
 filesystem -> Bundle -> Graph -> Search Index -> navigation/search results
@@ -107,12 +108,15 @@ The full contract is in [Keyword + Fuzzy Search](../../specs/keyword-fuzzy-searc
 - **Keyword score:** exact `1.0`, prefix `0.75`, AND across query tokens.
 - **Fuzzy score:** max of normalized Levenshtein and trigram Dice per token; field weights
   `title 1.00`, `description 0.60`, `body 0.30`; normalized by `1.90`.
-- **In-memory hybrid:** `0.50 * keyword + 0.50 * fuzzy`; used when `--no-db` is set.
-- **Persistent hybrid:** `0.50 * normalized BM25 + 0.50 * fuzzy` over SQLite FTS5.
+- **Hybrid (default):** `0.20 * keyword + 0.40 * normalized BM25 + 0.40 * fuzzy` over SQLite
+  FTS5 and persisted search tokens; omitted mode and explicit `hybrid` use the same algorithm.
+- **Auxiliary hybrid:** explicit keyword/fuzzy responses keep the `0.50 * keyword + 0.50 * fuzzy`
+  list for component inspection.
 - **BM25:** FTS5 lexical ranking with OR terms, phrases and negative terms.
 - **Semantic:** `weave search --mode semantic` runs KNN over durable embeddings; the query path lives
   in `engine/operations` with `storage/sqlite`, not in `engine/search`.
-- **Explain evidence:** per-token keyword, per-field fuzzy and BM25 lexical breakdowns.
+- **Explain evidence:** per-token keyword, per-field fuzzy, BM25 lexical and 0.20/0.40/0.40
+  hybrid breakdowns.
 - **Top-K:** default 10, maximum 100.
 - Results contain keyword, fuzzy and hybrid lists plus additive `lexical` and `semantic` lists.
 - Ranking is deterministic with id tie-breaks.

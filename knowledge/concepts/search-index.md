@@ -34,11 +34,11 @@ returns top-K results.
 | Keyword matching | Exact token (1.0) or prefix (0.75), AND across query tokens |
 | Fuzzy fields | Title 1.00, description 0.60, body 0.30 |
 | Fuzzy similarity | Normalized Levenshtein and trigram Dice, maximum |
-| Modes | `keyword`, `fuzzy`, `hybrid` |
-| Default mode | `hybrid` |
+| Modes | `keyword`, `fuzzy`, `hybrid` (plus `bm25`/`semantic` in core) |
+| Default mode | `hybrid` (keyword 0.20 + normalized BM25 0.40 + fuzzy 0.40) |
 | Result shape | Keyword, fuzzy and hybrid top-K lists with component scores |
 | Default K | 10; maximum 100 |
-| Operational mode | In-memory, offline, deterministic |
+| Operational mode | SQLite-persisted read model with bounded cache, offline, deterministic |
 | Calibration | Labeled corpus with NDCG@K and MRR@K baselines |
 
 Documents missing keywords are invalid for the Weave profile: they remain available for graph

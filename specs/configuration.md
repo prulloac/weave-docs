@@ -73,7 +73,6 @@ Specification.
 
 ```yaml
 db: ~/.weave/index.db
-no_db: false
 cache: true
 cache_dir: ""
 codec: zstd
@@ -88,11 +87,10 @@ rerank: ""
 | Key | Type | Default | CLI equivalent |
 | --- | --- | --- | --- |
 | `db` | path | `~/.weave/index.db` | `--db` |
-| `no_db` | bool | `false` | `--no-db` |
 | `cache` | bool | `true` | `--no-cache` inverted |
 | `cache_dir` | path | empty (user cache dir) | env `WEAVE_CACHE_DIR` |
 | `codec` | `zstd\|none\|<name>` | `zstd` | `--codec` (binary blobs only) |
-| `search_mode` | `hybrid\|keyword\|fuzzy\|bm25\|semantic` | `hybrid` | `--mode` |
+| `search_mode` | `hybrid\|keyword\|fuzzy\|bm25\|semantic` | `hybrid` | `--mode` (`hybrid` uses keyword 0.20 + BM25 0.40 + fuzzy 0.40) |
 | `top_k` | int `1..100` | `10` | `--top-k` |
 | `ingest_mode` | `strict\|permissive` | `permissive` | `--strict`/`--permissive` |
 | `timeout` | duration | `5s` | `--timeout` |
@@ -115,7 +113,6 @@ rerank: ""
 | Variable | Key |
 | --- | --- |
 | `WEAVE_DB` | `db` |
-| `WEAVE_NO_DB` | `no_db` |
 | `WEAVE_CACHE` | `cache` |
 | `WEAVE_CACHE_DIR` | `cache_dir` |
 | `WEAVE_CODEC` | `codec` |
@@ -125,6 +122,8 @@ rerank: ""
 | `WEAVE_TIMEOUT` | `timeout` |
 | `WEAVE_ENRICHER` | `enricher` |
 | `WEAVE_RERANK` | `rerank` |
+
+Removed `WEAVE_NO_DB` and config `no_db` fail startup with `CONFIG_INVALID` and are not accepted as settings.
 | `WEAVE_CONFIG` | config path |
 | `WEAVE_STRICT_CONFIG` | strict config parsing |
 
@@ -209,11 +208,12 @@ properties. New optional fields and enum values pass. See
 
 ### 2.6 Applicability
 
-- Bundle commands inherit `db`, `no_db`, `cache`, `codec`, `search_mode`, `top_k`,
-  `ingest_mode`, `timeout`, `enricher` and `rerank` when the corresponding flag is not set.
+- Bundle commands inherit `db`, `cache`, `codec`, `search_mode`, `top_k`, `ingest_mode`,
+  `timeout`, `enricher` and `rerank` when the corresponding flag is not set.
 - Commands that do not expose a key ignore it.
 - `weave mcp` reads `db` from configuration; transport and token flags remain explicit.
-- Explicit CLI flags always win, including `--no-db` over `db`.
+- Explicit CLI flags always win. Removed `no_db`/`--no-db`/`WEAVE_NO_DB` fail with explicit
+  migration errors instead of being ignored.
 - `--strict-config` and `--no-config` apply to every command, including `mcp`.
 
 ## 3. Behavior

@@ -50,7 +50,7 @@ Non-goals:
 
 - `--allow-sensitive` is parsed once at startup and applies to every tool call and resource read.
 - There is no tool argument to enable or disable sensitive access.
-- `weave_contract` and non-data tools are unaffected.
+- `weave://contract` (and legacy `weave_contract` alias) and non-data tools are unaffected.
 
 ### 2.2 Per-content behavior
 
@@ -70,7 +70,7 @@ Non-goals:
 
 ### 2.3 Tools
 
-- `weave_show` and `weave_backlinks` keep their shapes; `weave_show` gains the policy behavior above.
+- `weave_show` and `weave_graph` keep their shapes; `weave_show` gains the policy behavior above.
 - `weave_audit` gains an optional `verify_keys` boolean:
   - `false` (default): no key findings.
   - `true`: resolves every directive key and reports `KEY_UNAVAILABLE` warnings with concept and
@@ -80,8 +80,8 @@ Non-goals:
   - `PRIVACY_KEY_UNAVAILABLE` when decryption is requested but the key is missing.
   - `PRIVACY_DECRYPT_FAILED` when the ciphertext fails authentication.
 - A failed decryption is an error result (`isError: true`); it never returns partial plaintext.
-- `--allow-sensitive` does not change `weave_search`, `weave_explain`, `weave_list`, `weave_relate`
-  or `weave_path` payloads beyond `source` fields.
+- `--allow-sensitive` does not change `weave_search`, `weave_explain`, `weave_list` or
+  `weave_graph` payloads beyond `source` fields.
 
 ### 2.4 Resources
 

@@ -47,7 +47,7 @@ It is **CLI-first**, local, offline-capable, and has **no UI**.
 | Fuzzy index | Shipped | Field token postings + trigram index |
 | Levenshtein + trigram Dice | Shipped | Max of both, threshold `0.55` |
 | Weighted fields | Shipped | Title `1.00`, description `0.60`, body `0.30` |
-| Hybrid ranking | Shipped | Persistent: `0.50 * BM25 + 0.50 * fuzzy`; `--no-db`: `0.50 * keyword + 0.50 * fuzzy` |
+| Hybrid ranking | Shipped | Keyword `0.20` + normalized BM25 `0.40` + fuzzy `0.40`; default mode everywhere |
 | Top-K | Shipped | Default 10, max 100 |
 | Parse cache | Shipped | Opt-in engine, enabled by CLI, concurrency-safe |
 | Calibration | Shipped | NDCG@K and MRR@K baselines |
@@ -55,7 +55,7 @@ It is **CLI-first**, local, offline-capable, and has **no UI**.
 | Bundle audit | Shipped | Stable finding codes, `--fail-on` gate, JSON and human reports |
 | Graph relate | Shipped | Bounded depth/direction graph neighborhoods |
 | Search explain | Shipped | Per-token keyword and per-field fuzzy score breakdowns |
-| SQLite storage | Shipped | Default `~/.weave/index.db`, bundle-scoped, `--no-db` opt-out |
+| SQLite storage | Shipped | Required `~/.weave/index.db` (or `--db`/`WEAVE_DB`/config), bundle-scoped; no transient mode |
 | Permissive ingestion | Shipped | Synthetic Markdown documents with warnings; exact keyword excluded |
 | Incremental sync | Shipped | SHA-256 add/update/remove/skip with cascade and dangling links |
 | BM25 lexical ranking | Shipped | SQLite FTS5 `--mode bm25` with field weights and phrases |
@@ -136,8 +136,8 @@ weave mcp --bundle <path>|--workspace <dir> [--stdio|--listen <addr>] [--token <
 weave version --json
 ```
 
-Bundle-reading commands default to `~/.weave/index.db`; `--no-db` forces in-memory parsing and
-`--db <file>` selects another database.
+Bundle-reading commands use `~/.weave/index.db` by default; `--db <file>`, `WEAVE_DB` or config
+`db` selects another database. There is no transient/no-DB mode.
 
 Multi-source reads and writes use repeatable `--source <alias=path>` flags; see the
 [README](https://github.com/prulloac/weave/blob/main/README.md#multiple-bundle-sources).
@@ -149,8 +149,8 @@ Multi-source reads and writes use repeatable `--source <alias=path>` flags; see 
 - **Keyword:** exact token `1.0`, prefix `0.75`, AND across query tokens.
 - **Fuzzy:** max of normalized Levenshtein and trigram Dice, threshold `0.55`.
 - **Field weights:** title `1.00`, description `0.60`, body `0.30`.
-- **Hybrid:** persistent searches use `0.50 * BM25 + 0.50 * fuzzy`; `--no-db` keeps legacy
-  keyword + fuzzy.
+- **Hybrid:** default and explicit hybrid use `0.20 * keyword + 0.40 * normalized BM25 + 0.40 * fuzzy`;
+  keyword, BM25 and fuzzy candidates form the union, ties break by total then id.
 - **BM25:** SQLite FTS5 `--mode bm25`, OR terms, phrases, negative terms.
 - **Semantic:** `--mode semantic` runs per-space `vec0` KNN over durable embeddings; it requires an
   embedder extension and the persistent database.
@@ -160,7 +160,7 @@ Multi-source reads and writes use repeatable `--source <alias=path>` flags; see 
 
 - **Lexical:** BM25 explain evidence is shipped.
 - **Fuzzy:** unchanged.
-- **Hybrid:** `0.50 * BM25 + 0.50 * fuzzy`; an optional reranker blends its score after core scoring.
+- **Hybrid:** `0.20 * keyword + 0.40 * BM25 + 0.40 * fuzzy`; an optional reranker blends its score after core scoring.
 - **Extensions:** rerankers may adjust ranking after core scoring.
 
 ## 6. Privacy Semantics (shipped)
@@ -285,9 +285,9 @@ is the completeness check: no feature is considered planned until it appears her
 | 62 | SQLite-authoritative persistence | [sqlite-authoritative-persistence.md](specs/sqlite-authoritative-persistence.md) | Tier 16 | SQLite storage, search, privacy, operations, MCP | Next / Tier 16 | in progress |
 | 63 | In-memory read cache | [in-memory-read-cache.md](specs/in-memory-read-cache.md) | Tier 16 | SQLite-authoritative persistence | Next / Tier 16 | in progress |
 | 64 | Mandatory SQLite interface migration | [mandatory-sqlite-interface-migration.md](specs/mandatory-sqlite-interface-migration.md) | Tier 16 | SQLite-authoritative persistence, ADR 0021 | Next / Tier 16 | in progress |
-| 65 | MCP default write access | [mcp-default-write.md](specs/mcp-default-write.md) | Tier 17 | MCP server, stored knowledge, SQLite persistence | Next / Tier 17 | planned |
-| 66 | Hybrid search with keyword | [hybrid-search-keyword.md](specs/hybrid-search-keyword.md) | Tier 17 | keyword/fuzzy/BM25 search, explain, calibration | Next / Tier 17 | planned |
-| 67 | MCP tool surface consolidation | [mcp-tool-surface.md](specs/mcp-tool-surface.md) | Tier 17 | MCP server, resources, agent tool selection | Next / Tier 17 | planned |
+| 65 | MCP default write access | [mcp-default-write.md](specs/mcp-default-write.md) | Tier 17 | MCP server, stored knowledge, SQLite persistence | Next / Tier 17 | in progress |
+| 66 | Hybrid search with keyword | [hybrid-search-keyword.md](specs/hybrid-search-keyword.md) | Tier 17 | keyword/fuzzy/BM25 search, explain, calibration | Next / Tier 17 | in progress |
+| 67 | MCP tool surface consolidation | [mcp-tool-surface.md](specs/mcp-tool-surface.md) | Tier 17 | MCP server, resources, agent tool selection | Next / Tier 17 | in progress |
 
 Rules:
 
@@ -497,7 +497,7 @@ tracks, not prerequisites for the critical path.
 - Mandatory keywords validation.
 - In-memory keyword/fuzzy/hybrid top-K search.
 - Link resolution and BFS pathfinding.
-- Calibration suite (NDCG@10 ≥ 0.75, MRR@10 ≥ 0.70).
+- Calibration suite (current floors: NDCG@10 ≥ 0.97, MRR@10 ≥ 1.0).
 - Pure Go CLI with contract goldens.
 
 ### Phase 2 — Introspection and adoption (complete)
@@ -556,8 +556,8 @@ Specs: [Extension Subprocess IPC](specs/extension-ipc.md),
 
 - TCP MCP server over operations.
 - Bind to persistent storage and support watch-based reload (shipped).
-- Tools: `weave_search`, `weave_explain`, `weave_relate`, `weave_audit`, `weave_show`,
-  `weave_path`.
+- Tools: `weave_search`, `weave_explain`, `weave_show`, `weave_list`, `weave_graph`,
+  `weave_audit`, plus default single-bundle `weave_store`; legacy tools remain callable aliases.
 - Strict sensitive-data boundary; encrypted fields require explicit opt-in (shipped).
 - M4 polish (request-rate limits, metrics/logging and service examples) is post-1.0 work and is not
   scheduled.

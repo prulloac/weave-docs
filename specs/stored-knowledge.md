@@ -1,7 +1,7 @@
 ---
 type: specification
 title: "Stored Knowledge Specification"
-description: "Direct inline knowledge writes into the persistent index with deterministic ids, origin tracking, OKF export and an opt-in MCP write tool."
+description: "Direct inline knowledge writes into the persistent index with deterministic ids, origin tracking, OKF export and a default MCP write tool with read-only opt-out."
 tags:
   - "specification"
   - "storage"
@@ -35,8 +35,9 @@ weave store ~/notes \
 
 An inline document has `origin = 'inline'`; every existing file, blob and synthetic document has
 `origin = 'file'`. Inline documents live only in the database: storing one never requires or creates
-a file or directory under the bundle root. This slice is CLI-first with an opt-in MCP write tool;
-the default MCP server remains read-only.
+a file or directory under the bundle root. This slice is CLI-first, and single-bundle MCP
+servers expose the inline write tool by default; `--read-only` disables it and workspace or
+multi-source servers remain read-only.
 
 ## 2. Goals and Non-Goals
 
@@ -50,7 +51,7 @@ the default MCP server remains read-only.
   bundle directory exists.
 - Update graph, link resolution, full-text search and keyword indexes in the same transaction.
 - Export inline documents in the existing raw and encrypted OKF bundle formats.
-- Expose writes through `weave_store` only when `weave mcp` is started with `--allow-write`.
+- Expose writes through `weave_store` by default on single-bundle SQLite MCP servers, with `--read-only` as the explicit opt-out.
 
 ### Non-Goals
 
@@ -58,7 +59,7 @@ First slice:
 
 - Delete, move or rename of inline documents; `weave mv` refuses inline documents.
 - Workspace, git or multi-source store targets; `weave store` rejects `--workspace` and `--source`,
-  and MCP `--allow-write` requires one bundle target.
+  and MCP workspace/multi-source servers remain read-only.
 - Arbitrary binary inline blobs; inline documents are always `content_kind = 'document'` and
   `media_type = 'text/markdown'`.
 - Rewriting, creating or deleting files in the source bundle root; only `weave export` writes
@@ -225,27 +226,29 @@ type StoreResult struct {
     for inline documents and omitted for file-backed documents so existing goldens stay unchanged;
   - new error code `DOCUMENT_ID_CONFLICT`;
   - `documents.origin` in SQLite schema version 12;
-  - `--allow-write` for `weave mcp` and the `weave_store` MCP tool.
+  - `--read-only` and deprecated `--allow-write` for `weave mcp`, and the `weave_store` MCP tool.
 
 ### 3.6 MCP surface
 
 ```sh
-weave mcp --bundle <path> --db <file> --allow-write [--stdio | --listen <addr>] [--token <t>]
+weave mcp --bundle <path> --db <file> [--read-only] [--stdio | --listen <addr>] [--token <t>]
 ```
 
-- `--allow-write` requires persistent storage (`--db`) and one bundle target. Startup fails with exit
-  `2` when `--allow-write` is combined with no `--db`, with `--workspace`, or with any `--source` /
-  multi-source configuration. The bundle does not need to be indexed at startup; the first
-  `weave_store` call may create its metadata row.
-- `--allow-write` is independent of `--allow-sensitive`; neither flag implies the other.
-- Without `--allow-write`, `weave_store` is absent from `tools/list`. Calling `tools/call` with the
-  name `weave_store` returns the standard unknown-tool error (`INVALID_REQUEST`, `isError: true`),
-  exactly like any other unknown tool. Existing read tools, resources and default security are
-  unchanged.
-- With `--allow-write`, `tools/list` includes `weave_store` with an object schema for `content`,
-  `type`, `keywords`, `id`, `title`, `description`, `tags`, `status` and `frontmatter` matching
-  §3.2. Required properties are `content`, `type` and `keywords`; `keywords` has `minItems: 1`;
-  `status` is an enum of `draft`, `stable`, `deprecated`; unknown properties are rejected.
+- Bundle MCP startup requires persistent SQLite (`--db`, configured `db` or `WEAVE_DB`), as
+  specified by [Mandatory SQLite Interface Migration](mandatory-sqlite-interface-migration.md).
+  `--workspace` and `--source` multi-source servers remain read-only. The bundle does not need to be
+  indexed at startup; the first `weave_store` call may create its metadata row.
+- Single-bundle servers expose `weave_store` in `tools/list` by default. `--read-only` removes it
+  from `tools/list`; calling `tools/call` with `weave_store` then returns the standard unknown-tool
+  error (`INVALID_REQUEST`, `isError: true`), exactly like any other unknown tool. Workspace and
+  multi-source servers also omit the tool.
+- `--allow-write` is accepted as a deprecated compatibility no-op during the transition; it does not
+  change default behavior. `--read-only` wins if both flags are supplied.
+- `--read-only` and `--allow-write` are independent of `--allow-sensitive`; none implies another.
+- Write-enabled `tools/list` includes `weave_store` with an object schema for `content`, `type`,
+  `keywords`, `id`, `title`, `description`, `tags`, `status` and `frontmatter` matching §3.2.
+  Required properties are `content`, `type` and `keywords`; `keywords` has `minItems: 1`; `status`
+  is an enum of `draft`, `stable`, `deprecated`; unknown properties are rejected.
 - `weave_store` never accepts `source`, `path` or `db` arguments. Passing one is `INVALID_REQUEST`.
 - A successful call returns the same `StoreResult` payload as the CLI envelope's `result`, and
   failures use the same stable error codes in the standard MCP error shape.
@@ -269,9 +272,10 @@ ALTER TABLE documents ADD COLUMN origin TEXT NOT NULL DEFAULT 'file';
   `body_compressed = NULL`, `body_codec = NULL`, `size = stored_size`, `file_path = '<id>.md'`,
   `doc_type = type`, and `updated_at` set at commit.
 - Schema creation and migration follow [Storage & Sync](storage-and-sync.md): older databases migrate
-  to the current `PRAGMA user_version = 13` (origin was added in v12; v13 drops `search_vocabulary`,
-  adds partial indexes and delta-varint postings); a database with a newer version is refused with
-  `INVALID_REQUEST`, exit `2`. `weave store` creates the database and `~/.weave` (mode `0700`) when
+  to the current `PRAGMA user_version = 15` (origin was added in v12; v13 drops
+  `search_vocabulary`, adds partial indexes and delta-varint postings; v14 adds the derived-index
+  marker and v15 adds bundle generation for read-cache coherence); a database with a newer version
+  is refused with  `INVALID_REQUEST`, exit `2`. `weave store` creates the database and `~/.weave` (mode `0700`) when
   missing.
 - On first store for a bundle absent from `bundles`, Weave creates the bundle metadata row with mode
   `strict`, empty root index `[]`, empty asset filter, empty tokenizer identity, and validation for
@@ -336,8 +340,8 @@ or validation change from that attempt remains visible. The source bundle root i
 - Inline documents are not added to the root index.md entries. When a bundle has a non-empty root
   index, `audit` may report the existing `UNINDEXED_CONCEPT` warning for inline documents; inline
   documents never report missing frontmatter, type or keywords.
-- With `--no-db`, or an MCP server without `--db`, reads use the transient in-memory parser and
-  cannot see inline documents; only persistent reads include them.
+- Reads always use SQLite; every MCP server requires a database. Inline documents are therefore
+  visible to all successful reads and resources on the same database.
 - `weave mv` targets a file-backed path. Moving an inline document fails with `INVALID_REQUEST`,
   exit `2`, and changes neither files nor the database.
 
@@ -375,9 +379,9 @@ or validation change from that attempt remains visible. The source bundle root i
 ## 5. Data Flow
 
 ```text
-CLI `weave store` / MCP `weave_store` (--allow-write, single --bundle + --db)
+CLI `weave store` / MCP `weave_store` (default on single --bundle + --db; --read-only opt-out)
   -> operations store: field, ID, OKF profile and frontmatter validation
-  -> SQLite transaction (schema v13)
+  -> SQLite transaction (schema v15)
        bundles row ensure (no directory creation)
        documents row upsert with origin = 'inline'
        edges replace + dangling reconciliation
@@ -399,11 +403,11 @@ CLI `weave store` / MCP `weave_store` (--allow-write, single --bundle + --db)
 | Explicit or generated ID collides with a file-backed document or an existing `<root>/<id>.md` file | `DOCUMENT_ID_CONFLICT` | Exit `1`; no write, source content untouched |
 | Source file collides with an inline ID during sync, ingest or rebuild | `DOCUMENT_ID_CONFLICT` | Exit `1`; transaction rolled back |
 | `<bundle-root>` exists and is not a directory | `INVALID_ROOT` | Exit `2`; no write |
-| Database schema newer than 12 | `INVALID_REQUEST` | Exit `2`; no write |
+| Database schema newer than 15 | `INVALID_REQUEST` | Exit `2`; no write |
 | Database, bundle file or target permission failure | `PERMISSION_DENIED` | Exit `3`; no partial write |
 | SQLite, encode or index write failure | `INTERNAL` | Exit `1`; transaction rolled back |
-| MCP `--allow-write` without persistent `--db`, with workspace, or with more than one bundle target | startup error | Exit `2`; server does not start |
-| MCP `weave_store` called without `--allow-write` | `INVALID_REQUEST` | Unknown-tool error with `isError: true` |
+| MCP bundle server without persistent `--db` | startup error | Exit `2`; server does not start |
+| MCP `weave_store` called with `--read-only` or on workspace/multi-source servers | `INVALID_REQUEST` | Unknown-tool error with `isError: true` |
 | Unknown MCP input property or `source`/`path`/`db` argument | `INVALID_REQUEST` | Tool error, no write |
 | `weave mv` on an inline document | `INVALID_REQUEST` | Exit `2`; no change |
 
@@ -443,12 +447,12 @@ file-backed with its `content_kind`, without changing the existing document.
   and leaves the bundle root untouched; encrypted export seals inline bodies, keeps frontmatter
   plaintext, and decrypts with the saved key; export works when the source root is missing.
 - `weave mv` refuses inline documents with `INVALID_REQUEST` and changes nothing.
-- MCP `tools/list` omits `weave_store` and `tools/call` returns unknown tool without
-  `--allow-write`; with `--db` and `--allow-write` the tool is listed, returns the same result as
-  the CLI, maps conflicts to `DOCUMENT_ID_CONFLICT`, and existing read tools/resources are
-  byte-identical.
-- MCP startup rejects `--allow-write` with no `--db`, with `--workspace` or with `--source`; a
-  bundle that is not yet indexed can receive its first store.
+- Default bundle `tools/list` includes `weave_store`, returns the same result as the CLI, maps
+  conflicts to `DOCUMENT_ID_CONFLICT`, and existing read tools/resources are unchanged.
+- `--read-only` omits `weave_store` and `tools/call` returns unknown tool; workspace and
+  multi-source servers also omit it; `--allow-write` remains accepted as a deprecated no-op.
+- Bundle MCP startup rejects a missing database; a bundle that is not yet indexed can receive its
+  first store.
 - Contract schema/goldens, additive schema check, race suite and docs checks stay green.
 
 ## 8. Acceptance Criteria
@@ -464,9 +468,9 @@ file-backed with its `content_kind`, without changing the existing document.
    indexes, and a failed store rolls back completely.
 5. Raw export materializes inline documents at their logical `<id>.md` paths as re-ingestable OKF;
    encrypted export seals their bodies; store and export never write the source bundle root.
-6. `weave_store` is absent and unknown by default, and is available only with `--allow-write`,
-   persistent `--db` and one bundle target; existing read tools, resources and security are
-   unchanged.
+6. `weave_store` is exposed by default on single-bundle SQLite servers, removed by `--read-only`,
+   and unavailable on workspace/multi-source servers; writes stay inline SQLite only and existing
+   read tools, resources and security are unchanged.
 7. The full verification gate stays green.
 
 ## Related Documents
@@ -475,6 +479,8 @@ file-backed with its `content_kind`, without changing the existing document.
 - [Storage & Sync](storage-and-sync.md)
 - [Bundle Export](bundle-export.md)
 - [MCP Server](mcp-server.md)
+- [MCP Default Write Access](mcp-default-write.md)
+- [MCP Tool Surface Consolidation](mcp-tool-surface.md)
 - [MCP Sensitive Access Policies](mcp-sensitive.md)
 - [Multiple Bundle Sources](multi-bundle.md)
 - [Workspace and Source Registry](workspace.md)

@@ -194,17 +194,17 @@ weave mcp --workspace <dir|file> [--db <file>] [--watch] [--stdio|--listen <addr
   Registry membership changes only through the CLI or manifest edits. With `--watch` the reconciler
   maintains derived index/registry status as part of reconciliation; clients still observe a
   read-only surface.
-- Tools are unchanged, plus one read-only tool:
-
-| Tool | Input | Result |
-| --- | --- | --- |
-| `weave_sources` | — | Registry entries with `alias`, `path`, `status`, `concepts`, `edges`, `index_entries` and `valid`; non-path sources add generic `provider` and `metadata` map (for git: `uri`, `ref_name`, `commit_sha`, `host`, `owner` and `name`) |
+- Workspace servers keep the target read tool surface and are read-only. Source catalog data is
+  served through `weave://workspace/sources`; the legacy `weave_sources` tool remains callable as a
+  deprecated alias but is no longer advertised in `tools/list`.
 
 - For git sources, `path` is the materialized snapshot root served to the analyzer; `uri` is the
   original source URI in `metadata`. MCP tools and resources expose generic provenance (`provider`
   plus metadata), not typed host/owner/name fields. MCP never fetches.
-- Resources add:
-  - `weave://workspace/sources` — registry entries with counts and git provenance;
+- Resources include:
+  - `weave://workspace/sources` — registry entries with `alias`, `path`, `status`, `concepts`,
+    `edges`, `index_entries` and `valid`, plus generic `provider` and `metadata` map for non-path
+    sources (for git: `uri`, `ref_name`, `commit_sha`, `host`, `owner` and `name`);
   - `weave://workspace/concepts` — concept catalog across active sources;
   - `weave://workspace/stats` — aggregate and per-source counts.
 - `weave://source/<alias>/...` templates remain and resolve from persisted aliases.
@@ -257,7 +257,7 @@ blocked by the writer lock.
 - Manifest parse, discovery, path resolution and validation.
 - `workspace init/show/path` and `source add/remove/list/show` round trips.
 - Schema v7 to v8 migration and alias backfill with collisions.
-- MCP `--workspace` serving a multi-source index with `weave_sources` and registry resources.
+- MCP `--workspace` serving a multi-source index with `weave://workspace/sources` and the legacy `weave_sources` alias.
 - Re-reconciliation: add, remove, alias change, manifest-removed aliases marked `removed`, and
   failed reconcile keeping the healthy set.
 - Every active source root is watched and synced on change.
