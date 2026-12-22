@@ -198,7 +198,7 @@ single-writer index lock are implemented, merged on `main` and released in v0.7.
 
 Gate: 1.0.0 opens after 30 consecutive days without a declared defect and without a new minor or
 patch release, with no open `confirmed-defect` issue in `prulloac/weave`. The current window started
-on 2026-11-25, the date `v0.13.0` was published; the earliest 1.0.0 date is 2026-12-25. Only
+on 2026-12-21, the date `v0.14.0` was published; the earliest 1.0.0 date is 2027-01-20. Only
 `prulloac/weave` accepts issues; the other repositories are closed and link here.
 
 ## Tier 10 — Code knowledge
@@ -663,7 +663,7 @@ only after 1.0. Breaking changes ship with release notes.
 
 Feature work on `main` does not reset the 1.0 gate by itself, but publishing any new minor or patch
 release does. A confirmed defect fix also restarts the 30-day window, and the earliest 1.0.0 date is
-2026-12-25 while no newer release or defect intervenes.
+2027-01-20 while no newer release or defect intervenes.
 
 ### Drift Analysis (2026-11-15)
 

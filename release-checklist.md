@@ -2,7 +2,37 @@
 
 This checklist records the release state. Tag and publish steps are owner actions.
 
-# v0.13.0 (current pre-1.0 release)
+# v0.14.0 (current pre-1.0 release)
+
+## Complete
+
+- [x] Tagged and pushed `v0.14.0` on `weave` (`30fb71d`); `weave-git` remains at v0.12.0.
+- [x] Release workflow [50951739954](https://github.com/prulloac/weave/actions/runs/50951739954) verified the repository, built six static archives plus checksums and build info, smoke-tested the artifacts and created a draft release.
+- [x] Downloaded and verified all six archives against `weave_0.14.0_checksums.txt`; the darwin/arm64 binary reports `weave v0.14.0 (contract 1)` and the build info names commit `30fb71d` with Go `1.27.5`.
+- [x] Published `weave` v0.14.0 with generated release notes.
+- [x] The 0.14 feature set adds mandatory SQLite-only persistence with the bounded read cache, stored knowledge writes and default single-bundle MCP writes with `--read-only`, default keyword+BM25+fuzzy hybrid search, the consolidated MCP tool surface (`weave_graph`, `weave://contract`, catalog resources), fsnotify watch delivery, `extensions new`, Wave 5 performance closures and the Go 1.27.5 security floor.
+- [x] `weave`, specs, roadmap, backlog and release notes describe the 0.14 set.
+
+## Notes
+
+- 0.14 is a **pre-1.0** release for `weave`. `weave.contract/v1` and `weave.cli/v1` remain authoritative and may still evolve in place until 1.0.0.
+- Breaking changes in 0.14: `--no-db`/`no_db`/`WEAVE_NO_DB` and the contract `NoDB` field are removed with explicit migration errors; every knowledge read/write and MCP server requires SQLite; default hybrid search now blends keyword 0.20 + normalized BM25 0.40 + fuzzy 0.40; MCP advertises the consolidated tool surface with legacy tools callable as aliases; single-bundle MCP servers expose `weave_store` by default (`--read-only` opts out). Migration guidance is in `weave/README.md`, `weave/docs/` and the offline manual.
+- `weave-git` v0.12.0 requires `weave >= 0.11.0` and remains the current git provider; `weave-code` remains at v0.11.0, `weave-ai` at v0.9.0, and `weave-codec-lz4` and `weave-image` at v0.8.0.
+- Publishing remains manual; a tag push creates a draft release.
+- Remaining 0.14 work: none. The next line is the 1.0 stability gate.
+
+## 1.0 stability window
+
+- [x] Window reset on **2026-12-21**, the date `v0.14.0` was published; every new minor or patch release resets the window.
+- [x] Earliest possible `v1.0.0`: **2027-01-20**.
+- [x] Confirmed defects declared since the window started: **none**.
+- [ ] No `confirmed-defect` issue remains open on the evaluation date.
+- [ ] 30 consecutive days completed without a defect or a new minor or patch release reset.
+
+The rule and triage procedure are in
+[1.0 Stability Gate and Issue Policy](specs/stability-gate.md).
+
+# v0.13.0 (previous pre-1.0 release)
 
 ## Complete
 
@@ -26,18 +56,6 @@ This checklist records the release state. Tag and publish steps are owner action
 - Remaining 0.13 work: none. The next line is the 1.0 stability gate; watch event delivery, the
   extension scaffold command and stored knowledge writes are implemented on `main` for the next
   pre-1.0 line, and the remaining performance optimization program is post-1.0 work.
-
-## 1.0 stability window
-
-- [x] Window reset on **2026-11-25**, the date `v0.13.0` was published; every new minor or patch
-  release resets the window.
-- [x] Earliest possible `v1.0.0`: **2026-12-25**.
-- [x] Confirmed defects declared since the window started: **none**.
-- [ ] No `confirmed-defect` issue remains open on the evaluation date.
-- [ ] 30 consecutive days completed without a defect or a new minor or patch release reset.
-
-The rule and triage procedure are in
-[1.0 Stability Gate and Issue Policy](specs/stability-gate.md).
 
 # v0.12.0 (previous pre-1.0 release)
 

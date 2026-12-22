@@ -512,12 +512,12 @@ go run ./cmd/bench -corpus benchmarks/corpus/10k -scenario all -samples 1 \
   <p>An annotated <code>v&lt;semver&gt;</code> tag triggers the release workflow: full verification gate, six static targets (Linux, macOS, Windows on amd64 and arm64, <code>CGO_ENABLED=0</code>), archives with sorted lowercase SHA-256 checksums and build info, smoke tests on three targets, then a draft GitHub Release with notes from <code>cmd/release-notes</code> published manually by a maintainer. Archives (<code>weave_&lt;version&gt;_&lt;os&gt;_&lt;arch&gt;.tar.gz</code> or <code>.zip</code>) hold the binary, <code>README.md</code>, <code>LICENSE</code> and, when present, <code>THIRD_PARTY_NOTICES.md</code>; <code>weave_&lt;version&gt;_checksums.txt</code> and <code>weave_&lt;version&gt;_buildinfo.txt</code> are separate release assets published alongside the archives, not inside them. The tag version is injected so <code>weave version --json</code> never reports <code>dev</code>. <code>workflow_dispatch</code> is a build-only dry run; rerunning an existing release fails without overwriting assets. No secrets are required for normal releases.</p>
   <pre data-lang="sh"><code class="language-sh">git tag -a v0.14.0 -m "v0.14.0"
 git push origin v0.14.0
-go run ./cmd/release-notes -from v0.13.0 -to HEAD   # -from exclusive, -to inclusive</code></pre>
+go run ./cmd/release-notes -from v0.14.0 -to HEAD   # -from exclusive, -to inclusive</code></pre>
 
   <h3 id="ci-installers">User-level installers and shell completion<a class="anchor" href="#ci-installers" aria-label="Permalink to User-level installers and shell completion">#</a></h3>
   <pre data-lang="sh"><code class="language-sh">curl -fsSL https://raw.githubusercontent.com/prulloac/weave/main/scripts/install.sh | sh
 curl -fsSL https://raw.githubusercontent.com/prulloac/weave/main/scripts/install.sh \
-  | sh -s -- --version v0.13.0 --bin-dir "$HOME/bin" --no-modify-path
+  | sh -s -- --version v0.14.0 --bin-dir "$HOME/bin" --no-modify-path
 
 weave completion bash > ~/.local/share/bash-completion/completions/weave
 weave completion zsh > "${fpath[1]}/_weave"

@@ -57,8 +57,8 @@ Rules:
   [release-checklist.md](../release-checklist.md) and on the pinned stability-gate issue in
   `prulloac/weave`.
 
-The current window starts on **2026-11-25**, the date `v0.13.0` was published. The earliest possible
-1.0.0 date is therefore **2026-12-25**, provided no defect is declared and no new minor or patch
+The current window starts on **2026-12-21**, the date `v0.14.0` was published. The earliest possible
+1.0.0 date is therefore **2027-01-20**, provided no defect is declared and no new minor or patch
 release follows.
 
 ## 3. Supported Issue Types

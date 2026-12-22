@@ -1,25 +1,26 @@
 # Weave Roadmap
 
-> Weave loads OKF bundles into memory or a persistent SQLite index, relates documents as a graph, and answers calibrated keyword, BM25 and fuzzy top-K searches through a Go CLI.
+> Weave loads OKF bundles into a required persistent SQLite index, relates documents as a graph, and answers calibrated keyword, BM25 and fuzzy top-K searches through a Go CLI.
 
-Status: **v0.13.0 is the current pre-1.0 release for `weave`.** `weave-git` v0.12.0 is published with
-it; `weave-code` remains at v0.11.0, `weave-ai` at v0.9.0, and `weave-codec-lz4` and `weave-image` at
-v0.8.0. The tag and publish record lives in [release-checklist.md](release-checklist.md). The core
-engine, introspection commands, SQLite storage, incremental sync, watch reload, BM25, permissive
-ingestion, privacy directives, body compression, extension IPC with enrichment/rerank, workspaces, blob
-assets, codecs, embeddings, semantic search, pluggable scoring, code knowledge, git sources, release
+Status: **v0.14.0 is the current pre-1.0 release for `weave`.** `weave-git` v0.12.0 remains the
+current git provider; `weave-code` remains at v0.11.0, `weave-ai` at v0.9.0, and `weave-codec-lz4`
+and `weave-image` at v0.8.0. The tag and publish record lives in
+[release-checklist.md](release-checklist.md). The core engine, introspection commands, mandatory
+SQLite persistence and read cache, incremental sync, watch reload, BM25, permissive ingestion,
+privacy directives, body compression, extension IPC with enrichment/rerank, workspaces, blob assets,
+codecs, embeddings, semantic search, pluggable scoring, code knowledge, git sources, release
 automation, the MCP server, the generic extension output boundary, extension conformance checks,
-descriptor requirement enforcement, search field filters, graph export, source snapshot diff and the
-extension role table are shipped. The 0.13 feature set shipped in v0.13.0; watch event delivery,
-the extension scaffold command, stored knowledge writes and the optimization program are
-implemented on `main` for the next pre-1.0 line, MCP polish follows, and 1.0 remains the stability
+descriptor requirement enforcement, search field filters, graph export, source snapshot diff, the
+extension role table, fsnotify watch events, the extension scaffold, stored knowledge writes,
+default MCP writes with `--read-only`, default keyword-aware hybrid search and the consolidated MCP
+tool surface are shipped. The 0.14 feature set shipped in v0.14.0; 1.0 remains the stability
 target.
 
 ## 1. What Weave Is
 
 Weave is a **local-first, related-document knowledge database**:
 
-- **Core wave (shipped):** ingest OKF/Markdown bundles into memory or a persistent SQLite index,
+- **Core wave (shipped):** ingest OKF/Markdown bundles into a required persistent SQLite index,
   build a graph, search by mandatory keywords, weighted fuzzy similarity and BM25 lexical ranking,
   navigate with `show`, `backlinks` and `path`, audit bundle quality with `weave audit`, explore
   graph neighborhoods with `weave relate`, explain ranking with `weave explain`, ingest non-OKF
@@ -27,8 +28,8 @@ Weave is a **local-first, related-document knowledge database**:
 - **Platform wave (shipped):** persist and incrementally sync bundles into SQLite, lexical BM25,
   permissive Markdown ingestion, explicit privacy directives, and external enrichment/reranking and
   crypto extensions.
-- **MCP wave (shipped):** expose the same operations through an in-memory and persistent,
-  sensitive-aware MCP server.
+- **MCP wave (shipped):** expose the same operations through a SQLite-backed, sensitive-aware MCP
+  server with a consolidated tool surface and default inline writes on single-bundle servers.
 
 It is **CLI-first**, local, offline-capable, and has **no UI**.
 
@@ -281,13 +282,13 @@ is the completeness check: no feature is considered planned until it appears her
 | 58 | Pluggable tokenizer role | [tokenizer.md](specs/tokenizer.md) | Tier 15 | BM25, extension runner | 0.13 / Tier 15 | shipped |
 | 59 | Document move with link rewriting | [document-move.md](specs/document-move.md) | Tier 15 | parser, graph, storage | 0.13 / Tier 15 | shipped |
 | 60 | Per-type frontmatter schemas | [per-type-schemas.md](specs/per-type-schemas.md) | Tier 15 | parser, audit, ingest | 0.13 / Tier 15 | shipped |
-| 61 | Stored knowledge writes | [stored-knowledge.md](specs/stored-knowledge.md) | Tier 15 | persistent storage, operations, MCP, export | Next / Tier 15 | shipped |
-| 62 | SQLite-authoritative persistence | [sqlite-authoritative-persistence.md](specs/sqlite-authoritative-persistence.md) | Tier 16 | SQLite storage, search, privacy, operations, MCP | Next / Tier 16 | in progress |
-| 63 | In-memory read cache | [in-memory-read-cache.md](specs/in-memory-read-cache.md) | Tier 16 | SQLite-authoritative persistence | Next / Tier 16 | in progress |
-| 64 | Mandatory SQLite interface migration | [mandatory-sqlite-interface-migration.md](specs/mandatory-sqlite-interface-migration.md) | Tier 16 | SQLite-authoritative persistence, ADR 0021 | Next / Tier 16 | in progress |
-| 65 | MCP default write access | [mcp-default-write.md](specs/mcp-default-write.md) | Tier 17 | MCP server, stored knowledge, SQLite persistence | Next / Tier 17 | in progress |
-| 66 | Hybrid search with keyword | [hybrid-search-keyword.md](specs/hybrid-search-keyword.md) | Tier 17 | keyword/fuzzy/BM25 search, explain, calibration | Next / Tier 17 | in progress |
-| 67 | MCP tool surface consolidation | [mcp-tool-surface.md](specs/mcp-tool-surface.md) | Tier 17 | MCP server, resources, agent tool selection | Next / Tier 17 | in progress |
+| 61 | Stored knowledge writes | [stored-knowledge.md](specs/stored-knowledge.md) | Tier 15 | persistent storage, operations, MCP, export | 0.14 / Tier 15 | shipped |
+| 62 | SQLite-authoritative persistence | [sqlite-authoritative-persistence.md](specs/sqlite-authoritative-persistence.md) | Tier 16 | SQLite storage, search, privacy, operations, MCP | 0.14 / Tier 16 | shipped |
+| 63 | In-memory read cache | [in-memory-read-cache.md](specs/in-memory-read-cache.md) | Tier 16 | SQLite-authoritative persistence | 0.14 / Tier 16 | shipped |
+| 64 | Mandatory SQLite interface migration | [mandatory-sqlite-interface-migration.md](specs/mandatory-sqlite-interface-migration.md) | Tier 16 | SQLite-authoritative persistence, ADR 0021 | 0.14 / Tier 16 | shipped |
+| 65 | MCP default write access | [mcp-default-write.md](specs/mcp-default-write.md) | Tier 17 | MCP server, stored knowledge, SQLite persistence | 0.14 / Tier 17 | shipped |
+| 66 | Hybrid search with keyword | [hybrid-search-keyword.md](specs/hybrid-search-keyword.md) | Tier 17 | keyword/fuzzy/BM25 search, explain, calibration | 0.14 / Tier 17 | shipped |
+| 67 | MCP tool surface consolidation | [mcp-tool-surface.md](specs/mcp-tool-surface.md) | Tier 17 | MCP server, resources, agent tool selection | 0.14 / Tier 17 | shipped |
 
 Rules:
 
@@ -592,7 +593,7 @@ minor or patch release, with no open `confirmed-defect` issue in `prulloac/weave
 repository accepts issues; the other product repositories are closed and point here. The full rule,
 supported issue types and triage timeline are in
 [1.0 Stability Gate and Issue Policy](specs/stability-gate.md). The current window started on
-**2026-11-25**, the date `v0.13.0` was published; the earliest 1.0.0 date is **2026-12-25**. Every
+**2026-12-21**, the date `v0.14.0` was published; the earliest 1.0.0 date is **2027-01-20**. Every
 new minor or patch release resets the window to its publication date.
 
 ### Quality gates
