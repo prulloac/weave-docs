@@ -56,6 +56,7 @@ maturity only.
 | [MCP Default Write Access](mcp-default-write.md) | draft | — | 65 |
 | [Hybrid Search with Keyword](hybrid-search-keyword.md) | draft | — | 66 |
 | [MCP Tool Surface Consolidation](mcp-tool-surface.md) | draft | — | 67 |
+| [Knowledge UI Integration](knowledge-ui-integration.md) | stable | — | 68 |
 
 ## Ownership rules
 

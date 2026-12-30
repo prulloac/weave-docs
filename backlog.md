@@ -402,6 +402,18 @@ aliases still callable. ADRs 0023 and 0024 are accepted decisions.
 | Hybrid search with keyword: make hybrid the default mode and blend keyword, normalized BM25 and fuzzy with calibration/explain updates | [hybrid-search-keyword.md](specs/hybrid-search-keyword.md) | - | x | x | x | green |
 | MCP tool surface consolidation: task-oriented read tools, resources for catalog data, one graph tool and evaluation before legacy removal | [mcp-tool-surface.md](specs/mcp-tool-surface.md) | - | x | x | x | green |
 
+## Tier 18 — Knowledge UI and MCP schema compliance
+
+Defect fix and draft integration specification to let host clients (such as Navi) retire separate
+local `weave_docs` tables and use Weave's `index.db` as the single source of truth. The draft spec
+needs open-question resolution and owner approval before `weave` implementation starts. The defect
+report targets `prulloac/weave` per [1.0 Stability Gate and Issue Policy](specs/stability-gate.md).
+
+| Feature | Spec | PR | Spec | BDD | TDD | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| Defect: `weave_list` (and legacy alias `weave_sources`) returns a top-level JSON array in MCP `structuredContent` instead of an object/record; rejected by `@modelcontextprotocol/client` (`v0.14.0`, `30fb71d`) | [mcp-server.md](specs/mcp-server.md) | - | x | x | x | green |
+| Knowledge UI integration: scoping (`global`/`workspace`), source attribution, per-document sensitivity masking with explicit `reveal`, cursor-paginated filtered `weave_list`, heading-aware chunks, metadata-only updates, content redaction, soft-delete/restore, append-only audit log and change signals | [knowledge-ui-integration.md](specs/knowledge-ui-integration.md) | - | x | - | x | green |
+
 ## Cross-cutting
 
 - [x] Knowledge corpus: vision + related concepts (`knowledge/`)
@@ -533,6 +545,8 @@ migration work that the existing contracts already allow.
 | Tier 17: MCP default write access | [mcp-default-write.md](specs/mcp-default-write.md) | [ADR 0023](architecture/adr/0023-mcp-write-default.md) accepted | Implemented: `weave_store` default on single-bundle SQLite servers, `--read-only` opt-out, deprecated `--allow-write` no-op, workspace/multi-source read-only |
 | Tier 17: hybrid search with keyword | [hybrid-search-keyword.md](specs/hybrid-search-keyword.md) | [ADR 0024](architecture/adr/0024-hybrid-search-keyword.md) accepted | Implemented: default/explicit hybrid = 0.20 keyword + 0.40 BM25 + 0.40 fuzzy, keyword/lexical/fuzzy explain evidence, recalibrated baselines |
 | Tier 17: MCP tool surface consolidation | [mcp-tool-surface.md](specs/mcp-tool-surface.md) | none | Implemented: target 6-tool surface + default store, `weave_graph`, `weave://contract`/sources resources, legacy aliases callable; agent selection evaluation pending before alias removal |
+| Tier 18: MCP `structuredContent` array defect (`weave_list`, `weave_sources`) | amend [mcp-server.md](specs/mcp-server.md) and [mcp-tool-surface.md](specs/mcp-tool-surface.md) | none | Reported against `v0.14.0` (`30fb71d`); wrap `weave_list` in `{"items": [...]}` and `weave_sources` in `{"sources": [...]}`; landing a `confirmed-defect` fix resets the 1.0 stability window |
+| Tier 18: Knowledge UI integration | [knowledge-ui-integration.md](specs/knowledge-ui-integration.md) | none | Stable spec (Q1–Q7 resolved: schema v16, dedicated tools, `items` wrapper, dual sensitivity gates, revision cursor + optional MCP notification, single-bundle DB); ready for `weave` BDD/TDD work |
 
 ### Dependencies
 

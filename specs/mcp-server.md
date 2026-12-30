@@ -132,7 +132,7 @@ The advertised target surface is:
 | `weave_search` | `query`, `mode?`, `top_k?` | `SearchResponse` |
 | `weave_explain` | `query`, `id?`, `mode?`, `top_k?` | `ExplainResult` |
 | `weave_show` | `id` | `ShowResult` |
-| `weave_list` | `types?`, `tags?`, `status?`, `limit?` | `ListResults` |
+| `weave_list` | `types?`, `tags?`, `status?`, `limit?` | `{"items": ListResult[]}` |
 | `weave_graph` | `operation?` (`neighbors` default, `path`, `backlinks`), operation fields | `RelateResult`, `PathResult` or `BacklinksResult` |
 | `weave_audit` | `fail_on?`, `verify_keys?` | `AuditReport` |
 | `weave_store` | `content`, `type`, `keywords`, optional metadata | `StoreResult` (write-enabled single-bundle servers only) |

@@ -289,6 +289,7 @@ is the completeness check: no feature is considered planned until it appears her
 | 65 | MCP default write access | [mcp-default-write.md](specs/mcp-default-write.md) | Tier 17 | MCP server, stored knowledge, SQLite persistence | 0.14 / Tier 17 | shipped |
 | 66 | Hybrid search with keyword | [hybrid-search-keyword.md](specs/hybrid-search-keyword.md) | Tier 17 | keyword/fuzzy/BM25 search, explain, calibration | 0.14 / Tier 17 | shipped |
 | 67 | MCP tool surface consolidation | [mcp-tool-surface.md](specs/mcp-tool-surface.md) | Tier 17 | MCP server, resources, agent tool selection | 0.14 / Tier 17 | shipped |
+| 68 | Knowledge UI integration | [knowledge-ui-integration.md](specs/knowledge-ui-integration.md) | Tier 18 | stored knowledge, SQLite persistence, MCP server, privacy | Tier 18 | planned |
 
 Rules:
 
