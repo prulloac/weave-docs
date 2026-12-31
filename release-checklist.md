@@ -2,7 +2,24 @@
 
 This checklist records the release state. Tag and publish steps are owner actions.
 
-# v0.15.0 (current pre-1.0 release)
+# v0.15.1 (current pre-1.0 release)
+
+## Complete
+
+- [x] Tagged and pushed `v0.15.1` on `weave` (`1732920`); includes Dependabot security update `golang.org/x/text` `0.14.0 -> 0.39.0` (`01558e6`), refreshed 3-sample 10k perf baseline, retired `WEAVE-B-SPACE-ZSTD-RATIO`, and stripped perf binary build.
+- [ ] Release workflow triggered by tag push; verify draft release and artifacts once complete.
+
+## 1.0 stability window
+
+- [x] Window reset on **2026-12-31**, the date `v0.15.1` was tagged; every new minor or patch release resets the window.
+- [x] Earliest possible `v1.0.0`: **2027-01-30**.
+- [x] Confirmed defects declared since the window started: **none**.
+- [ ] No `confirmed-defect` issue remains open on the evaluation date.
+- [ ] 30 consecutive days completed without a defect or a new minor or patch release reset.
+
+---
+
+# v0.15.0 (previous pre-1.0 release)
 
 ## Complete
 

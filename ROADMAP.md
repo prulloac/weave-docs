@@ -2,7 +2,7 @@
 
 > Weave loads OKF bundles into a required persistent SQLite index, relates documents as a graph, and answers calibrated keyword, BM25 and fuzzy top-K searches through a Go CLI.
 
-Status: **v0.15.0 is the current pre-1.0 release for `weave`.** `weave-git` v0.12.0 remains the
+Status: **v0.15.1 is the current pre-1.0 release for `weave`.** `weave-git` v0.12.0 remains the
 current git provider; `weave-code` remains at v0.11.0, `weave-ai` at v0.9.0, and `weave-codec-lz4`
 and `weave-image` at v0.8.0. The tag and publish record lives in
 [release-checklist.md](release-checklist.md). The core engine, introspection commands, mandatory
