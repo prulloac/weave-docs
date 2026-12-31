@@ -2,7 +2,7 @@
 
 > Weave loads OKF bundles into a required persistent SQLite index, relates documents as a graph, and answers calibrated keyword, BM25 and fuzzy top-K searches through a Go CLI.
 
-Status: **v0.14.0 is the current pre-1.0 release for `weave`.** `weave-git` v0.12.0 remains the
+Status: **v0.15.0 is the current pre-1.0 release for `weave`.** `weave-git` v0.12.0 remains the
 current git provider; `weave-code` remains at v0.11.0, `weave-ai` at v0.9.0, and `weave-codec-lz4`
 and `weave-image` at v0.8.0. The tag and publish record lives in
 [release-checklist.md](release-checklist.md). The core engine, introspection commands, mandatory
@@ -594,7 +594,7 @@ minor or patch release, with no open `confirmed-defect` issue in `prulloac/weave
 repository accepts issues; the other product repositories are closed and point here. The full rule,
 supported issue types and triage timeline are in
 [1.0 Stability Gate and Issue Policy](specs/stability-gate.md). The current window started on
-**2026-12-21**, the date `v0.14.0` was published; the earliest 1.0.0 date is **2027-01-20**. Every
+**2026-12-31**, the date `v0.15.0` was tagged; the earliest 1.0.0 date is **2027-01-30**. Every
 new minor or patch release resets the window to its publication date.
 
 ### Quality gates

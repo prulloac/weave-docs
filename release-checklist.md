@@ -2,7 +2,25 @@
 
 This checklist records the release state. Tag and publish steps are owner actions.
 
-# v0.14.0 (current pre-1.0 release)
+# v0.15.0 (current pre-1.0 release)
+
+## Complete
+
+- [x] Tagged and pushed `v0.15.0` on `weave` (`fdc4e55`); `weave-git` remains at v0.12.0.
+- [x] Built and smoke-tested local `darwin/arm64` binary `weave/dist/weave` reporting `v0.15.0`.
+- [x] Implemented Tier 18 Knowledge UI integration (SQLite schema v16, scoping, sensitivity masking with `reveal`, heading-aware chunks, metadata-only `weave_update` including `status`, `weave_redact`, `weave_delete`/`weave_restore`, `weave_audit_log`, `weave_changes`, optional MCP `notifications/resources/updated`), wrapped `weave_list`/`weave_sources` MCP `structuredContent` as JSON objects (`items` / `sources`), and added canonical link docs + optional `links` parameter on `weave_store`.
+
+## 1.0 stability window
+
+- [x] Window reset on **2026-12-31**, the date `v0.15.0` was tagged; every new minor or patch release resets the window.
+- [x] Earliest possible `v1.0.0`: **2027-01-30**.
+- [x] Confirmed defects declared since the window started: **none**.
+- [ ] No `confirmed-defect` issue remains open on the evaluation date.
+- [ ] 30 consecutive days completed without a defect or a new minor or patch release reset.
+
+---
+
+# v0.14.0 (previous pre-1.0 release)
 
 ## Complete
 
