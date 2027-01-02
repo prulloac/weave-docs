@@ -20,8 +20,8 @@ status: stable
 
 This ships in **0.7**. It does not change the default ranking.
 
-Weave already supports a lightweight reranker: `weave search --rerank <name>` sends the query and
-the current top-K candidate IDs and scores to a `weave-<name>` process, then blends the returned
+Kumonosu already supports a lightweight reranker: `kumonosu search --rerank <name>` sends the query and
+the current top-K candidate IDs and scores to a `kumonosu-<name>` process, then blends the returned
 score at a fixed `0.5 / 0.5` weight. That contract is intentionally narrow: the extension cannot see
 document context, cannot broaden the candidate set and cannot choose the blend.
 
@@ -49,7 +49,7 @@ Non-goals:
 
 ## 2. Compatibility
 
-- `weave.cli/v1` remains authoritative. New message types, request fields, response fields and hit
+- `kumonosu.cli/v1` remains authoritative. New message types, request fields, response fields and hit
   fields are additive.
 - The shipped `--rerank` path is unchanged: same request shape, fixed `0.5 / 0.5` blend, same
   fallback behavior.
@@ -58,7 +58,7 @@ Non-goals:
 - Old consumers ignore the optional `scorer_score` field.
 - Existing contract goldens and calibration baselines must remain unchanged when `--scorer` is
   absent.
-- A scorer extension is an executable named `weave-<name>` discovered by the existing rules in
+- A scorer extension is an executable named `kumonosu-<name>` discovered by the existing rules in
   [`extension-ipc.md`](extension-ipc.md).
 
 ## 3. Contracts
@@ -73,13 +73,13 @@ Non-goals:
 - Default timeout is **10 seconds** for a scorer. `--timeout` overrides it.
 - Request frame limit is **8 MiB**; response frame limit is **1 MiB**. Exceeding either is
   `EXTENSION_PROTOCOL`.
-- The scorer never receives write access through Weave; it must not modify the bundle or database.
+- The scorer never receives write access through Kumonosu; it must not modify the bundle or database.
 
 ### 3.2 Scorer request
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "type": "scorer_request",
   "query": "zero cgo database",
   "mode": "hybrid",
@@ -109,7 +109,7 @@ Fields:
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `v` | yes | `weave.cli/v1` |
+| `v` | yes | `kumonosu.cli/v1` |
 | `type` | yes | `scorer_request` |
 | `query` | yes | Original query string |
 | `mode` | yes | `keyword`, `fuzzy`, `hybrid` or `bm25` |
@@ -135,7 +135,7 @@ the contract.
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "ranked_candidates": [
     { "id": "docs/adr-004.md", "score": 0.95 },
     { "id": "docs/adr-003.md", "score": 0.40 }
@@ -147,7 +147,7 @@ Fields:
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `v` | yes | `weave.cli/v1` |
+| `v` | yes | `kumonosu.cli/v1` |
 | `ranked_candidates` | yes | Exactly one entry per request candidate |
 | `ranked_candidates[].id` | yes | A candidate ID from the request |
 | `ranked_candidates[].score` | yes | Finite number in `[0,1]` |
@@ -164,8 +164,8 @@ Rules:
 ### 3.4 CLI
 
 ```sh
-weave search <path> <query> --scorer <name> [--scorer-weight <0..1>] [--candidate-k <n>] [--timeout <d>] --json
-weave explain <path> <query> --scorer <name> [--scorer-weight <0..1>] [--candidate-k <n>] [--timeout <d>] --json
+kumonosu search <path> <query> --scorer <name> [--scorer-weight <0..1>] [--candidate-k <n>] [--timeout <d>] --json
+kumonosu explain <path> <query> --scorer <name> [--scorer-weight <0..1>] [--candidate-k <n>] [--timeout <d>] --json
 ```
 
 - `--scorer` names one extension. The name follows the extension naming rules.
@@ -178,7 +178,7 @@ weave explain <path> <query> --scorer <name> [--scorer-weight <0..1>] [--candida
 - A missing or invalid scorer fails before search output with `EXTENSION_NOT_FOUND`, exit `2`.
 - A scorer failure, timeout or protocol violation keeps the core results unchanged, emits one
   stderr warning and exits `0`.
-- JSON stdout remains one `weave.cli/v1` envelope. A successful response adds:
+- JSON stdout remains one `kumonosu.cli/v1` envelope. A successful response adds:
 
 ```json
 {
@@ -194,7 +194,7 @@ and each hit may carry `scorer_score`.
 
 ### 3.5 Explain
 
-`weave explain` accepts the same scorer flags. When a scorer is active, the result includes:
+`kumonosu explain` accepts the same scorer flags. When a scorer is active, the result includes:
 
 - `core_score`: the score from the selected mode;
 - `scorer_score`: the score returned by the extension;
@@ -206,7 +206,7 @@ The existing keyword, lexical, fuzzy and hybrid evidence remains unchanged. A sc
 
 ### 3.6 Contract additions
 
-The following optional fields are additive to `weave.contract/v1`:
+The following optional fields are additive to `kumonosu.contract/v1`:
 
 | Type | Field | Meaning |
 | --- | --- | --- |
@@ -284,7 +284,7 @@ CLI search --scorer --scorer-weight --candidate-k
   -> CLI/MCP response
 ```
 
-`weave explain --scorer` follows the same path but returns score evidence instead of a full hit
+`kumonosu explain --scorer` follows the same path but returns score evidence instead of a full hit
 list.
 
 ## 6. Validation and Errors
@@ -309,7 +309,7 @@ list.
 
 ## 7. Testing
 
-Behavior scenarios: [extension-scoring.md](https://github.com/prulloac/weave/blob/main/docs/bdd/extension-scoring.md).
+Behavior scenarios: [extension-scoring.md](https://github.com/prulloac/kumonosu/blob/main/docs/bdd/extension-scoring.md).
 
 - Unit tests for request construction, context bounds, privacy fields, score validation, weights
   `0`, `0.5` and `1`, candidate coverage and frame limits.
@@ -329,14 +329,14 @@ Behavior scenarios: [extension-scoring.md](https://github.com/prulloac/weave/blo
 
 ## 8. Acceptance Criteria
 
-1. `weave search --scorer` invokes a discovered `weave-<name>` with the documented context.
+1. `kumonosu search --scorer` invokes a discovered `kumonosu-<name>` with the documented context.
 2. `--scorer-weight 0` returns the exact core result without invoking the extension.
 3. `--scorer-weight 1` orders the candidate set only by scorer scores.
 4. `--candidate-k` controls the candidate set and the final response is truncated to `top_k`.
 5. The scorer response must cover exactly the request set; every violation falls back safely.
 6. Encrypted content and raw frontmatter never appear in the scorer request.
 7. `scorer_score` and scorer metadata are additive and absent without `--scorer`.
-8. `weave explain --scorer` reports core, scorer and final scores.
+8. `kumonosu explain --scorer` reports core, scorer and final scores.
 9. Existing `--rerank`, default search output, contract goldens and calibration remain unchanged.
 10. A missing scorer exits `2`; a failed scorer exits `0` with core results and one warning.
 11. CLI help, README, spec index and backlog describe the 0.7 feature.
@@ -356,8 +356,8 @@ Each slice is a separate stacked PR. S1 must not change default output or `--rer
 
 ## 10. Decisions and Open Questions
 
-- **MCP:** decided CLI-only for the first slice. Wiring `scorer` into `weave_search` and
-  `weave_explain` needs a separate additive tool-schema change.
+- **MCP:** decided CLI-only for the first slice. Wiring `scorer` into `kumonosu_search` and
+  `kumonosu_explain` needs a separate additive tool-schema change.
 - Should a future retrieval extension be allowed to propose candidate filters, or is core-mode
   candidate generation the permanent boundary?
 - Should scorers be allowed to return an optional explanation string, or is numeric evidence
@@ -368,7 +368,7 @@ Each slice is a separate stacked PR. S1 must not change default output or `--rer
 - [Extension Subprocess IPC](extension-ipc.md) — discovery, transport and the shipped reranker
 - [Keyword + Fuzzy Search](keyword-fuzzy-search.md) — core keyword/fuzzy ranking
 - [BM25 Ranking](bm25-ranking.md) — lexical ranking and normalization
-- [Weave Explain](weave-explain.md) — score evidence
+- [Kumonosu Explain](kumonosu-explain.md) — score evidence
 - [Privacy Directives](privacy-directives.md) — masked snippets and encrypted content
 - [Optimization Program](optimization.md) — performance work
 - [Roadmap](../ROADMAP.md) — feature register

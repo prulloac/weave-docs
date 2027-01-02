@@ -1,4 +1,4 @@
-"""Shared metadata and paths for the Weave HTML documentation site."""
+"""Shared metadata and paths for the Kumonosu HTML documentation site."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = ROOT / "html-src"
 OUT_DIR = ROOT / "html"
 
-SNAPSHOT = "weave dd51591 · docs 4760e21"
+SNAPSHOT = "kumonosu dd51591 · docs 4760e21"
 UPDATED = "19 December 2026"
 
 PAGES = [
@@ -16,28 +16,28 @@ PAGES = [
         "slug": "index",
         "group": "Start",
         "nav": "Overview",
-        "title": "Weave Documentation",
-        "lede": "A local-first related-document database for OKF bundles — understand what Weave does, how it works under the hood, and how to put it to work.",
+        "title": "Kumonosu Documentation",
+        "lede": "A local-first related-document database for OKF bundles — understand what Kumonosu does, how it works under the hood, and how to put it to work.",
     },
     {
         "slug": "getting-started",
         "group": "Start",
         "nav": "Getting started",
-        "title": "Getting started with Weave",
+        "title": "Getting started with Kumonosu",
         "lede": "Install one static binary, ingest a bundle of Markdown documents, and go from a folder of notes to calibrated search results in two commands.",
     },
     {
         "slug": "capabilities",
         "group": "Start",
         "nav": "Capabilities",
-        "title": "What Weave can do",
+        "title": "What Kumonosu can do",
         "lede": "From OKF parsing and weighted search to persistent storage, privacy directives, code analysis and MCP integration — a map of shipped capabilities and the problems they solve.",
     },
     {
         "slug": "architecture",
         "group": "Understand",
         "nav": "Architecture",
-        "title": "How Weave is built",
+        "title": "How Kumonosu is built",
         "lede": "A single static CLI wrapped around a transport-neutral operations core, a local engine, pure-Go SQLite storage and optional subprocess extensions.",
     },
     {
@@ -59,14 +59,14 @@ PAGES = [
         "group": "Extend & integrate",
         "nav": "Extensions",
         "title": "Extension ecosystem",
-        "lede": "Weave stays small by running optional capabilities as standalone weave-<name> subprocesses: enrichment, reranking, scoring, tokenizers, codecs, embeddings, source providers and crypto providers.",
+        "lede": "Kumonosu stays small by running optional capabilities as standalone kumonosu-<name> subprocesses: enrichment, reranking, scoring, tokenizers, codecs, embeddings, source providers and crypto providers.",
     },
     {
         "slug": "mcp",
         "group": "Extend & integrate",
         "nav": "MCP server",
         "title": "MCP server and agent integration",
-        "lede": "Expose Weave's read-only knowledge operations — plus opt-in stored knowledge writes and sensitive access — to agents over stdio or TCP.",
+        "lede": "Expose Kumonosu's read-only knowledge operations — plus opt-in stored knowledge writes and sensitive access — to agents over stdio or TCP.",
     },
     {
         "slug": "guides",

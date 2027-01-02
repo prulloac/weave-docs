@@ -1,7 +1,7 @@
 ---
 type: research
 title: "User Experience of Local-First CLI Tools"
-description: "Current practice for help, configuration, errors, safety, machine output and privacy in local-first CLIs, applied to Weave's command surface."
+description: "Current practice for help, configuration, errors, safety, machine output and privacy in local-first CLIs, applied to Kumonosu's command surface."
 tags:
   - "research"
   - "ux"
@@ -17,7 +17,7 @@ status: draft
 
 ## Executive summary
 
-Weave's base is strong: deterministic `weave.cli/v1` envelopes, documented `0/1/2/3` exit codes,
+Kumonosu's base is strong: deterministic `kumonosu.cli/v1` envelopes, documented `0/1/2/3` exit codes,
 `config show` with per-key sources, and distinct `--yes`/`--force` semantics. Execution lags: help
 still says "mount", command help is a one-line stub, human errors omit stable codes, and human/JSON
 exits diverge for ingest and sync errors. Prioritize help, error/exit parity, dry-run safety and
@@ -50,25 +50,25 @@ config polish.
 5. **Safety and accessibility are explicit.** Prompt only on a TTY, split `--yes` from `--force`,
    offer dry-run; no color-only meaning, no spinner off-TTY, ASCII fallback for `→`/`·`.
 
-## Applicability to Weave
+## Applicability to Kumonosu
 
-**Help and grammar (must).** `weave --help` says "mount"; usage lines exceed 200 chars;
-`weave search --help` is a stub; no `help search`, examples or exit-code topic. Parser rejects
-`--db=/tmp/x.db` and `weave --json search`, and `weave config --help` errors. Rewrite the top level
-into task groups with the onboarding pair (`weave ingest ~/notes`;
-`weave search ~/notes "token rotation"`), add per-command help, topics and a man page, and accept both
+**Help and grammar (must).** `kumonosu --help` says "mount"; usage lines exceed 200 chars;
+`kumonosu search --help` is a stub; no `help search`, examples or exit-code topic. Parser rejects
+`--db=/tmp/x.db` and `kumonosu --json search`, and `kumonosu config --help` errors. Rewrite the top level
+into task groups with the onboarding pair (`kumonosu ingest ~/notes`;
+`kumonosu search ~/notes "token rotation"`), add per-command help, topics and a man page, and accept both
 option forms plus global flags on either side.
 
 **Configuration (should).** `config show` reports sources, but only `XDG_CONFIG_HOME` is honored; the
-DB is `~/.weave/index.db`; `defaultConfigPath` checks Windows `AppData` on Unix; there
-is no project `.weave/config.yaml`; `WEAVE_CONFIG` is undocumented; `config show --json` is untyped.
+DB is `~/.kumonosu/index.db`; `defaultConfigPath` checks Windows `AppData` on Unix; there
+is no project `.kumonosu/config.yaml`; `KUMONOSU_CONFIG` is undocumented; `config show --json` is untyped.
 Use `os.UserConfigDir`/`UserCacheDir`, put state under `XDG_STATE_HOME` with migration, add project
 precedence and `config get|set|edit`.
 
 **Errors and exit codes (must).** JSON has codes and `BUNDLE_NOT_INDEXED` has an ingest hint, but human
 output prints only the message. `CONFIG_INVALID`, `EXTENSION_NOT_FOUND` and `PRIVACY_KEY_UNAVAILABLE`
-lack file, path and key detail; `weave extensions list` and `weave show --decrypt` should name search
-paths, key id and provider. Add a code/exit/hint/docs table, print `weave: CODE: message` plus
+lack file, path and key detail; `kumonosu extensions list` and `kumonosu show --decrypt` should name search
+paths, key id and provider. Add a code/exit/hint/docs table, print `kumonosu: CODE: message` plus
 `hint:`, expose it in `contract --json`, and fix parity: human ingest/sync returns 0 when
 `report.Errors > 0`; empty
 `list` exits 1 but `backlinks` exits 0; watch Ctrl-C exits 0; cancelled export exits 2 — normalize both
@@ -80,12 +80,12 @@ rebuild, sync and export, `--no-input`, and typed `--confirm <path>` before raw 
 **Feedback, onboarding and privacy (should).** A 10k ingest can take 30 s; add progress
 on stderr, quiet/verbose, a watch banner, a pager and completion. Empty `list` should be 0 with a
 hint; search no-match stays 1. State "no telemetry, no network by default"; show data paths; prefer
-0600 `security.yaml` or a key file over `WEAVE_KEY_*`; AI prints its endpoint and requires
+0600 `security.yaml` or a key file over `KUMONOSU_KEY_*`; AI prints its endpoint and requires
 `privacy.ai.send` consent.
 
 ## Recommended practices
 
-| Priority | Practice | Weave move |
+| Priority | Practice | Kumonosu move |
 | --- | --- | --- |
 | Must | Help and error/exit contract | Task groups, topics, code/hint/docs, 130 on cancel |
 | Must | Dry-run and non-TTY safety | All write commands; `--no-input`; no hidden prompts |

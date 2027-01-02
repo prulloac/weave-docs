@@ -18,13 +18,13 @@ status: draft
 
 ## Purpose
 
-The operations layer defines what Weave can do independently of transport. The CLI and
-`weave mcp` both use it without changing engine semantics.
+The operations layer defines what Kumonosu can do independently of transport. The CLI and
+`kumonosu mcp` both use it without changing engine semantics.
 
 ```text
 engine/operations
    ↑            ↑
-cmd/weave     weave mcp
+cmd/kumonosu     kumonosu mcp
 (CLI)         (stdio/TCP, MCP tools)
 ```
 
@@ -93,8 +93,8 @@ Success:
 
 ```json
 {
-  "contract": "weave.contract/v1",
-  "cli": "weave.cli/v1",
+  "contract": "kumonosu.contract/v1",
+  "cli": "kumonosu.cli/v1",
   "ok": true,
   "result": {}
 }
@@ -104,8 +104,8 @@ Failure:
 
 ```json
 {
-  "contract": "weave.contract/v1",
-  "cli": "weave.cli/v1",
+  "contract": "kumonosu.contract/v1",
+  "cli": "kumonosu.cli/v1",
   "ok": false,
   "error": {
     "code": "CONCEPT_NOT_FOUND",
@@ -135,7 +135,7 @@ CLI exit classes:
 | 2 | Usage error, invalid parameters, confirmation required |
 | 3 | Permission, privacy key or decryption failure |
 
-`weave contract --json` lists these codes; the owning spec defines when each is returned.
+`kumonosu contract --json` lists these codes; the owning spec defines when each is returned.
 
 | Code | Class | Owning spec |
 | --- | --- | --- |

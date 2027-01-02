@@ -24,8 +24,8 @@ and the [Embeddings specification](../../specs/embeddings.md).
 
 ## Context
 
-Weave v1.0 search is keyword, fuzzy, hybrid and BM25. It has no semantic or vector search.
-`weave-ai` is text-only and has no embedding request. SQLite has no native vector type or vector
+Kumonosu v1.0 search is keyword, fuzzy, hybrid and BM25. It has no semantic or vector search.
+`kumonosu-ai` is text-only and has no embedding request. SQLite has no native vector type or vector
 index. The obvious extension, `sqlite-vec`, is a C library; loading it as a native SQLite extension
 would require CGO or a different SQLite driver and would break the static, CGO-free release model.
 
@@ -43,7 +43,7 @@ Deferring the vector index would force a later migration of stored embeddings an
 | D5 | Use `modernc.org/sqlite/vec`, not a native C extension or WASM driver |
 | D6 | `vec0` rows use `doc_key` as a global primary key, `bundle_root` as partition, and metadata for `doc_id`/`content_hash` |
 | D7 | Writes and deletes maintain both the source table and the `vec0` index in one transaction |
-| D8 | `weave-ai` gains an embedding request; `weave search --mode semantic` uses it |
+| D8 | `kumonosu-ai` gains an embedding request; `kumonosu search --mode semantic` uses it |
 | D9 | Text embeddings ship first; image, video and audio spaces use the same model later |
 
 ## D1 — First-class embeddings
@@ -183,20 +183,20 @@ includes `vec0` rows.
 
 ### Decision
 
-`weave-ai` adds:
+`kumonosu-ai` adds:
 
 - `embedding_request` with text, optional media type and model;
 - `embedding_response` with model, dimension and base64 float32 vector;
 - an embedder role selected by `--with-embedder ai`.
 
-`weave search --mode semantic` embeds the query through the configured embedder, queries the active
+`kumonosu search --mode semantic` embeds the query through the configured embedder, queries the active
 space, and joins results back to documents. Missing embedder or index is a clear error; existing
 search modes are unchanged.
 
 ### Rationale
 
 The query and documents must be embedded by the same model. A generic embedder role keeps
-`weave-ai` first-class without hardcoding AI in core search.
+`kumonosu-ai` first-class without hardcoding AI in core search.
 
 ## D9 — Text first, other spaces later
 
@@ -219,10 +219,10 @@ text. Multimodal embedding models can be added without schema changes.
 
 - Schema version 7 adds `document_embeddings` and `embedding_indexes`; `vec0` tables are created
   dynamically by core.
-- `weave` imports `modernc.org/sqlite/vec`; release binaries grow slightly, but remain CGO-free.
+- `kumonosu` imports `modernc.org/sqlite/vec`; release binaries grow slightly, but remain CGO-free.
 - sqlite-vec is pre-v1; the durable source table allows a rebuild if its format changes.
 - A third-party notice is required for sqlite-vec.
-- `vec0` tables require the extension; the `weave` binary always loads it, but plain `sqlite3` tools
+- `vec0` tables require the extension; the `kumonosu` binary always loads it, but plain `sqlite3` tools
   may need sqlite-vec for vector tables.
 - Semantic search requires persistent storage and an embedder; `--no-db` does not support it.
 - Text embeddings are not exported as bundle content; they are derived and can be rebuilt.
@@ -245,6 +245,6 @@ text. Multimodal embedding models can be added without schema changes.
 - [Generic Blob Assets specification](../../specs/blob-assets.md)
 - [ADR 0004: Generic Blob Assets and Content Metadata](0004-generic-blob-assets-and-content-metadata.md)
 - [Extension Subprocess IPC specification](../../specs/extension-ipc.md)
-- [Weave AI Extension specification](../../specs/weave-ai-plugin.md)
+- [Kumonosu AI Extension specification](../../specs/kumonosu-ai-plugin.md)
 - [Storage & Sync specification](../../specs/storage-and-sync.md)
 - [ROADMAP](../../ROADMAP.md)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the static Weave HTML documentation from html-src fragments."""
+"""Build the static Kumonosu HTML documentation from html-src fragments."""
 
 from __future__ import annotations
 
@@ -274,9 +274,9 @@ def render_page(page: dict, index: int) -> tuple[str, list[dict]]:
         )
 
     title_full = (
-        "Weave Documentation — local-first OKF knowledge base"
+        "Kumonosu Documentation — local-first OKF knowledge base"
         if page["slug"] == "index"
-        else f'{page["title"]} · Weave Documentation'
+        else f'{page["title"]} · Kumonosu Documentation'
     )
     document = f'''<!doctype html>
 <html lang="en">
@@ -291,7 +291,7 @@ def render_page(page: dict, index: int) -> tuple[str, list[dict]]:
     (function () {{
       document.documentElement.classList.add("js");
       try {{
-        var stored = localStorage.getItem("weave-docs-theme");
+        var stored = localStorage.getItem("kumonosu-docs-theme");
         var theme = stored === "light" || stored === "dark" ? stored :
           (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
         document.documentElement.dataset.theme = theme;
@@ -306,10 +306,10 @@ def render_page(page: dict, index: int) -> tuple[str, list[dict]]:
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="site-shell">
   <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
-    <a class="brand" href="index.html" aria-label="Weave documentation home">
+    <a class="brand" href="index.html" aria-label="Kumonosu documentation home">
       <span class="brand-mark">{BRAND_SVG}</span>
       <span class="brand-text">
-        <span class="brand-name">Weave</span>
+        <span class="brand-name">Kumonosu</span>
         <span class="brand-sub">Documentation</span>
       </span>
     </a>
@@ -367,8 +367,8 @@ def render_page(page: dict, index: int) -> tuple[str, list[dict]]:
         {next_html}
       </nav>
       <footer class="site-footer">
-        <p><strong>Weave documentation</strong> · Snapshot {html.escape(SNAPSHOT)} · Updated {html.escape(UPDATED)}. This site runs entirely offline.</p>
-        <p>Behavioral contracts live in <a href="https://github.com/prulloac/weave-docs/tree/main/specs">weave-docs/specs</a>; implementation and tests live in <a href="https://github.com/prulloac/weave">prulloac/weave</a>. Report documentation issues in the Weave issue tracker.</p>
+        <p><strong>Kumonosu documentation</strong> · Snapshot {html.escape(SNAPSHOT)} · Updated {html.escape(UPDATED)}. This site runs entirely offline.</p>
+        <p>Behavioral contracts live in <a href="https://github.com/prulloac/kumonosu-docs/tree/main/specs">kumonosu-docs/specs</a>; implementation and tests live in <a href="https://github.com/prulloac/kumonosu">prulloac/kumonosu</a>. Report documentation issues in the Kumonosu issue tracker.</p>
       </footer>
     </main>
   </div>
@@ -406,7 +406,7 @@ def main() -> int:
         destination = out_path(page["slug"])
         destination.write_text(document, encoding="utf-8")
         all_search.extend(entries)
-    search_js = "window.WEAVE_DOCS_SEARCH = " + json.dumps(all_search, ensure_ascii=False, separators=(",", ":")) + ";\n"
+    search_js = "window.KUMONOSU_DOCS_SEARCH = " + json.dumps(all_search, ensure_ascii=False, separators=(",", ":")) + ";\n"
     (OUT_DIR / "assets" / "search-index.js").write_text(search_js, encoding="utf-8")
     print(f"built {len(PAGES)} HTML pages and {len(all_search)} search entries into {OUT_DIR}")
     return 0

@@ -110,7 +110,7 @@ the cached read model; query responses are not cached as opaque result objects.
 
 ## Ownership
 
-Product paths below are relative to the `weave` repository. Documentation changes in `weave-docs`
+Product paths below are relative to the `kumonosu` repository. Documentation changes in `kumonosu-docs`
 are controller-owned and serialized.
 
 | Slice | Paths | Symbols | Notes |

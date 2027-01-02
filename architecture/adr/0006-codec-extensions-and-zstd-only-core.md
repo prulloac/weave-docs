@@ -40,9 +40,9 @@ database row must record which codec produced its bytes.
 | D1 | Text-readable content is stored in `body_raw` with NULL `body_codec` |
 | D2 | Binary blobs use zstd by default, always |
 | D3 | `none` and `zstd` are the only built-in codecs |
-| D4 | LZ4 moves to the first-party `weave-codec-lz4` extension |
-| D5 | Codec extensions are `weave-codec-<name>` subprocesses with raw byte pipes |
-| D6 | `weave codecs list` reports built-in and extension codecs |
+| D4 | LZ4 moves to the first-party `kumonosu-codec-lz4` extension |
+| D5 | Codec extensions are `kumonosu-codec-<name>` subprocesses with raw byte pipes |
+| D6 | `kumonosu codecs list` reports built-in and extension codecs |
 | D7 | `body_codec` stores the codec name per compressed row; retrieval requires that codec |
 | D8 | Explicit missing codecs fail before write; stored missing codecs fail reads with `CODEC_UNAVAILABLE` |
 | D9 | Codec extensions are trusted, bounded and never access the database |
@@ -95,11 +95,11 @@ Core ships `none` and `zstd`. It does not ship LZ4 or any other codec.
 The extension mechanism is now the owner of alternative codecs. Keeping LZ4 in core would leave two
 codec paths with different lifecycle, discovery and error behavior.
 
-## D4 — LZ4 becomes `weave-codec-lz4`
+## D4 — LZ4 becomes `kumonosu-codec-lz4`
 
 ### Decision
 
-Create a first-party `weave-codec-lz4` extension. `--codec lz4` resolves only when that extension is
+Create a first-party `kumonosu-codec-lz4` extension. `--codec lz4` resolves only when that extension is
 installed. Core drops `github.com/pierrec/lz4/v4`.
 
 ### Rationale
@@ -111,17 +111,17 @@ tested. It proves that a codec can move out of core without changing storage sem
 
 ### Decision
 
-`weave-codec-<name>` is a subprocess with two modes:
+`kumonosu-codec-<name>` is a subprocess with two modes:
 
 ```sh
-weave-codec-<name> compress
-weave-codec-<name> decompress
+kumonosu-codec-<name> compress
+kumonosu-codec-<name> decompress
 ```
 
 - Raw bytes on stdin, raw bytes on stdout.
 - Diagnostics on stderr.
 - Exit `0` on success; any other exit is a codec failure.
-- `weave-codec-<name> --describe --json` returns the capability manifest.
+- `kumonosu-codec-<name> --describe --json` returns the capability manifest.
 - One process per operation, like other extensions.
 
 ### Rationale
@@ -133,9 +133,9 @@ transport.
 
 ### Decision
 
-- Codec extensions are discovered in `<bundle>/.weave/bin/` and `$PATH`, with bundle-local precedence.
-- `weave codecs list [<path>] --json` returns built-ins and extensions.
-- `--codec <name>` resolves `none`/`zstd` first, then `weave-codec-<name>`.
+- Codec extensions are discovered in `<bundle>/.kumonosu/bin/` and `$PATH`, with bundle-local precedence.
+- `kumonosu codecs list [<path>] --json` returns built-ins and extensions.
+- `--codec <name>` resolves `none`/`zstd` first, then `kumonosu-codec-<name>`.
 - Text-readable content ignores `--codec` with a warning; text is always raw.
 
 ### Rationale
@@ -184,15 +184,15 @@ Schema v7 migration:
 1. Decompress existing text-readable rows into `body_raw`; leave `body_compressed`/`body_codec`
    NULL and backfill `size`/`stored_size`.
 2. Keep existing `zstd` binary rows as `zstd`.
-3. Existing LZ4 text rows require `weave-codec-lz4` to migrate. A missing codec aborts the migration
+3. Existing LZ4 text rows require `kumonosu-codec-lz4` to migrate. A missing codec aborts the migration
    with `CODEC_UNAVAILABLE`, leaves `user_version` unchanged and changes no rows.
 4. New binary rows use `zstd` unless `--codec` selects another codec.
 
 ## Consequences
 
 - Core drops the LZ4 dependency and the `lz4` built-in.
-- A first-party `weave-codec-lz4` repository/extension is required.
-- A database with extension-codec rows depends on those codecs; `weave codecs list` and `audit`
+- A first-party `kumonosu-codec-lz4` repository/extension is required.
+- A database with extension-codec rows depends on those codecs; `kumonosu codecs list` and `audit`
   surface missing codecs.
 - Text bodies grow because they are no longer compressed. Binary blobs may grow if zstd cannot help.
 - Compression spec, storage spec, BDD, roadmap and release notes change.

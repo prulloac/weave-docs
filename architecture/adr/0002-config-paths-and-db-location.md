@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision Record
 title: "ADR 0002: Configuration Paths, Database Location and Machine Output"
-description: "Uses platform config and cache directories, keeps the v1.0 database at ~/.weave/index.db, and pins additive machine output."
+description: "Uses platform config and cache directories, keeps the v1.0 database at ~/.kumonosu/index.db, and pins additive machine output."
 tags:
   - "architecture"
   - "adr"
@@ -24,12 +24,12 @@ and the [Configuration specification](../../specs/configuration.md).
 
 ## Context
 
-Configuration already supported a global YAML file, `WEAVE_*` variables and
-`weave config show|path|init`. Four problems remained:
+Configuration already supported a global YAML file, `KUMONOSU_*` variables and
+`kumonosu config show|path|init`. Four problems remained:
 
 - `defaultConfigPath` checked Windows `AppData` on every OS and only honored `XDG_CONFIG_HOME`.
 - the parse cache defaulted to `os.TempDir()`, which is not a durable user cache.
-- the database path (`~/.weave/index.db`) was never compared with an XDG state directory.
+- the database path (`~/.kumonosu/index.db`) was never compared with an XDG state directory.
 - `config show` returned untyped maps and no per-key origin, and `config init` stopped after
   writing the file.
 
@@ -42,22 +42,22 @@ compatibility policy, schemas and a regression check rather than informal stabil
 | --- | --- |
 | D1 | Resolve config with the platform config directory |
 | D2 | Resolve the parse cache with the platform cache directory |
-| D3 | Keep `~/.weave/index.db` as the v1.0 default database |
-| D4 | Defer project-local `.weave/config.yaml` until after GA |
+| D3 | Keep `~/.kumonosu/index.db` as the v1.0 default database |
+| D4 | Defer project-local `.kumonosu/config.yaml` until after GA |
 | D5 | Type config results, add `config get`, and print the next command after `init` |
-| D6 | Make `weave.cli/v1` output additive-only with schemas, goldens and a schema diff |
+| D6 | Make `kumonosu.cli/v1` output additive-only with schemas, goldens and a schema diff |
 
 ## D1 — Platform config directory
 
 ### Decision
 
 - `--config <file>` wins.
-- `WEAVE_CONFIG` wins next.
+- `KUMONOSU_CONFIG` wins next.
 - On Linux and other Unix systems, an **absolute** `XDG_CONFIG_HOME` resolves
-  `$XDG_CONFIG_HOME/weave/config.yaml`; a relative value is ignored as the XDG specification
-  requires, falling back to `~/.config/weave/config.yaml`.
-- Windows uses `%AppData%\weave\config.yaml`; macOS uses
-  `~/Library/Application Support/weave/config.yaml`. Both come from `os.UserConfigDir`, not a
+  `$XDG_CONFIG_HOME/kumonosu/config.yaml`; a relative value is ignored as the XDG specification
+  requires, falling back to `~/.config/kumonosu/config.yaml`.
+- Windows uses `%AppData%\kumonosu\config.yaml`; macOS uses
+  `~/Library/Application Support/kumonosu/config.yaml`. Both come from `os.UserConfigDir`, not a
   hand-written `AppData` check.
 
 ### Consequences
@@ -69,8 +69,8 @@ non-error, and `--no-config` still disables file loading.
 
 ### Decision
 
-When `cache_dir` and `WEAVE_CACHE_DIR` are empty, the parse cache uses
-`os.UserCacheDir()/weave/okf`. On Linux that honors `XDG_CACHE_HOME` and otherwise uses
+When `cache_dir` and `KUMONOSU_CACHE_DIR` are empty, the parse cache uses
+`os.UserCacheDir()/kumonosu/okf`. On Linux that honors `XDG_CACHE_HOME` and otherwise uses
 `~/.cache`; Windows uses `%LocalAppData%`; macOS uses `~/Library/Caches`. If the platform cache
 directory cannot be resolved, the old temporary directory remains the fallback.
 
@@ -83,12 +83,12 @@ cache directories are unchanged.
 
 ### Decision
 
-v1.0 keeps the bundle-scoped SQLite default at `~/.weave/index.db`.
+v1.0 keeps the bundle-scoped SQLite default at `~/.kumonosu/index.db`.
 
-- `--db`, `WEAVE_DB` and the config file `db` key continue to override it.
+- `--db`, `KUMONOSU_DB` and the config file `db` key continue to override it.
 - No automatic move, copy or migration of an existing database happens in v1.0.
-- An XDG state directory (`$XDG_STATE_HOME/weave/index.db` or
-  `~/.local/state/weave/index.db`) is **not** adopted in v1.0.
+- An XDG state directory (`$XDG_STATE_HOME/kumonosu/index.db` or
+  `~/.local/state/kumonosu/index.db`) is **not** adopted in v1.0.
 
 ### Rationale
 
@@ -100,14 +100,14 @@ record.
 
 ### Consequences
 
-`XDG_STATE_HOME` is not used for storage in v1.0. `weave config show` reports the effective
-database path and `weave config get db` makes the value scriptable.
+`XDG_STATE_HOME` is not used for storage in v1.0. `kumonosu config show` reports the effective
+database path and `kumonosu config get db` makes the value scriptable.
 
 ## D4 — Project configuration
 
 ### Decision
 
-v1.0 keeps one global configuration file. A project-local `.weave/config.yaml` is deferred until
+v1.0 keeps one global configuration file. A project-local `.kumonosu/config.yaml` is deferred until
 after GA. Precedence remains explicit CLI flag, then environment, then file, then default.
 
 ### Rationale
@@ -120,33 +120,33 @@ the existing provenance output ambiguous.
 
 ### Decision
 
-- `weave config show --json` returns `config_path`, `exists` and typed entries with `key`, `value`,
+- `kumonosu config show --json` returns `config_path`, `exists` and typed entries with `key`, `value`,
   `source` and `origin`.
-- `weave config get <key> --json` returns one typed value with the same provenance fields.
-- `weave config path --json` returns `path` and `exists`.
-- `weave config init --json` returns `path`, `created` and `next_command`; human output ends with
-  `next: weave config show`.
+- `kumonosu config get <key> --json` returns one typed value with the same provenance fields.
+- `kumonosu config path --json` returns `path` and `exists`.
+- `kumonosu config init --json` returns `path`, `created` and `next_command`; human output ends with
+  `next: kumonosu config show`.
 
 `source` remains `default`, `file`, `env` or `flag`. `origin` names the exact file or environment
-variable, for example `file /home/user/.config/weave/config.yaml` or `env WEAVE_TOP_K`.
+variable, for example `file /home/user/.config/kumonosu/config.yaml` or `env KUMONOSU_TOP_K`.
 
 ### Consequences
 
 Existing scripts that read `config_path` and `entries[].source` keep working. New fields are
-additive. `config show` does not expose `WEAVE_KEY_*` values.
+additive. `config show` does not expose `KUMONOSU_KEY_*` values.
 
 ## D6 — Additive machine output
 
 ### Decision
 
-Within `weave.cli/v1`:
+Within `kumonosu.cli/v1`:
 
 - no result field is removed or changes JSON type;
 - new fields are optional;
 - enum values may be added but not removed;
 - every result has a JSON Schema and a golden where the output is deterministic;
 - one envelope is written to stdout, or the documented JSONL stream for
-  `weave sync --watch --events --json`;
+  `kumonosu sync --watch --events --json`;
 - diagnostics go to stderr, and `--json` never prompts or prints progress.
 
 A committed schema baseline (`contract/v1/golden/schema-baseline.json`) is checked by
@@ -155,7 +155,7 @@ property shapes, and newly required properties.
 
 ### Consequences
 
-Breaking changes require `weave.contract/v2` or `weave.cli/v2`. Additive fields need a schema and
+Breaking changes require `kumonosu.contract/v2` or `kumonosu.cli/v2`. Additive fields need a schema and
 golden update in the same change.
 
 ## Errata
@@ -168,5 +168,5 @@ golden update in the same change.
 - [Configuration specification](../../specs/configuration.md)
 - [Optimization program](../../specs/optimization.md)
 - [UX proposal](../optimization/proposal-ux.md)
-- [Contract README](https://github.com/prulloac/weave/blob/main/contract/v1/README.md)
+- [Contract README](https://github.com/prulloac/kumonosu/blob/main/contract/v1/README.md)
 - [ROADMAP](../../ROADMAP.md)

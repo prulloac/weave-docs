@@ -1,10 +1,10 @@
-# Weave Roadmap
+# Kumonosu Roadmap
 
-> Weave loads OKF bundles into a required persistent SQLite index, relates documents as a graph, and answers calibrated keyword, BM25 and fuzzy top-K searches through a Go CLI.
+> Kumonosu loads OKF bundles into a required persistent SQLite index, relates documents as a graph, and answers calibrated keyword, BM25 and fuzzy top-K searches through a Go CLI.
 
-Status: **v0.15.1 is the current pre-1.0 release for `weave`.** `weave-git` v0.12.0 remains the
-current git provider; `weave-code` remains at v0.11.0, `weave-ai` at v0.9.0, and `weave-codec-lz4`
-and `weave-image` at v0.8.0. The tag and publish record lives in
+Status: **v0.15.1 is the current pre-1.0 release for `kumonosu`.** `kumonosu-git` v0.12.0 remains the
+current git provider; `kumonosu-code` remains at v0.11.0, `kumonosu-ai` at v0.9.0, and `kumonosu-codec-lz4`
+and `kumonosu-image` at v0.8.0. The tag and publish record lives in
 [release-checklist.md](release-checklist.md). The core engine, introspection commands, mandatory
 SQLite persistence and read cache, incremental sync, watch reload, BM25, permissive ingestion,
 privacy directives, body compression, extension IPC with enrichment/rerank, workspaces, blob assets,
@@ -16,14 +16,14 @@ default MCP writes with `--read-only`, default keyword-aware hybrid search and t
 tool surface are shipped. The 0.14 feature set shipped in v0.14.0; 1.0 remains the stability
 target.
 
-## 1. What Weave Is
+## 1. What Kumonosu Is
 
-Weave is a **local-first, related-document knowledge database**:
+Kumonosu is a **local-first, related-document knowledge database**:
 
 - **Core wave (shipped):** ingest OKF/Markdown bundles into a required persistent SQLite index,
   build a graph, search by mandatory keywords, weighted fuzzy similarity and BM25 lexical ranking,
-  navigate with `show`, `backlinks` and `path`, audit bundle quality with `weave audit`, explore
-  graph neighborhoods with `weave relate`, explain ranking with `weave explain`, ingest non-OKF
+  navigate with `show`, `backlinks` and `path`, audit bundle quality with `kumonosu audit`, explore
+  graph neighborhoods with `kumonosu relate`, explain ranking with `kumonosu explain`, ingest non-OKF
   Markdown permissively, and sync indexed bundles incrementally.
 - **Platform wave (shipped):** persist and incrementally sync bundles into SQLite, lexical BM25,
   permissive Markdown ingestion, explicit privacy directives, and external enrichment/reranking and
@@ -43,7 +43,7 @@ It is **CLI-first**, local, offline-capable, and has **no UI**.
 | Link resolution | Shipped | Fragments/queries stripped; bundle-relative and external targets |
 | Symlink handling | Shipped | One directory level with realpath cycle guard |
 | Node/edge graph | Shipped | `link` and `related` edges, dangling targets, degrees |
-| BFS pathfinding | Shipped | `weave path` |
+| BFS pathfinding | Shipped | `kumonosu path` |
 | Keyword index | Shipped | Exact + prefix, AND semantics |
 | Fuzzy index | Shipped | Field token postings + trigram index |
 | Levenshtein + trigram Dice | Shipped | Max of both, threshold `0.55` |
@@ -56,14 +56,14 @@ It is **CLI-first**, local, offline-capable, and has **no UI**.
 | Bundle audit | Shipped | Stable finding codes, `--fail-on` gate, JSON and human reports |
 | Graph relate | Shipped | Bounded depth/direction graph neighborhoods |
 | Search explain | Shipped | Per-token keyword and per-field fuzzy score breakdowns |
-| SQLite storage | Shipped | Required `~/.weave/index.db` (or `--db`/`WEAVE_DB`/config), bundle-scoped; no transient mode |
+| SQLite storage | Shipped | Required `~/.kumonosu/index.db` (or `--db`/`KUMONOSU_DB`/config), bundle-scoped; no transient mode |
 | Permissive ingestion | Shipped | Synthetic Markdown documents with warnings; exact keyword excluded |
 | Incremental sync | Shipped | SHA-256 add/update/remove/skip with cascade and dangling links |
 | BM25 lexical ranking | Shipped | SQLite FTS5 `--mode bm25` with field weights and phrases |
 | Blob assets | Shipped | Native blob documents with `content_metadata`, generic retrieval and export |
 | Embeddings and semantic search | Shipped | Durable embeddings with per-space `vec0` KNN |
-| Codec extensions | Shipped | `weave-codec-<name>` raw-byte codecs; LZ4 is the first-party extension |
-| Code knowledge | Shipped (0.8) | `weave-code` project analysis, eleven languages, code relations, optional symbols and `_code` export |
+| Codec extensions | Shipped | `kumonosu-codec-<name>` raw-byte codecs; LZ4 is the first-party extension |
+| Code knowledge | Shipped (0.8) | `kumonosu-code` project analysis, eleven languages, code relations, optional symbols and `_code` export |
 | Workspaces and sources | Shipped | Manifest, persisted source registry, `--workspace` writes, MCP catalog |
 | Extension data API | Shipped | Extension-owned opaque artifacts with list/get/gc |
 
@@ -82,27 +82,27 @@ are internal delivery waves, not product versions.
 | BM25 calibration | 0.7 | Shipped: BM25 + fuzzy hybrid corpus and baseline |
 | BM25 explain | 0.7 | Shipped: lexical raw/normalized scores, fields and term evidence |
 | Memory/body compression | 0.7 | Shipped: text-readable bodies raw; binary blobs zstd; LZ4/others via codec extensions |
-| Codec extensions | 0.7 | Shipped: raw-byte `weave-codec-<name>`; LZ4 is the first-party extension |
+| Codec extensions | 0.7 | Shipped: raw-byte `kumonosu-codec-<name>`; LZ4 is the first-party extension |
 | Privacy directives | 0.7 | Shipped: `encrypt`, `tokenize`, `hash`, key resolution, `show --decrypt` |
-| Extension runner | 0.7 | Shipped: subprocess IPC (`weave-<name>`) over `weave.cli/v1` stdio |
+| Extension runner | 0.7 | Shipped: subprocess IPC (`kumonosu-<name>`) over `kumonosu.cli/v1` stdio |
 | Enrichment extension | 0.7 | Shipped: `--with-enricher`, inferred keywords and metadata |
 | Rerank extension | 0.7 | Shipped: `--rerank`, 0.5/0.5 blend and fallback |
-| External crypto providers | 0.7 | Shipped: `weave-crypto-<name>` providers, capabilities, key versions |
-| AI plugin | 0.7 | Shipped: [`weave-ai`](https://github.com/prulloac/weave-ai) reference extension (Ollama, OpenAI, Gemini); split recorded in [ADR 0003](architecture/adr/0003-extension-protocol-ownership-and-weave-ai-extraction.md) |
-| Explainable search | 0.7 | Shipped: per-token/per-field `weave explain` |
+| External crypto providers | 0.7 | Shipped: `kumonosu-crypto-<name>` providers, capabilities, key versions |
+| AI plugin | 0.7 | Shipped: [`kumonosu-ai`](https://github.com/prulloac/kumonosu-ai) reference extension (Ollama, OpenAI, Gemini); split recorded in [ADR 0003](architecture/adr/0003-extension-protocol-ownership-and-kumonosu-ai-extraction.md) |
+| Explainable search | 0.7 | Shipped: per-token/per-field `kumonosu explain` |
 | Bundle audit | 0.7 | Shipped: stable finding codes, `--fail-on` gate, JSON and human reports |
 | Graph relate | 0.7 | Shipped: bounded depth/direction subgraphs |
 | MCP server | 0.7 | Tools, transport, auth, resources, watch reload and sensitive access shipped |
 | Release automation | 0.7 | Shipped: tag-driven verified builds and draft GitHub Releases |
-| User-level installers | 0.7 | Shipped: checksum-verifying `install.sh`/`install.ps1` for first-party binaries (`weave`, `weave-ai`, `weave-code`, `weave-codec-lz4`, `weave-git`, `weave-image`, `weave-skills`); no admin rights |
+| User-level installers | 0.7 | Shipped: checksum-verifying `install.sh`/`install.ps1` for first-party binaries (`kumonosu`, `kumonosu-ai`, `kumonosu-code`, `kumonosu-codec-lz4`, `kumonosu-git`, `kumonosu-image`, `kumonosu-skills`); no admin rights |
 | Bundle export | 0.7 | Shipped: raw plaintext (confirmed) and encrypted OKF export |
 | Multiple bundle sources | 0.7 | Shipped: repeatable `--source` aliases across CLI and MCP |
 | Generic blob assets | 0.7 | Shipped: native blob documents, `content_metadata`, generic retrieval |
-| Image knowledge extension | 0.7 | Shipped: `weave-image` OCR/EXIF/vision enrichment |
-| AI vision and embeddings | 0.7 | Shipped: `weave-ai` vision and embedding requests |
+| Image knowledge extension | 0.7 | Shipped: `kumonosu-image` OCR/EXIF/vision enrichment |
+| AI vision and embeddings | 0.7 | Shipped: `kumonosu-ai` vision and embedding requests |
 | Semantic search | 0.7 | Shipped: durable embeddings and per-space `vec0` KNN |
 | Optimization program | Shipped (Wave 5) | O1–O4 slices, O5 space tuning and O6 regression gate delivered; all 10k corpus budgets pass |
-| Global configuration | 0.7 | Shipped: YAML config, `WEAVE_*` variables and `weave config` |
+| Global configuration | 0.7 | Shipped: YAML config, `KUMONOSU_*` variables and `kumonosu config` |
 | Workspaces and sources | 0.7 | Shipped: manifest, persisted source registry, `--workspace` writes and MCP re-reconciliation |
 
 ## 4. CLI Surface
@@ -110,38 +110,38 @@ are internal delivery waves, not product versions.
 ### Shipped
 
 ```sh
-weave contract --json
-weave parse <path> [--source <alias=path>] --json
-weave graph <path> [--source <alias=path>] [--relation <kind,...>] --json
-weave search <path> <query> [--mode hybrid|keyword|fuzzy|bm25|semantic] [--top-k <n>] [--embedder <name>] [--rerank <name>] [--scorer <name>] [--scorer-weight <0..1>] [--candidate-k <n>] [--timeout <d>] --json
-weave list <path> [--type <t>] [--tag <t>] [--status <s>] [--limit <n>] --json
-weave show <path> <id|file> [--out <file>] [--decrypt] [--provider <name>] --json
-weave backlinks <path> <id|file> --json
-weave path <path> <id|file> <id|file> [--relation <kind,...>] --json
-weave audit <path> [--fail-on error|warning|none] [--verify-keys] --json
-weave relate <path> <id|file> [--depth <n>] [--direction out|in|both] [--relation <kind,...>] --json
-weave explain <path> <query> [--id <id>] [--mode hybrid|keyword|fuzzy|bm25] [--top-k <n>] [--scorer <name>] [--scorer-weight <0..1>] [--candidate-k <n>] --json
-weave ingest <path>|--workspace <dir> [--db <file>] [--strict|--permissive] [--codec zstd|none|<name>] [--assets|--no-assets] [--asset-types <mime,...>] [--with-enricher <name>] [--with-embedder <name>] [--dry-run] --json
-weave rebuild <path>|--workspace <dir> [--db <file>] [--strict|--permissive] [--codec zstd|none|<name>] [--assets|--no-assets] [--asset-types <mime,...>] [--with-enricher <name>] [--with-embedder <name>] --json
-weave sync <path>|--workspace <dir> [--db <file>] [--strict|--permissive] [--codec zstd|none|<name>] [--assets|--no-assets] [--asset-types <mime,...>] [--with-enricher <name>] [--with-embedder <name>] [--dry-run] [--watch [--events]] --json
-weave embeddings list|rebuild|drop <path> [--model <model>] [--dim <n>] [--keep-source] --json
-weave codecs list [<path>] --json
-weave export <path> --out <dir> --format raw|encrypted [--key-id <id>] [--yes] [--force] --json
-weave workspace init|show|path [--workspace <dir>] --json
-weave source add|remove|list|show [--workspace <dir>] [--prune] --json
-weave config show|get|paths|path|init [--json]
-weave extensions list [<path>] [--short] --json
-weave extensions data list|get|gc <path> [--extension <name>] [--doc <id>] [--out <file>] [--dry-run] --json
-weave completion bash|zsh|fish
-weave mcp --bundle <path>|--workspace <dir> [--stdio|--listen <addr>] [--token <t>] [--db <file>] [--watch] [--allow-sensitive]
-weave version --json
+kumonosu contract --json
+kumonosu parse <path> [--source <alias=path>] --json
+kumonosu graph <path> [--source <alias=path>] [--relation <kind,...>] --json
+kumonosu search <path> <query> [--mode hybrid|keyword|fuzzy|bm25|semantic] [--top-k <n>] [--embedder <name>] [--rerank <name>] [--scorer <name>] [--scorer-weight <0..1>] [--candidate-k <n>] [--timeout <d>] --json
+kumonosu list <path> [--type <t>] [--tag <t>] [--status <s>] [--limit <n>] --json
+kumonosu show <path> <id|file> [--out <file>] [--decrypt] [--provider <name>] --json
+kumonosu backlinks <path> <id|file> --json
+kumonosu path <path> <id|file> <id|file> [--relation <kind,...>] --json
+kumonosu audit <path> [--fail-on error|warning|none] [--verify-keys] --json
+kumonosu relate <path> <id|file> [--depth <n>] [--direction out|in|both] [--relation <kind,...>] --json
+kumonosu explain <path> <query> [--id <id>] [--mode hybrid|keyword|fuzzy|bm25] [--top-k <n>] [--scorer <name>] [--scorer-weight <0..1>] [--candidate-k <n>] --json
+kumonosu ingest <path>|--workspace <dir> [--db <file>] [--strict|--permissive] [--codec zstd|none|<name>] [--assets|--no-assets] [--asset-types <mime,...>] [--with-enricher <name>] [--with-embedder <name>] [--dry-run] --json
+kumonosu rebuild <path>|--workspace <dir> [--db <file>] [--strict|--permissive] [--codec zstd|none|<name>] [--assets|--no-assets] [--asset-types <mime,...>] [--with-enricher <name>] [--with-embedder <name>] --json
+kumonosu sync <path>|--workspace <dir> [--db <file>] [--strict|--permissive] [--codec zstd|none|<name>] [--assets|--no-assets] [--asset-types <mime,...>] [--with-enricher <name>] [--with-embedder <name>] [--dry-run] [--watch [--events]] --json
+kumonosu embeddings list|rebuild|drop <path> [--model <model>] [--dim <n>] [--keep-source] --json
+kumonosu codecs list [<path>] --json
+kumonosu export <path> --out <dir> --format raw|encrypted [--key-id <id>] [--yes] [--force] --json
+kumonosu workspace init|show|path [--workspace <dir>] --json
+kumonosu source add|remove|list|show [--workspace <dir>] [--prune] --json
+kumonosu config show|get|paths|path|init [--json]
+kumonosu extensions list [<path>] [--short] --json
+kumonosu extensions data list|get|gc <path> [--extension <name>] [--doc <id>] [--out <file>] [--dry-run] --json
+kumonosu completion bash|zsh|fish
+kumonosu mcp --bundle <path>|--workspace <dir> [--stdio|--listen <addr>] [--token <t>] [--db <file>] [--watch] [--allow-sensitive]
+kumonosu version --json
 ```
 
-Bundle-reading commands use `~/.weave/index.db` by default; `--db <file>`, `WEAVE_DB` or config
+Bundle-reading commands use `~/.kumonosu/index.db` by default; `--db <file>`, `KUMONOSU_DB` or config
 `db` selects another database. There is no transient/no-DB mode.
 
 Multi-source reads and writes use repeatable `--source <alias=path>` flags; see the
-[README](https://github.com/prulloac/weave/blob/main/README.md#multiple-bundle-sources).
+[README](https://github.com/prulloac/kumonosu/blob/main/README.md#multiple-bundle-sources).
 
 ## 5. Search Semantics
 
@@ -175,9 +175,9 @@ Privacy is **explicitly declared**, never heuristic.
 | `hash` | HMAC-SHA256 digest | Exact digest match only; fuzzy/trigram bypassed |
 
 - Frontmatter file-level policy: `privacy.policy: encrypt`.
-- Inline block directives: `<!-- weave:encrypt -->`, `<!-- weave:tokenize -->`,
-  `<!-- weave:hash -->`.
-- Keys resolve from `WEAVE_KEY_<ID>` and `.weave/security.yaml`.
+- Inline block directives: `<!-- kumonosu:encrypt -->`, `<!-- kumonosu:tokenize -->`,
+  `<!-- kumonosu:hash -->`.
+- Keys resolve from `KUMONOSU_KEY_<ID>` and `.kumonosu/security.yaml`.
 - Missing keys are audit warnings; `show --decrypt` fails with exit `3`.
 
 Full contract: [Privacy Directives](specs/privacy-directives.md). Extension IPC:
@@ -189,7 +189,7 @@ Full contract: [Privacy Directives](specs/privacy-directives.md). Extension IPC:
 ### Current
 
 ```text
-cmd/weave (CLI) + weave mcp (stdio/TCP)
+cmd/kumonosu (CLI) + kumonosu mcp (stdio/TCP)
                   |
           engine/operations
  ingest · sync · search · audit · relate · explain · export · config
@@ -222,10 +222,10 @@ is the completeness check: no feature is considered planned until it appears her
 
 | # | Feature | Authoritative spec | Backlog | Depends on | Wave / gate | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Introspection contract types | [audit](specs/weave-audit.md), [relate](specs/weave-relate.md), [explain](specs/weave-explain.md) | Tier 3 | `contract/v1`, operations | 1 / Phase 2 | shipped |
-| 2 | `weave relate` | [weave-relate.md](specs/weave-relate.md) | Tier 3 | graph, contract | 1 / Phase 2 | shipped |
-| 3 | `weave audit` | [weave-audit.md](specs/weave-audit.md) | Tier 3 | parser, graph, root index, contract | 1 / Phase 2 | shipped |
-| 4 | `weave explain` | [weave-explain.md](specs/weave-explain.md) | Tier 3 | search scoring, contract | 1 / Phase 2 | shipped |
+| 1 | Introspection contract types | [audit](specs/kumonosu-audit.md), [relate](specs/kumonosu-relate.md), [explain](specs/kumonosu-explain.md) | Tier 3 | `contract/v1`, operations | 1 / Phase 2 | shipped |
+| 2 | `kumonosu relate` | [kumonosu-relate.md](specs/kumonosu-relate.md) | Tier 3 | graph, contract | 1 / Phase 2 | shipped |
+| 3 | `kumonosu audit` | [kumonosu-audit.md](specs/kumonosu-audit.md) | Tier 3 | parser, graph, root index, contract | 1 / Phase 2 | shipped |
+| 4 | `kumonosu explain` | [kumonosu-explain.md](specs/kumonosu-explain.md) | Tier 3 | search scoring, contract | 1 / Phase 2 | shipped |
 | 5 | Permissive ingestion | [permissive-ingestion.md](specs/permissive-ingestion.md) | Tier 5 | parser validation | 1 / Phase 2 | shipped |
 | 6 | SQLite storage | [storage-and-sync.md](specs/storage-and-sync.md) | Tier 5 | parser, graph, contract | 2 / Phase 3 | shipped |
 | 7 | Incremental sync | [storage-and-sync.md](specs/storage-and-sync.md) | Tier 5 | storage, parser, graph | 3 / Phase 3 | shipped |
@@ -237,12 +237,12 @@ is the completeness check: no feature is considered planned until it appears her
 | 13 | Extension subprocess IPC | [extension-ipc.md](specs/extension-ipc.md) | Tier 5 | operations, contract | 5 / Phase 5 | shipped |
 | 14 | Enrichment extension | [extension-ipc.md](specs/extension-ipc.md) | Tier 5 | sync, extension runner | 5 / Phase 5 | shipped |
 | 15 | Rerank extension | [extension-ipc.md](specs/extension-ipc.md) | Tier 5 | search, extension runner | 5 / Phase 5 | shipped |
-| 16 | AI plugin | [weave-ai-plugin.md](specs/weave-ai-plugin.md) | Tier 5 | extension runner | 6 / Phase 5 | shipped |
+| 16 | AI plugin | [kumonosu-ai-plugin.md](specs/kumonosu-ai-plugin.md) | Tier 5 | extension runner | 6 / Phase 5 | shipped |
 | 17 | External crypto providers | [external-crypto-providers.md](specs/external-crypto-providers.md) | Tier 5 | privacy directives, extension runner | 6 / Phase 5 | shipped |
 | 18 | Sensitive MCP policies | [mcp-sensitive.md](specs/mcp-sensitive.md) | Tier 6 | privacy directives, MCP in-memory | 5 / Phase 6 | shipped |
 | 19 | MCP in-memory | [mcp-server.md](specs/mcp-server.md) | Tier 6 | operations, relate/audit/explain | 3 / Phase 6 (can be pulled earlier) | shipped |
 | 20 | MCP persistent | [mcp-server.md](specs/mcp-server.md) | Tier 6 | MCP in-memory, storage, sync, watch, privacy | 6 / Phase 6 | shipped |
-| 21 | BM25 explain evidence | [weave-explain.md](specs/weave-explain.md), [bm25-ranking.md](specs/bm25-ranking.md) | Tier 5 | BM25, storage, explain | 3 / Phase 3 | shipped |
+| 21 | BM25 explain evidence | [kumonosu-explain.md](specs/kumonosu-explain.md), [bm25-ranking.md](specs/bm25-ranking.md) | Tier 5 | BM25, storage, explain | 3 / Phase 3 | shipped |
 | 22 | MCP stdio/TCP transport | [mcp-server.md](specs/mcp-server.md) | Tier 6 | MCP in-memory | 6 / Phase 6 | shipped |
 | 23 | MCP resources | [mcp-server.md](specs/mcp-server.md) | Tier 6 | MCP transport | 6 / Phase 6 | shipped |
 | 24 | MCP watch reload | [watch-mode.md](specs/watch-mode.md), [mcp-server.md](specs/mcp-server.md) | Tier 6 | incremental sync, MCP persistent | 4 / Phase 3 | shipped |
@@ -255,30 +255,30 @@ is the completeness check: no feature is considered planned until it appears her
 | 31 | Pluggable scoring | [extension-scoring.md](specs/extension-scoring.md) | Tier 7 | search, extension IPC, contract | 0.7 / P1 | shipped |
 | 32 | Extension data API | [extension-data.md](specs/extension-data.md) | Tier 7 | extension IPC, storage, contract | 0.7 / P1 | shipped |
 | 33 | User-level installers | [release-automation.md](specs/release-automation.md) | Tier 7 | release automation | 9 / P1 | shipped |
-| 34 | AI vision and embeddings | [weave-ai-plugin.md](specs/weave-ai-plugin.md) | Tier 7 | extension runner, contract | 9 / P1 | shipped |
+| 34 | AI vision and embeddings | [kumonosu-ai-plugin.md](specs/kumonosu-ai-plugin.md) | Tier 7 | extension runner, contract | 9 / P1 | shipped |
 | 35 | Generic blob assets | [blob-assets.md](specs/blob-assets.md) | Tier 7 | parser, storage, contract, extension IPC | 9 / P1 | shipped |
-| 36 | Image knowledge extension | [weave-image.md](specs/weave-image.md) | Tier 7 | blob assets, AI vision | 9 / P1 | shipped |
+| 36 | Image knowledge extension | [kumonosu-image.md](specs/kumonosu-image.md) | Tier 7 | blob assets, AI vision | 9 / P1 | shipped |
 | 37 | Embeddings and semantic search | [embeddings.md](specs/embeddings.md) | Tier 7 | AI embeddings, storage, search, contract | 9 / P1 | shipped |
 | 38 | Codec extensions | [codec-extensions.md](specs/codec-extensions.md) | Tier 7 | compression, extension runner, storage | 9 / P1 | shipped |
 | 39 | Workspace and source registry | [workspace.md](specs/workspace.md) | Tier 8 | multi-bundle, storage, MCP, watch | 10 / P1 | shipped |
 | 40 | Watch event delivery (`fsnotify`) | [watch-mode.md](specs/watch-mode.md) | Tier 5 | watch mode, incremental sync | Post-1.0 | shipped |
 | 41 | 1.0 stability gate and issue policy | [stability-gate.md](specs/stability-gate.md) | Tier 9 | release readiness, issue tracker | 1.0 / P1 | shipped |
-| 42 | Code knowledge extension | [weave-code.md](specs/weave-code.md) | Tier 10 | blob assets, extension IPC, graph, project analysis | 0.8 / P1 | shipped |
-| 43 | Git source provider | [weave-git.md](specs/weave-git.md) | Tier 11 | workspace, extension IPC, graph, source cache | 0.9 / P1 | shipped |
+| 42 | Code knowledge extension | [kumonosu-code.md](specs/kumonosu-code.md) | Tier 10 | blob assets, extension IPC, graph, project analysis | 0.8 / P1 | shipped |
+| 43 | Git source provider | [kumonosu-git.md](specs/kumonosu-git.md) | Tier 11 | workspace, extension IPC, graph, source cache | 0.9 / P1 | shipped |
 | 44 | Generic extension output boundary | [extension-output-boundary.md](specs/extension-output-boundary.md) | Tier 12 | extension IPC, graph, contract, storage | 0.11 / P1 | shipped |
 | 45 | Keyword and fuzzy search | [keyword-fuzzy-search.md](specs/keyword-fuzzy-search.md) | Tier 2, Tier 3 | parser, graph | 0 / Phase 1 | shipped |
 | 46 | OKF bundle parser | [okf-bundle-parser.md](specs/okf-bundle-parser.md) | Tier 1 | none | 0 / Wave 0 | shipped |
 | 47 | Node graph engine | [node-graph-engine.md](specs/node-graph-engine.md) | Tier 2 | OKF bundle parser | 0 / Wave 0 | shipped |
 | 48 | Search field filters | [search-field-filters.md](specs/search-field-filters.md) | Tier 15 | keyword and fuzzy search, BM25 | 0.12 / Tier 15 | shipped |
 | 49 | Graph export formats | [graph-export.md](specs/graph-export.md) | Tier 15 | node graph engine, relate | 0.12 / Tier 15 | shipped |
-| 50 | SARIF audit output | [sarif-output.md](specs/sarif-output.md) | Tier 15 | weave audit | 0.13 / Tier 15 | shipped |
+| 50 | SARIF audit output | [sarif-output.md](specs/sarif-output.md) | Tier 15 | kumonosu audit | 0.13 / Tier 15 | shipped |
 | 51 | Enrichment caching | [enrichment-caching.md](specs/enrichment-caching.md) | Tier 15 | extension IPC, storage | 0.13 / Tier 15 | shipped |
 | 52 | Extension authoring guide | [extension-authoring.md](specs/extension-authoring.md) | Tier 14 | extension IPC, codec extensions | 0.13 / Tier 14 | shipped |
 | 53 | Extension conformance check | [extension-ipc.md](specs/extension-ipc.md) | Tier 14 | extension runner, codec extensions | 0.11 / Tier 14 | shipped |
 | 54 | Bundle-local extension trust gate | [extension-ipc.md](specs/extension-ipc.md) | Tier 14 | extension runner | 0.13 / Tier 14 | shipped |
 | 55 | Batched extension envelopes | [extension-ipc.md](specs/extension-ipc.md) | Tier 14 | extension runner | 0.13 / Tier 14 | shipped |
 | 56 | Parallel extension invocations | [extension-ipc.md](specs/extension-ipc.md) | Tier 14 | batched envelopes | 0.13 / Tier 14 | shipped |
-| 57 | Source snapshot diff | [source-diff.md](specs/source-diff.md) | Tier 11 | weave-git, source protocol | 0.12 / Tier 11 | shipped |
+| 57 | Source snapshot diff | [source-diff.md](specs/source-diff.md) | Tier 11 | kumonosu-git, source protocol | 0.12 / Tier 11 | shipped |
 | 58 | Pluggable tokenizer role | [tokenizer.md](specs/tokenizer.md) | Tier 15 | BM25, extension runner | 0.13 / Tier 15 | shipped |
 | 59 | Document move with link rewriting | [document-move.md](specs/document-move.md) | Tier 15 | parser, graph, storage | 0.13 / Tier 15 | shipped |
 | 60 | Per-type frontmatter schemas | [per-type-schemas.md](specs/per-type-schemas.md) | Tier 15 | parser, audit, ingest | 0.13 / Tier 15 | shipped |
@@ -308,9 +308,9 @@ The phases below are not arbitrary; they follow this dependency graph.
 | Feature | Hard dependencies | Enables |
 | --- | --- | --- |
 | Introspection contract types | `contract/v1`, operations | audit, relate, explain, MCP tool schemas |
-| `weave relate` (shipped) | graph, contract | graph workflows, MCP relate |
-| `weave audit` (shipped) | parser validation, graph, root index, contract | CI docs gate, MCP audit, privacy key checks |
-| `weave explain` (shipped) | search scoring internals, contract | ranking debugging, calibration, MCP explain |
+| `kumonosu relate` (shipped) | graph, contract | graph workflows, MCP relate |
+| `kumonosu audit` (shipped) | parser validation, graph, root index, contract | CI docs gate, MCP audit, privacy key checks |
+| `kumonosu explain` (shipped) | search scoring internals, contract | ranking debugging, calibration, MCP explain |
 | Permissive ingestion (shipped) | parser/validation | ingestion of dirty Markdown trees |
 | SQLite storage | parser, graph, contract | sync, BM25, compression, privacy storage, MCP persistent |
 | Incremental sync (shipped) | storage, parser, graph | watch, enrichment, MCP persistent |
@@ -364,9 +364,9 @@ privacy directives ──┬── show --decrypt
 **Wave 1 — introspection and adoption (parallel):**
 
 - contract types for audit/relate/explain,
-- `weave relate`,
-- `weave audit`,
-- `weave explain`,
+- `kumonosu relate`,
+- `kumonosu audit`,
+- `kumonosu explain`,
 - permissive ingestion.
 
 **Wave 2 — storage foundation:**
@@ -417,22 +417,22 @@ privacy directives ──┬── show --decrypt
 
 **Wave 9 — media and embeddings:**
 
-1. `weave-ai` vision and embedding requests,
+1. `kumonosu-ai` vision and embedding requests,
 2. generic blob assets and content metadata,
 3. codec extensions and the zstd-only compression policy,
 4. durable embeddings and `vec0` spaces,
-5. `weave-image` as the first blob consumer,
+5. `kumonosu-image` as the first blob consumer,
 6. semantic search, retrieval and release integration.
 
-Release order: `weave-ai v0.8.0` → `weave-codec-lz4 v0.8.0` → `weave v0.8.0` →
-`weave-code v0.8.0` → `weave-image v0.8.0` → `weave-skills v0.8.0`. The tag and verification record
+Release order: `kumonosu-ai v0.8.0` → `kumonosu-codec-lz4 v0.8.0` → `kumonosu v0.8.0` →
+`kumonosu-code v0.8.0` → `kumonosu-image v0.8.0` → `kumonosu-skills v0.8.0`. The tag and verification record
 lives in [release-checklist.md](release-checklist.md).
 
 **Wave 10 — workspaces and dynamic sources:**
 
 1. workspace manifest and persisted source registry,
-2. `weave workspace` and `weave source` commands,
-3. `weave mcp --workspace` with runtime source re-reconciliation,
+2. `kumonosu workspace` and `kumonosu source` commands,
+3. `kumonosu mcp --workspace` with runtime source re-reconciliation,
 4. multi-source watch and single-writer index ownership.
 
 Spec: [Workspace and Source Registry](specs/workspace.md); ADR
@@ -443,12 +443,12 @@ single-writer index ownership).
 **Wave 11 — code knowledge:**
 
 1. core media type preservation and extension-provided graph relations,
-2. project analysis protocol and `weave-code` file documents,
+2. project analysis protocol and `kumonosu-code` file documents,
 3. Go and Python parsing with lexical fallback,
 4. remaining languages and cross-file relations,
 5. optional symbol documents, external dependency documents and export manifests.
 
-Spec: [Weave Code Extension](specs/weave-code.md). Status: stable specification; shipped in v0.8.0.
+Spec: [Kumonosu Code Extension](specs/kumonosu-code.md). Status: stable specification; shipped in v0.8.0.
 Core contract decision:
 [ADR 0010](architecture/adr/0010-extension-provided-graph-relations-and-project-analysis.md).
 
@@ -461,12 +461,12 @@ Core contract decision:
 5. manifest-backed monorepo `Project` and `ExternalPackage` nodes with `depends_on` edges,
 6. opt-in commit history and deterministic host URLs.
 
-Spec: [Weave Git Source Extension](specs/weave-git.md). Status: stable specification; decision
+Spec: [Kumonosu Git Source Extension](specs/kumonosu-git.md). Status: stable specification; decision
 [ADR 0011](architecture/adr/0011-git-repositories-as-source-providers.md). Local and remote
 acquisition, commit pinning, repository nodes, manifest projects/dependencies, opt-in history and
-offline cache reuse are implemented and released in `weave v0.9.0` and `weave-git v0.9.0`.
+offline cache reuse are implemented and released in `kumonosu v0.9.0` and `kumonosu-git v0.9.0`.
 
-Release order: `weave v0.9.0` → `weave-git v0.9.0`. The tag and verification record lives in
+Release order: `kumonosu v0.9.0` → `kumonosu-git v0.9.0`. The tag and verification record lives in
 [release-checklist.md](release-checklist.md).
 
 **Wave 13 — generic extension output boundary:**
@@ -483,7 +483,7 @@ specification; decision
 [ADR 0012](architecture/adr/0012-extension-owned-documents-and-opaque-options.md). Core descriptor
 application, artifact persistence/export, relation-default policy, opaque provider options, generic
 source metadata and a non-git fixture are implemented and the legacy adapters are removed.
-Descriptor-capable `weave-git >= 0.11.0` and `weave-code >= 0.11.0` are required.
+Descriptor-capable `kumonosu-git >= 0.11.0` and `kumonosu-code >= 0.11.0` are required.
 
 **Critical path:**
 
@@ -504,23 +504,23 @@ tracks, not prerequisites for the critical path.
 
 ### Phase 2 — Introspection and adoption (complete)
 
-- `weave audit` (shipped): bundle conformance, graph validation, keyword/index consistency.
-- `weave relate` (shipped): bounded graph neighborhoods by depth and direction.
-- `weave explain` (shipped): per-token, per-field score decomposition.
+- `kumonosu audit` (shipped): bundle conformance, graph validation, keyword/index consistency.
+- `kumonosu relate` (shipped): bounded graph neighborhoods by depth and direction.
+- `kumonosu explain` (shipped): per-token, per-field score decomposition.
 - Permissive ingestion mode (shipped): warn instead of fail on dirty Markdown trees.
 
-Specs: [audit](specs/weave-audit.md), [relate](specs/weave-relate.md),
-[explain](specs/weave-explain.md), [permissive ingestion](specs/permissive-ingestion.md).
+Specs: [audit](specs/kumonosu-audit.md), [relate](specs/kumonosu-relate.md),
+[explain](specs/kumonosu-explain.md), [permissive ingestion](specs/permissive-ingestion.md).
 
 ### Phase 3 — Persistent storage and sync (0.7)
 
 - Pure-Go SQLite (`modernc.org/sqlite`) in WAL mode.
-- Default bundle-scoped database at `~/.weave/index.db`.
-- `weave ingest`, `weave rebuild`, `weave sync` and `--mode bm25` shipped.
+- Default bundle-scoped database at `~/.kumonosu/index.db`.
+- `kumonosu ingest`, `kumonosu rebuild`, `kumonosu sync` and `--mode bm25` shipped.
 - `sha256` content hashes, cascading graph updates and a polling watch loop shipped; `fsnotify`
   event delivery with polling fallback is implemented on `main` (register #40).
 - Body compression: text-readable content is raw, binary blobs use zstd by default, and LZ4/other
-  codecs are extension-provided in 0.7; `weave sync --watch` and `weave mcp --watch` are wired;
+  codecs are extension-provided in 0.7; `kumonosu sync --watch` and `kumonosu mcp --watch` are wired;
   posting lists use delta-encoded varints and all measured 10k budgets pass.
 
 Specs: [Storage & Sync](specs/storage-and-sync.md),
@@ -531,7 +531,7 @@ Specs: [Storage & Sync](specs/storage-and-sync.md),
 
 - Standard-library `aes-256-gcm`, `sha256`, `hmac-sha256` (shipped).
 - Frontmatter and inline privacy directives (shipped).
-- Key resolution via environment and `.weave/security.yaml` (shipped).
+- Key resolution via environment and `.kumonosu/security.yaml` (shipped).
 - Audit key-availability checks (shipped).
 
 Specs: [Privacy Directives](specs/privacy-directives.md),
@@ -539,27 +539,27 @@ Specs: [Privacy Directives](specs/privacy-directives.md),
 
 ### Phase 5 — Extension architecture (complete)
 
-- `weave-<name>` subprocess plugins over `weave.cli/v1` stdio (shipped).
+- `kumonosu-<name>` subprocess plugins over `kumonosu.cli/v1` stdio (shipped).
 - Enrichment during ingest, rebuild and sync (shipped).
 - Reranking, pluggable scoring, embeddings, codecs, project analysis and git source providers
   (shipped).
 - Conformance checks, requirement enforcement and the descriptor minimum (shipped in 0.11).
 - Role declarations, the trust gate, batching and parallel invocation (0.12).
-- Optional [`weave-ai`](https://github.com/prulloac/weave-ai) plugin for local/cloud keyword
+- Optional [`kumonosu-ai`](https://github.com/prulloac/kumonosu-ai) plugin for local/cloud keyword
   extraction and embeddings.
 - External crypto providers (Age, Vault, KMS).
 
 Specs: [Extension Subprocess IPC](specs/extension-ipc.md),
 [Privacy & Extensions](architecture/privacy-and-extensions.md),
-[Weave AI Extension](specs/weave-ai-plugin.md),
+[Kumonosu AI Extension](specs/kumonosu-ai-plugin.md),
 [External Crypto Providers](specs/external-crypto-providers.md).
 
 ### Phase 6 — MCP server (0.7)
 
 - TCP MCP server over operations.
 - Bind to persistent storage and support watch-based reload (shipped).
-- Tools: `weave_search`, `weave_explain`, `weave_show`, `weave_list`, `weave_graph`,
-  `weave_audit`, plus default single-bundle `weave_store`; legacy tools remain callable aliases.
+- Tools: `kumonosu_search`, `kumonosu_explain`, `kumonosu_show`, `kumonosu_list`, `kumonosu_graph`,
+  `kumonosu_audit`, plus default single-bundle `kumonosu_store`; legacy tools remain callable aliases.
 - Strict sensitive-data boundary; encrypted fields require explicit opt-in (shipped).
 - M4 polish (request-rate limits, metrics/logging and service examples) is post-1.0 work and is not
   scheduled.
@@ -577,11 +577,11 @@ needed.
   Every feature marked `shipped` in the register ships in the current release line; `stretch` and
   `deferred` items do not. Phases are internal delivery waves, not
   separate releases. 1.0 is the stability milestone, not a separate feature set.
-- **Contract:** `weave.contract/v1` is authoritative. Until 1.0.0 it may still evolve in place;
+- **Contract:** `kumonosu.contract/v1` is authoritative. Until 1.0.0 it may still evolve in place;
   after 1.0.0, breaking changes require `contract/v2`. Additive fields and enum values remain
   allowed throughout.
-- **CLI and extensions:** `weave.cli/v1` is authoritative. Additive messages and fields are allowed
-  before and after 1.0; breaking changes after 1.0 require `weave.cli/v2`.
+- **CLI and extensions:** `kumonosu.cli/v1` is authoritative. Additive messages and fields are allowed
+  before and after 1.0; breaking changes after 1.0 require `kumonosu.cli/v2`.
 - **Storage:** the SQLite schema uses `PRAGMA user_version` with explicit migrations, independent of
   the product and contract versions.
 - **Feature status:** the roadmap uses `shipped`, `stretch`, `deferred`, `planned` and `in progress`; the backlog
@@ -590,7 +590,7 @@ needed.
 ### 1.0 Stability Gate
 
 1.0.0 opens only after **30 consecutive days** without a declared defect on `main` and without a new
-minor or patch release, with no open `confirmed-defect` issue in `prulloac/weave`. Only the Weave
+minor or patch release, with no open `confirmed-defect` issue in `prulloac/kumonosu`. Only the Kumonosu
 repository accepts issues; the other product repositories are closed and point here. The full rule,
 supported issue types and triage timeline are in
 [1.0 Stability Gate and Issue Policy](specs/stability-gate.md). The current window started on
@@ -610,10 +610,10 @@ new minor or patch release resets the window to its publication date.
 ### Runtime and packaging
 
 - Go 1.27 module.
-- Pure Go binary: `go build -o weave ./cmd/weave`.
+- Pure Go binary: `go build -o kumonosu ./cmd/kumonosu`.
 - Zero CGO in core and SQLite (`modernc.org/sqlite`).
 - No Node, Bun, Python or UI runtime dependencies.
-- `weave.cli/v1` is authoritative across CLI, MCP and extensions.
+- `kumonosu.cli/v1` is authoritative across CLI, MCP and extensions.
 
 ## 10. Limitations and Non-Goals
 
@@ -628,7 +628,7 @@ new minor or patch release resets the window to its publication date.
 - Stemming and synonyms are opt-in through the tokenizer role ([ADR 0018](architecture/adr/0018-pluggable-tokenizer-role.md));
   the default tokenizer is unchanged.
 - No native PDF/HTML/web parsing; extensions may ingest them as opaque blobs.
-- Bundles stay read-only except `weave mv`, which moves one document and rewrites its relative links
+- Bundles stay read-only except `kumonosu mv`, which moves one document and rewrites its relative links
   and `related` ids ([ADR 0019](architecture/adr/0019-document-move-with-link-rewriting.md)).
 - No HTTP REST API.
 - No browser UI, mount server, renderer or lens.
@@ -649,9 +649,9 @@ new minor or patch release resets the window to its publication date.
 ## 12. Specifications
 
 - [Keyword + Fuzzy Search](specs/keyword-fuzzy-search.md)
-- [Weave Audit](specs/weave-audit.md)
-- [Weave Relate](specs/weave-relate.md)
-- [Weave Explain](specs/weave-explain.md)
+- [Kumonosu Audit](specs/kumonosu-audit.md)
+- [Kumonosu Relate](specs/kumonosu-relate.md)
+- [Kumonosu Explain](specs/kumonosu-explain.md)
 - [Permissive Ingestion](specs/permissive-ingestion.md)
 - [Storage & Sync](specs/storage-and-sync.md)
 - [Watch Mode](specs/watch-mode.md)
@@ -671,15 +671,15 @@ new minor or patch release resets the window to its publication date.
 - [OKF Bundle Parser](specs/okf-bundle-parser.md)
 - [Release Readiness](specs/release-readiness.md)
 - [1.0 Stability Gate and Issue Policy](specs/stability-gate.md)
-- [Weave Code Extension](specs/weave-code.md)
+- [Kumonosu Code Extension](specs/kumonosu-code.md)
 - [Privacy & Extensions](architecture/privacy-and-extensions.md)
 - [External Crypto Providers](specs/external-crypto-providers.md)
-- [Weave AI Extension](specs/weave-ai-plugin.md)
+- [Kumonosu AI Extension](specs/kumonosu-ai-plugin.md)
 - [Generic Blob Assets](specs/blob-assets.md)
-- [Weave Image Extension](specs/weave-image.md)
+- [Kumonosu Image Extension](specs/kumonosu-image.md)
 - [Embeddings](specs/embeddings.md)
 - [Codec Extensions](specs/codec-extensions.md)
-- [ADR 0003: Extension Protocol Ownership and weave-ai Extraction](architecture/adr/0003-extension-protocol-ownership-and-weave-ai-extraction.md)
+- [ADR 0003: Extension Protocol Ownership and kumonosu-ai Extraction](architecture/adr/0003-extension-protocol-ownership-and-kumonosu-ai-extraction.md)
 - [ADR 0004: Generic Blob Assets and Content Metadata](architecture/adr/0004-generic-blob-assets-and-content-metadata.md)
 - [ADR 0005: Embeddings and CGo-Free vec0 Index](architecture/adr/0005-embeddings-and-cgo-free-vec0-index.md)
 - [ADR 0006: Codec Extensions and zstd-only Core](architecture/adr/0006-codec-extensions-and-zstd-only-core.md)

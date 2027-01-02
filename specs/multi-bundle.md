@@ -18,13 +18,13 @@ status: stable
 ## 1. Overview
 
 Today every command takes exactly one bundle path. This slice lets one invocation read or write
-several bundle roots as data sources. Sources are ordinary OKF bundles; Weave does not merge their
+several bundle roots as data sources. Sources are ordinary OKF bundles; Kumonosu does not merge their
 files, deduplicate documents or traverse links across roots.
 
 ```sh
-weave search ~/notes --source ~/work/notes --source team=~/team/notes "oauth"
-weave show ~/notes --source team=~/team/notes team:runbook
-weave ingest ~/notes --source team=~/team/notes --db ~/.weave/index.db
+kumonosu search ~/notes --source ~/work/notes --source team=~/team/notes "oauth"
+kumonosu show ~/notes --source team=~/team/notes team:runbook
+kumonosu ingest ~/notes --source team=~/team/notes --db ~/.kumonosu/index.db
 ```
 
 Non-goals:
@@ -42,7 +42,7 @@ Non-goals:
 - The first positional path remains the primary source, preserving current behavior.
 - `--source <path>` adds a source; repeatable.
 - `--source <alias>=<path>` assigns an explicit alias.
-- Aliases match `[a-z0-9][a-z0-9-]*`; duplicates and reserved aliases (`contract`, `weave`,
+- Aliases match `[a-z0-9][a-z0-9-]*`; duplicates and reserved aliases (`contract`, `kumonosu`,
   `workspace`) are `INVALID_REQUEST`.
 - Without an alias, the source alias is the directory base name, lower-cased and sanitized; collisions
   get `-2`, `-3` suffixes in argument order. Reserved names derived this way fall back to `bundle`
@@ -56,17 +56,17 @@ Non-goals:
 ### 2.2 CLI surface
 
 ```sh
-weave parse   <path> [--source <alias=path> ...] [--json]
-weave graph   <path> [--source ...] [--json]
-weave search  <path> [--source ...] <query> [flags] [--json]
-weave list    <path> [--source ...] [flags] [--json]
-weave show    <path> [--source ...] <alias:id|id> [--json]
-weave backlinks <path> [--source ...] <alias:id|id> [--json]
-weave path    <path> [--source ...] <alias:id|id> <alias:id|id> [--json]
-weave relate  <path> [--source ...] <alias:id|id> [flags] [--json]
-weave explain <path> [--source ...] <query> [--id <alias:id>] [flags] [--json]
-weave audit   <path> [--source ...] [flags] [--json]
-weave ingest|rebuild|sync <path> [--source ...] [flags] [--json]
+kumonosu parse   <path> [--source <alias=path> ...] [--json]
+kumonosu graph   <path> [--source ...] [--json]
+kumonosu search  <path> [--source ...] <query> [flags] [--json]
+kumonosu list    <path> [--source ...] [flags] [--json]
+kumonosu show    <path> [--source ...] <alias:id|id> [--json]
+kumonosu backlinks <path> [--source ...] <alias:id|id> [--json]
+kumonosu path    <path> [--source ...] <alias:id|id> <alias:id|id> [--json]
+kumonosu relate  <path> [--source ...] <alias:id|id> [flags] [--json]
+kumonosu explain <path> [--source ...] <query> [--id <alias:id>] [flags] [--json]
+kumonosu audit   <path> [--source ...] [flags] [--json]
+kumonosu ingest|rebuild|sync <path> [--source ...] [flags] [--json]
 ```
 
 - `--source` is valid only on the commands above; otherwise exit `2`.
@@ -139,9 +139,9 @@ weave ingest|rebuild|sync <path> [--source ...] [flags] [--json]
 
 ### 3.4 MCP
 
-- `weave mcp --bundle <path> [--source <alias=path> ...]`.
+- `kumonosu mcp --bundle <path> [--source <alias=path> ...]`.
 - Tools gain an optional `source` argument; omitted means search all and require unambiguous targets.
-- Resources extend to `weave://source/<alias>/...` and keep existing URIs for the primary source.
+- Resources extend to `kumonosu://source/<alias>/...` and keep existing URIs for the primary source.
 - Tool result payloads follow the same `source` fields and ambiguity rules.
 
 ## 4. Data Flow

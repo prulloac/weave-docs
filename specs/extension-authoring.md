@@ -1,7 +1,7 @@
 ---
 type: specification
 title: "Extension Authoring Guide Specification"
-description: "Defines the content a third-party author needs to build a weave-<name> extension without reading the Weave source."
+description: "Defines the content a third-party author needs to build a kumonosu-<name> extension without reading the Kumonosu source."
 tags:
   - "specification"
   - "extensions"
@@ -13,10 +13,10 @@ status: stable
 
 ## 1. Overview
 
-Extensions are the main way to add behavior to Weave, but the protocol is spread across several
+Extensions are the main way to add behavior to Kumonosu, but the protocol is spread across several
 specifications. This specification defines what the authoring guide must contain, so a developer can
 write a working extension from one document. The guide itself is end-user documentation and lives in
-[`weave/docs/guides`](https://github.com/prulloac/weave/blob/main/docs/guides); this specification owns
+[`kumonosu/docs/guides`](https://github.com/prulloac/kumonosu/blob/main/docs/guides); this specification owns
 its required content, and links to the owning specifications instead of restating them. Scaffolding
 is specified in [Extension Subprocess IPC §2.12](extension-ipc.md) and the guide links to it.
 
@@ -30,8 +30,8 @@ Non-goals:
 
 The guide must contain these sections, in this order:
 
-1. **What an extension is.** `weave-<name>` executables, discovery in `.weave/bin` and on `PATH`, and the
-   bundle-local trust gate with `weave extensions trust`.
+1. **What an extension is.** `kumonosu-<name>` executables, discovery in `.kumonosu/bin` and on `PATH`, and the
+   bundle-local trust gate with `kumonosu extensions trust`.
 2. **Manifest.** The `--describe --json` fields `v`, `name`, `version`, `requires`, `protocols`,
    `roles`, `cache_key` and `capabilities`, with a minimal valid example. Links to extension IPC §2.1
    and §2.9.
@@ -43,7 +43,7 @@ The guide must contain these sections, in this order:
    specification.
 5. **Requirements.** How to declare `requires`, what a refusal looks like (`EXTENSION_REQUIREMENT_UNMET`),
    and what a development build does.
-6. **Conformance.** How to run `weave extensions check <name>` and read its result, including the
+6. **Conformance.** How to run `kumonosu extensions check <name>` and read its result, including the
    codec form and the `requirements` failure.
 7. **Worked example.** A complete POSIX shell enrichment extension that passes the canonical request in
    the golden corpus.
@@ -61,7 +61,7 @@ The guide must contain these sections, in this order:
 
 ## 4. Acceptance Criteria
 
-1. A developer who has not read the Weave source can write an enrichment extension that passes the
+1. A developer who has not read the Kumonosu source can write an enrichment extension that passes the
    canonical enrichment request and response from the golden corpus.
 2. Every envelope shape in the guide matches the golden corpus.
 3. The guide links rather than copies the protocol specifications.

@@ -1,7 +1,7 @@
 ---
 type: specification
 title: "Embeddings and Semantic Search Specification"
-description: "First-class document embeddings, dynamic per-space vec0 indexes and weave-ai-backed semantic search without CGO."
+description: "First-class document embeddings, dynamic per-space vec0 indexes and kumonosu-ai-backed semantic search without CGO."
 tags:
   - "specification"
   - "embeddings"
@@ -19,8 +19,8 @@ status: stable
 
 ## 1. Overview
 
-Weave stores document embeddings in a durable table and indexes them in one `vec0` virtual table per
-embedding space. `weave-ai` provides embedding requests for documents and queries. `weave search
+Kumonosu stores document embeddings in a durable table and indexes them in one `vec0` virtual table per
+embedding space. `kumonosu-ai` provides embedding requests for documents and queries. `kumonosu search
 --mode semantic` uses cosine KNN, joins results back to documents and returns ordinary search hits.
 
 The index is CGo-free. `modernc.org/sqlite/vec` bundles sqlite-vec v0.1.9 inside the existing
@@ -122,26 +122,26 @@ operation idempotent. `SQLITE_BUSY` retries are bounded.
 ### 5.1 CLI
 
 ```sh
-weave ingest ~/notes --with-embedder ai --db ~/.weave/index.db
-weave sync ~/notes --with-embedder ai --db ~/.weave/index.db
-weave rebuild ~/notes --with-embedder ai --db ~/.weave/index.db
-weave search ~/notes "token rotation" --mode semantic --db ~/.weave/index.db
+kumonosu ingest ~/notes --with-embedder ai --db ~/.kumonosu/index.db
+kumonosu sync ~/notes --with-embedder ai --db ~/.kumonosu/index.db
+kumonosu rebuild ~/notes --with-embedder ai --db ~/.kumonosu/index.db
+kumonosu search ~/notes "token rotation" --mode semantic --db ~/.kumonosu/index.db
 ```
 
-- `--with-embedder <name>` selects a `weave-<name>` extension with an embedding role and applies to
+- `--with-embedder <name>` selects a `kumonosu-<name>` extension with an embedding role and applies to
   `ingest`, `rebuild` and `sync`.
 - Without `--with-embedder`, updated documents keep their old embedding; the `content_hash` mismatch
   marks it stale until a run with the embedder refreshes it.
 - The embedder is invoked after text/metadata enrichment. Its text input is `body_raw` when present;
   otherwise it is `content_metadata.text` for binary blobs, plus title and description. The text is
   truncated to 8 KiB before the request.
-- `weave-ai` is the reference embedder; other embedders use the same protocol.
+- `kumonosu-ai` is the reference embedder; other embedders use the same protocol.
 
 ### 5.2 Embedding request
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "type": "embedding_request",
   "text": "Searchable text or query",
   "media_type": "text/plain",
@@ -153,7 +153,7 @@ Response:
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "model": "nomic-embed-text",
   "dim": 768,
   "vector": "<base64 float32 little-endian>"
@@ -179,8 +179,8 @@ Response:
 ## 6. Search
 
 ```sh
-weave search ~/notes "a red bicycle beside water" --mode semantic --db ~/.weave/index.db
-weave search ~/notes "a red bicycle" --mode semantic --embedder ai --json
+kumonosu search ~/notes "a red bicycle beside water" --mode semantic --db ~/.kumonosu/index.db
+kumonosu search ~/notes "a red bicycle" --mode semantic --embedder ai --json
 ```
 
 - Core embeds the query with the selected embedder/model.
@@ -210,12 +210,12 @@ WHERE embedding MATCH vec_f32(?)
 3. Mark the new registry row active.
 4. Keep the old table until validation completes; then drop it.
 
-`weave embeddings` maintenance commands:
+`kumonosu embeddings` maintenance commands:
 
 ```sh
-weave embeddings list ~/notes --json
-weave embeddings rebuild ~/notes --model <model> [--with-embedder <name>] --db ~/.weave/index.db
-weave embeddings drop ~/notes --model <model> --db ~/.weave/index.db
+kumonosu embeddings list ~/notes --json
+kumonosu embeddings rebuild ~/notes --model <model> [--with-embedder <name>] --db ~/.kumonosu/index.db
+kumonosu embeddings drop ~/notes --model <model> --db ~/.kumonosu/index.db
 ```
 
 - `list` reports model, dim, metric, element type, table name, active state and the bundle's row
@@ -227,7 +227,7 @@ weave embeddings drop ~/notes --model <model> --db ~/.weave/index.db
 - `drop` deletes the bundle's `document_embeddings` rows and `vec0` partition. It drops the table and
   registry row only when no bundle still has source rows for that space. `--keep-source` keeps the
   durable source rows, removes only the index rows and therefore keeps the space registered.
-- `weave audit` reports `EMBEDDING_STALE` and `EMBEDDING_INDEX_MISMATCH` findings.
+- `kumonosu audit` reports `EMBEDDING_STALE` and `EMBEDDING_INDEX_MISMATCH` findings.
 
 ## 8. Performance and Limits
 
@@ -240,15 +240,15 @@ weave embeddings drop ~/notes --model <model> --db ~/.weave/index.db
 - `modernc.org/sqlite/vec` adds about 328 KiB to a minimal static binary; all six release targets
   compile without CGO.
 - `sqlite-vec` is v0.1.9 and pre-v1; pin `modernc.org/sqlite` and add regression tests around vec SQL.
-- Importing `modernc.org/sqlite/vec` rules out `RegisterPageCache`; Weave does not use it today.
+- Importing `modernc.org/sqlite/vec` rules out `RegisterPageCache`; Kumonosu does not use it today.
 - A third-party notice for sqlite-vec (MIT/Apache-2.0) ships with the repository and release archive.
-- Databases containing `vec0` tables require the extension; the `weave` binary loads it, but plain
+- Databases containing `vec0` tables require the extension; the `kumonosu` binary loads it, but plain
   `sqlite3` tools may need sqlite-vec to query vector tables.
 
 ## 9. Privacy and Export
 
 - Embeddings are derived from document text and are stored locally.
-- Sending text/OCR/EXIF to `weave-ai` follows its provider configuration; core does not call a
+- Sending text/OCR/EXIF to `kumonosu-ai` follows its provider configuration; core does not call a
   provider directly.
 - Embeddings are not part of raw or encrypted bundle export; they are rebuildable derived data.
 - A database backup includes `document_embeddings` and `vec0` tables.
@@ -261,9 +261,9 @@ weave embeddings drop ~/notes --model <model> --db ~/.weave/index.db
 | `document_embeddings` | `model`, `dim`, `vector`, `content_hash` | Durable embedding |
 | `embedding_indexes` | `model`, `dim`, `metric`, `element_type`, `table_name`, `active` | Space registry |
 | Search hits | `semantic_score`, `embedding_model`, `embedding_dim` | Optional semantic fields |
-| CLI | `--with-embedder`, `--mode semantic`, `weave embeddings list/rebuild/drop` | Commands |
+| CLI | `--with-embedder`, `--mode semantic`, `kumonosu embeddings list/rebuild/drop` | Commands |
 | Extension IPC | `embedding_request`, `embedding_response` | Embedder contract |
-| `weave-ai` | vision/embedding capabilities and models | AI extension amendment |
+| `kumonosu-ai` | vision/embedding capabilities and models | AI extension amendment |
 
 Schemas and goldens update additively within v1.
 
@@ -282,14 +282,14 @@ Schemas and goldens update additively within v1.
 - All six targets build with `CGO_ENABLED=0`.
 - Third-party license notice.
 
-Behavior scenarios: [embeddings.md](https://github.com/prulloac/weave/blob/main/docs/bdd/embeddings.md).
+Behavior scenarios: [embeddings.md](https://github.com/prulloac/kumonosu/blob/main/docs/bdd/embeddings.md).
 
 ## 12. Acceptance Criteria
 
 1. A document can have embeddings from multiple models; each model uses its own `vec0` space.
 2. `document_embeddings` is the durable source; `vec0` is rebuildable.
 3. Text embeddings of OCR/description make image documents semantically searchable.
-4. `weave search --mode semantic` returns document metadata with cosine scores.
+4. `kumonosu search --mode semantic` returns document metadata with cosine scores.
 5. Model and dimension changes do not corrupt existing spaces.
 6. Deletes and sync keep source rows and `vec0` rows consistent.
 7. No native C extension, CGO or new release matrix is required.
@@ -299,8 +299,8 @@ Behavior scenarios: [embeddings.md](https://github.com/prulloac/weave/blob/main/
 
 - [ADR 0005: Embeddings and CGo-Free vec0 Index](../architecture/adr/0005-embeddings-and-cgo-free-vec0-index.md)
 - [Generic Blob Assets](blob-assets.md)
-- [Weave Image Extension](weave-image.md)
+- [Kumonosu Image Extension](kumonosu-image.md)
 - [Extension Subprocess IPC](extension-ipc.md)
-- [Weave AI Extension](weave-ai-plugin.md)
+- [Kumonosu AI Extension](kumonosu-ai-plugin.md)
 - [Storage & Sync](storage-and-sync.md)
 - [ROADMAP](../ROADMAP.md)

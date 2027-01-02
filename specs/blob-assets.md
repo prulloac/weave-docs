@@ -19,7 +19,7 @@ status: stable
 
 ## 1. Overview
 
-Weave stores Markdown documents and opaque blob documents in one document model. A blob document has
+Kumonosu stores Markdown documents and opaque blob documents in one document model. A blob document has
 a title, description, keywords and one primary blob. Core does not interpret the blob; an extension
 supplies searchable text and kind-specific attributes.
 
@@ -69,7 +69,7 @@ CHECK ((body_raw IS NOT NULL AND body_codec IS NULL)
   `CodeExternal`); core never branches on it.
 - `content_kind='symbol'` marks synthetic symbol and external dependency documents. They use
   `body_raw` for signatures or summaries, are not source files, and are excluded from the raw export
-  file tree. See [Weave Code Extension](weave-code.md).
+  file tree. See [Kumonosu Code Extension](kumonosu-code.md).
 
 ### 3.2 `content_metadata` envelope
 
@@ -107,8 +107,8 @@ CHECK ((body_raw IS NOT NULL AND body_codec IS NULL)
 - A blob with no extracted text remains searchable by title, description and keywords.
 - Source file documents use `body_raw`; symbol and external dependency documents use `body_raw` for
   their signature or summary.
-- `weave search` snippets come from `body_raw` or the extracted text.
-- `weave explain` reports the FTS field as `body`; the spec does not add a media-specific field.
+- `kumonosu search` snippets come from `body_raw` or the extracted text.
+- `kumonosu explain` reports the FTS field as `body`; the spec does not add a media-specific field.
 
 ### 3.4 Per-row compression
 
@@ -120,7 +120,7 @@ CHECK ((body_raw IS NOT NULL AND body_codec IS NULL)
   even when zstd output is larger than the input.
 - `--codec` applies to binary blobs only. It accepts `zstd`, `none`, or an extension codec name such
   as `lz4`. Text-readable content ignores `--codec` with a warning and stays `body_raw`.
-- `none` and `zstd` are the only built-in codecs. LZ4 and other algorithms are `weave-codec-<name>`
+- `none` and `zstd` are the only built-in codecs. LZ4 and other algorithms are `kumonosu-codec-<name>`
   extensions; see [Codec Extensions](codec-extensions.md).
 - The codec is recorded per compressed row in `body_codec`; there is no bundle-wide or media-wide
   assumption. Different binary rows in the same bundle may use different codecs.
@@ -136,8 +136,8 @@ CHECK ((body_raw IS NOT NULL AND body_codec IS NULL)
 ### 4.1 Explicit asset types
 
 ```sh
-weave ingest ~/notes --assets --asset-types image/jpeg,image/png,application/pdf
-weave sync ~/notes --no-assets
+kumonosu ingest ~/notes --assets --asset-types image/jpeg,image/png,application/pdf
+kumonosu sync ~/notes --no-assets
 ```
 
 - `--assets` enables blob scanning for `ingest`, `rebuild` and `sync`. A bundle with no stored asset
@@ -162,24 +162,24 @@ scans the extension's `source_extensions` automatically. This path does not requ
 `--asset-types`; it discovers only the declared source extensions and stores the resolved filter like
 any other asset scan. A write without the code enricher remains Markdown-only.
 
-The source extension table and limits are defined in [Weave Code Extension](weave-code.md).
+The source extension table and limits are defined in [Kumonosu Code Extension](kumonosu-code.md).
 
 ### 4.3 Extension capability declaration
 
 An extension may expose a machine-readable description:
 
 ```sh
-weave-image --describe --json
+kumonosu-image --describe --json
 ```
 
 ```json
 {
-  "v": "weave.extension/v1",
+  "v": "kumonosu.extension/v1",
   "name": "image",
   "asset_types": ["image/jpeg", "image/png", "image/webp", "image/gif"],
   "requires": [
-    {"name": "weave", "min_version": "0.8.0"},
-    {"name": "weave-ai", "min_version": "0.8.0"}
+    {"name": "kumonosu", "min_version": "0.8.0"},
+    {"name": "kumonosu-ai", "min_version": "0.8.0"}
   ]
 }
 ```
@@ -218,7 +218,7 @@ ignored, as in the Markdown parser.
 ### 4.6 Blob document shape
 
 - `id` and `file_path` are the bundle-relative path.
-- `title` starts empty; `weave list`/`show` fall back to the filename when empty.
+- `title` starts empty; `kumonosu list`/`show` fall back to the filename when empty.
 - `description` and `keywords` start empty.
 - Blob documents are exempt from OKF `type`/`keywords` validation; they are not Markdown concepts.
 - `content_metadata` starts `{"v":1}`.
@@ -239,7 +239,7 @@ The enrichment request adds an optional `media_type`:
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "type": "enrichment_request",
   "media_type": "image/png",
   "doc_id": "photos/cat.png",
@@ -257,7 +257,7 @@ The extension reads the blob from `bundle_root`/`doc_path`; core does not send b
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "inferred_title": "Cat on a windowsill",
   "inferred_description": "A tabby cat resting in afternoon sun.",
   "inferred_text": "Adopt me",
@@ -296,7 +296,7 @@ Rules:
 - If the document already has `content_metadata.text`, later extensions do not overwrite it unless
   the user explicitly rebuilds with a different enricher.
 - If no text exists, the extension may use `inferred_text`.
-- If a description is empty and text exists, `weave show`/search may display a short text excerpt;
+- If a description is empty and text exists, `kumonosu show`/search may display a short text excerpt;
   the stored description remains empty unless the extension provides one.
 
 ## 6. Retrieval
@@ -304,9 +304,9 @@ Rules:
 ### 6.1 CLI
 
 ```sh
-weave show ~/notes photos/cat.png --out cat.png --db ~/.weave/index.db
-weave show ~/notes photos/cat.png --json --db ~/.weave/index.db
-weave list ~/notes --type Image --json
+kumonosu show ~/notes photos/cat.png --out cat.png --db ~/.kumonosu/index.db
+kumonosu show ~/notes photos/cat.png --json --db ~/.kumonosu/index.db
+kumonosu list ~/notes --type Image --json
 ```
 
 - `--out` writes `body_raw` directly or decodes `body_compressed`; an existing file is rejected unless
@@ -318,10 +318,10 @@ weave list ~/notes --type Image --json
 
 ### 6.2 MCP
 
-- Single source: `weave://blob/<doc-id>`.
-- Multi-source: `weave://source/<alias>/blob/<doc-id>`.
+- Single source: `kumonosu://blob/<doc-id>`.
+- Multi-source: `kumonosu://source/<alias>/blob/<doc-id>`.
 - `resources/read` returns MCP `blob` content with the stored MIME type.
-- `weave_show` includes the resource URI and metadata; it does not embed bytes.
+- `kumonosu_show` includes the resource URI and metadata; it does not embed bytes.
 - Missing blobs return the existing resource-not-found error.
 
 ### 6.3 Search and list
@@ -341,7 +341,7 @@ weave list ~/notes --type Image --json
   document.
 - Encrypted export excludes blob documents in the first slice and emits one warning per skipped
   blob; opaque blob encryption is deferred.
-- A missing blob is an export error; Weave never silently drops a blob.
+- A missing blob is an export error; Kumonosu never silently drops a blob.
 - Blob export requires the persisted SQLite index; there is no transient/no-DB export path.
 
 ## 8. Privacy and Security
@@ -368,8 +368,8 @@ weave list ~/notes --type Image --json
 | `EnrichmentRequest` | `media_type` | Optional media type |
 | `EnrichmentResponse` | `inferred_title`, `inferred_description`, `inferred_text`, `inferred_text_source`, `inferred_content_metadata` | Additive fields |
 | CLI | `--assets`, `--no-assets`, `--asset-types`, `show --out`, `list --type` | Blob commands |
-| MCP | `weave://blob/<id>`, `weave://source/<alias>/blob/<id>` | Blob resources |
-| Extension manifest | `weave.extension/v1` with `asset_types`, `requires` | Capability declaration |
+| MCP | `kumonosu://blob/<id>`, `kumonosu://source/<alias>/blob/<id>` | Blob resources |
+| Extension manifest | `kumonosu.extension/v1` with `asset_types`, `requires` | Capability declaration |
 
 All schema changes are additive inside v1. Goldens and schema baselines update in the same change.
 
@@ -399,7 +399,7 @@ All schema changes are additive inside v1. Goldens and schema baselines update i
 - Delete/sync cascade and size quotas.
 - Full gate, race suite and calibration unchanged.
 
-Behavior scenarios: [blob-assets.md](https://github.com/prulloac/weave/blob/main/docs/bdd/blob-assets.md).
+Behavior scenarios: [blob-assets.md](https://github.com/prulloac/kumonosu/blob/main/docs/bdd/blob-assets.md).
 
 ## 11. Acceptance Criteria
 
@@ -419,7 +419,7 @@ Behavior scenarios: [blob-assets.md](https://github.com/prulloac/weave/blob/main
 ## Related Documents
 
 - [ADR 0004: Generic Blob Assets and Content Metadata](../architecture/adr/0004-generic-blob-assets-and-content-metadata.md)
-- [Weave Image Extension](weave-image.md)
+- [Kumonosu Image Extension](kumonosu-image.md)
 - [Embeddings](embeddings.md)
 - [Compression](compression.md)
 - [Codec Extensions](codec-extensions.md)

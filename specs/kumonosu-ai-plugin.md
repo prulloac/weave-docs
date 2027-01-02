@@ -1,7 +1,7 @@
 ---
 type: specification
-title: "Weave AI Extension Specification"
-description: "Reference weave-ai subprocess extension: Ollama, OpenAI-compatible and Gemini providers, enrichment, vision, embeddings, reranking and sensitive redaction."
+title: "Kumonosu AI Extension Specification"
+description: "Reference kumonosu-ai subprocess extension: Ollama, OpenAI-compatible and Gemini providers, enrichment, vision, embeddings, reranking and sensitive redaction."
 tags:
   - "specification"
   - "extension"
@@ -14,17 +14,17 @@ generated:
 status: stable
 ---
 
-# Specification: Weave AI Extension
+# Specification: Kumonosu AI Extension
 
 ## 1. Overview
 
-`weave-ai` is an optional reference extension maintained in
-[`prulloac/weave-ai`](https://github.com/prulloac/weave-ai). It speaks the `weave.cli/v1` subprocess
+`kumonosu-ai` is an optional reference extension maintained in
+[`prulloac/kumonosu-ai`](https://github.com/prulloac/kumonosu-ai). It speaks the `kumonosu.cli/v1` subprocess
 protocol from [Extension Subprocess IPC](extension-ipc.md) and provides:
 
 - keyword and summary enrichment during `ingest`, `rebuild` and `sync`;
 - optional reranking during `search`;
-- vision-based title, description, keywords and text extraction for `weave-image`;
+- vision-based title, description, keywords and text extraction for `kumonosu-image`;
 - embedding requests for core semantic search.
 
 Core never depends on the plugin: missing binaries, provider outages, timeouts, malformed output and
@@ -43,32 +43,32 @@ Non-goals:
 ### 2.1 Installation and invocation
 
 ```sh
-weave ingest <path> --with-enricher ai --db ~/.weave/index.db
-weave search <path> "<query>" --rerank ai
+kumonosu ingest <path> --with-enricher ai --db ~/.kumonosu/index.db
+kumonosu search <path> "<query>" --rerank ai
 ```
 
 - Install without compiling with the user-level installer:
-  `curl -fsSL https://raw.githubusercontent.com/prulloac/weave-ai/main/scripts/install.sh | sh`
+  `curl -fsSL https://raw.githubusercontent.com/prulloac/kumonosu-ai/main/scripts/install.sh | sh`
   (Linux/macOS) or
-  `irm https://raw.githubusercontent.com/prulloac/weave-ai/main/scripts/install.ps1 | iex`
+  `irm https://raw.githubusercontent.com/prulloac/kumonosu-ai/main/scripts/install.ps1 | iex`
   (Windows). It verifies the release checksum and defaults to `~/.local/bin` or
-  `%LOCALAPPDATA%\Programs\weave\bin`.
-- `go install github.com/prulloac/weave-ai@latest` and release archives remain available.
-- The binary is named `weave-ai`, installed in `$PATH` or `<bundle>/.weave/bin/`.
-- One request per process, JSON on stdin and stdout, `v: weave.cli/v1`.
+  `%LOCALAPPDATA%\Programs\kumonosu\bin`.
+- `go install github.com/prulloac/kumonosu-ai@latest` and release archives remain available.
+- The binary is named `kumonosu-ai`, installed in `$PATH` or `<bundle>/.kumonosu/bin/`.
+- One request per process, JSON on stdin and stdout, `v: kumonosu.cli/v1`.
 - The plugin honors the runner timeout; it also applies its own provider timeout.
 - Exit `0` with a valid response on success; any other exit is a failed extension call.
-- `weave-ai --describe` prints the human report: provider, models, `vision`, `embedding`, protocol
+- `kumonosu-ai --describe` prints the human report: provider, models, `vision`, `embedding`, protocol
   and the consent note. It never prints key values.
-- `weave-ai --describe --json` prints the `weave.extension/v1` machine manifest that
-  `weave extensions check` reads:
+- `kumonosu-ai --describe --json` prints the `kumonosu.extension/v1` machine manifest that
+  `kumonosu extensions check` reads:
 
   ```json
   {
-    "v": "weave.extension/v1",
+    "v": "kumonosu.extension/v1",
     "name": "ai",
     "version": "<release tag, or dev>",
-    "protocols": ["weave.cli/v1"],
+    "protocols": ["kumonosu.cli/v1"],
     "analysis_modes": ["document"]
   }
   ```
@@ -82,7 +82,7 @@ Request (from core, already redacted):
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "type": "enrichment_request",
   "doc_id": "docs/adr-004.md",
   "title": "Database Storage Selection",
@@ -95,7 +95,7 @@ Response:
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "inferred_keywords": ["sqlite", "cgo-free", "wal"],
   "custom_metadata": {"summary": "Selection of pure-Go SQLite for static builds."}
 }
@@ -112,7 +112,7 @@ Request:
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "type": "rerank_request",
   "query": "zero cgo database",
   "candidates": [
@@ -125,7 +125,7 @@ Response:
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "ranked_candidates": [{"id": "a", "rerank_score": 0.92}]
 }
 ```
@@ -137,27 +137,27 @@ Response:
 ### 2.4 Configuration
 
 ```yaml
-# <bundle>/.weave/ai.yaml or $WEAVE_AI_CONFIG
+# <bundle>/.kumonosu/ai.yaml or $KUMONOSU_AI_CONFIG
 provider: ollama          # ollama | openai | gemini
 model: qwen2.5:7b
 vision_model: qwen2.5vl
 embedding_model: nomic-embed-text
 base_url: http://127.0.0.1:11434
-api_key_env: WEAVE_AI_API_KEY
+api_key_env: KUMONOSU_AI_API_KEY
 allow_sensitive: false
 timeout: 30s
 ```
 
 | Field | Default | Override |
 | --- | --- | --- |
-| `provider` | `ollama` | `WEAVE_AI_PROVIDER` |
-| `model` | `qwen2.5:7b` | `WEAVE_AI_MODEL` |
-| `vision_model` | `model` | `WEAVE_AI_VISION_MODEL` |
-| `embedding_model` | provider default | `WEAVE_AI_EMBEDDING_MODEL` |
-| `base_url` | provider default | `WEAVE_AI_BASE_URL` |
-| `api_key_env` | `WEAVE_AI_API_KEY` | — |
-| `allow_sensitive` | `false` | `WEAVE_AI_ALLOW_SENSITIVE` |
-| `timeout` | `30s` | `WEAVE_AI_TIMEOUT` |
+| `provider` | `ollama` | `KUMONOSU_AI_PROVIDER` |
+| `model` | `qwen2.5:7b` | `KUMONOSU_AI_MODEL` |
+| `vision_model` | `model` | `KUMONOSU_AI_VISION_MODEL` |
+| `embedding_model` | provider default | `KUMONOSU_AI_EMBEDDING_MODEL` |
+| `base_url` | provider default | `KUMONOSU_AI_BASE_URL` |
+| `api_key_env` | `KUMONOSU_AI_API_KEY` | — |
+| `allow_sensitive` | `false` | `KUMONOSU_AI_ALLOW_SENSITIVE` |
+| `timeout` | `30s` | `KUMONOSU_AI_TIMEOUT` |
 
 - Defaults: Ollama `http://127.0.0.1:11434`, OpenAI `https://api.openai.com/v1`,
   Gemini `https://generativelanguage.googleapis.com`.
@@ -191,19 +191,19 @@ timeout: 30s
   - mixed documents replace protected inline spans with `[redacted]` and keep surrounding prose;
   - metadata (title, keywords, frontmatter) is public and may be sent.
 - Per-document opt-in is `privacy.ai.send: true` in frontmatter; it sends the body unredacted.
-- The plugin never receives key material, ciphertext or `.weave/index.db`.
-- Vision requests from `weave-image` carry image bytes and EXIF directly; they are not subject to core
+- The plugin never receives key material, ciphertext or `.kumonosu/index.db`.
+- Vision requests from `kumonosu-image` carry image bytes and EXIF directly; they are not subject to core
   text redaction. The image enricher is an explicit operator choice.
 - Plugin logs and errors never include document bodies or keys.
 - Cloud providers are expected to be chosen deliberately by the operator; no heuristic detection.
 
 ### 2.7 Vision
 
-`weave-image` invokes `weave-ai` with:
+`kumonosu-image` invokes `kumonosu-ai` with:
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "type": "vision_request",
   "media_type": "image/jpeg",
   "image": "<base64>",
@@ -217,7 +217,7 @@ Response:
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "title": "Cat on a windowsill",
   "description": "A tabby cat resting in afternoon sun.",
   "text": "Adopt me",
@@ -225,7 +225,7 @@ Response:
 }
 ```
 
-- `weave-image` base64-encodes the image; core never carries blob bytes.
+- `kumonosu-image` base64-encodes the image; core never carries blob bytes.
 - `vision_model` is used; if it is empty, `model` is used.
 - `text` and `exif` are optional context; `text` takes precedence over any transcription returned.
 - The plugin asks for a strict JSON object; malformed output is an error.
@@ -241,7 +241,7 @@ Request:
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "type": "embedding_request",
   "text": "Searchable text or query",
   "media_type": "text/plain",
@@ -253,7 +253,7 @@ Response:
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "model": "nomic-embed-text",
   "dim": 768,
   "vector": "<base64 float32 little-endian>"
@@ -274,25 +274,25 @@ Response:
 
 1. Read and bound stdin to 32 MiB. A `vision_request` may carry a 20 MiB image; base64 and JSON
    overhead fit within the bound.
-2. Load config from `WEAVE_AI_CONFIG` or `<cwd>/.weave/ai.yaml`.
+2. Load config from `KUMONOSU_AI_CONFIG` or `<cwd>/.kumonosu/ai.yaml`.
 3. Dispatch on `type` (`enrichment_request`, `vision_request`, `embedding_request`,
    `rerank_request`).
 4. Build a deterministic prompt with temperature 0 and a JSON response format.
 5. Call the provider with the configured timeout.
 6. Extract and validate the JSON object.
-7. Emit the `weave.cli/v1` response on stdout; exit `0`.
+7. Emit the `kumonosu.cli/v1` response on stdout; exit `0`.
 8. On any failure, write a bounded diagnostic to stderr and exit `1`.
 
 ## 4. Data Flow
 
 ```text
-core concept -> privacy redaction -> weave-ai subprocess -> provider HTTP
+core concept -> privacy redaction -> kumonosu-ai subprocess -> provider HTTP
              -> JSON response -> core validation -> keywords/rerank
 
-weave-image -> image bytes + OCR + EXIF -> weave-ai subprocess -> provider HTTP
-            -> JSON response -> weave-image validation -> core persist
+kumonosu-image -> image bytes + OCR + EXIF -> kumonosu-ai subprocess -> provider HTTP
+            -> JSON response -> kumonosu-image validation -> core persist
 
-core text/query -> weave-ai embedding_request -> provider HTTP
+core text/query -> kumonosu-ai embedding_request -> provider HTTP
                 -> vector response -> core validation -> document_embeddings + vec0
 ```
 
@@ -313,7 +313,7 @@ Core reports these as `EXTENSION_FAILED` or `EXTENSION_TIMEOUT` warnings and con
 
 ## 6. Testing
 
-- `weave-ai` unit tests with `httptest` for Ollama, OpenAI and Gemini shapes, plus fixture-driven
+- `kumonosu-ai` unit tests with `httptest` for Ollama, OpenAI and Gemini shapes, plus fixture-driven
   conformance tests against `contract/v1/golden/extension-ipc/`.
 - Enrichment and rerank protocol round-trips, including clamping and malformed output.
 - Vision round-trips for Ollama, OpenAI-compatible and Gemini payloads; malformed/oversized images.
@@ -327,10 +327,10 @@ Core reports these as `EXTENSION_FAILED` or `EXTENSION_TIMEOUT` warnings and con
 
 ## 7. Acceptance Criteria
 
-- `weave-ai` runs as a standalone extension with no core dependency.
+- `kumonosu-ai` runs as a standalone extension with no core dependency.
 - Ollama works by default; OpenAI-compatible and Gemini providers work with configured endpoints.
 - Inferred keywords, vision metadata and embeddings are validated by core and degrade safely.
-- `weave-ai` can serve as the vision backend for `weave-image` and the embedder for semantic search.
+- `kumonosu-ai` can serve as the vision backend for `kumonosu-image` and the embedder for semantic search.
 - Protected text content never reaches the plugin without `privacy.ai.send: true`; vision images are
   governed by the explicit image enricher.
 - Keys, bodies, images and EXIF never appear in logs or errors.
@@ -340,10 +340,10 @@ Core reports these as `EXTENSION_FAILED` or `EXTENSION_TIMEOUT` warnings and con
 
 - [Extension Subprocess IPC](extension-ipc.md)
 - [Generic Blob Assets](blob-assets.md)
-- [Weave Image Extension](weave-image.md)
+- [Kumonosu Image Extension](kumonosu-image.md)
 - [Embeddings](embeddings.md)
-- [Weave AI repository](https://github.com/prulloac/weave-ai)
-- [ADR 0003: Extension Protocol Ownership and weave-ai Extraction](../architecture/adr/0003-extension-protocol-ownership-and-weave-ai-extraction.md)
+- [Kumonosu AI repository](https://github.com/prulloac/kumonosu-ai)
+- [ADR 0003: Extension Protocol Ownership and kumonosu-ai Extraction](../architecture/adr/0003-extension-protocol-ownership-and-kumonosu-ai-extraction.md)
 - [Privacy Directives](privacy-directives.md)
 - [BM25 Ranking](bm25-ranking.md)
 - [ROADMAP](../ROADMAP.md)

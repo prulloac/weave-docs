@@ -58,13 +58,13 @@ Gate: `TestCalibration` passes.
 
 ## Phase 3 — CLI (complete)
 
-- Remove `find`; add `weave search`.
+- Remove `find`; add `kumonosu search`.
 - `--mode` and `--top-k`.
 - Envelopes, human output and exit codes.
 - Update contract discovery.
 - Process tests.
 
-Gate: `cmd/weave` tests and `scripts/verify.sh` pass.
+Gate: `cmd/kumonosu` tests and `scripts/verify.sh` pass.
 
 ## Phase 4 — UI and legacy cleanup (complete)
 
@@ -79,7 +79,7 @@ Gate: `./scripts/verify.sh` passes on a Go-only tree.
 
 ## Post-v1 Backlog
 
-- `weave engine --stdio`.
+- `kumonosu engine --stdio`.
 - MCP transport over operations.
 - Synonyms and stemming.
 - `--no-body` for large parse payloads.

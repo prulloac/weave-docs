@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision Record
 title: "ADR 0015: Bundle-Local Extension Trust Gate"
-description: "Refuses to run bundle-local weave-<name> executables until the user trusts their exact path and hash, so cloning a bundle cannot execute its code by accident."
+description: "Refuses to run bundle-local kumonosu-<name> executables until the user trusts their exact path and hash, so cloning a bundle cannot execute its code by accident."
 tags:
   - "architecture"
   - "extensions"
@@ -14,7 +14,7 @@ status: accepted
 
 ## Context
 
-Weave discovers `weave-<name>` executables in `<bundle>/.weave/bin/` before looking on `PATH`, and
+Kumonosu discovers `kumonosu-<name>` executables in `<bundle>/.kumonosu/bin/` before looking on `PATH`, and
 [Extension Subprocess IPC §2.1](../../specs/extension-ipc.md) treats running them as deliberate. That
 is convenient for a bundle the user authored, but it makes cloning or unpacking an untrusted bundle a
 code-execution vector: the first `ingest`, `search --rerank`, `audit` or `sync` can run whatever the
@@ -27,11 +27,11 @@ so trust state cannot appear there.
 
 ## Decision
 
-1. **Trust is per user and hash-pinned.** `~/.weave/trust.yaml` maps an extension name to the absolute
+1. **Trust is per user and hash-pinned.** `~/.kumonosu/trust.yaml` maps an extension name to the absolute
    executable path and the SHA-256 of its bytes. A matching entry is required before a bundle-local
-   executable runs. `WEAVE_HOME` and the existing config resolution move the file as they do for the
+   executable runs. `KUMONOSU_HOME` and the existing config resolution move the file as they do for the
    index database.
-2. **A bundle cannot grant trust.** `.weave/trust.yaml`, manifests, environment variables inside a
+2. **A bundle cannot grant trust.** `.kumonosu/trust.yaml`, manifests, environment variables inside a
    bundle and `PATH` entries have no authority. A bundle file may only narrow what the user trusted;
    the first release implements no bundle file.
 3. **Only bundle-local executables are gated.** Extensions installed on `PATH` are already a user
@@ -41,7 +41,7 @@ so trust state cannot appear there.
    explicitly (`--with-enricher`, `--with-embedder`, `--embedder`, `--rerank`, `--scorer`, `--git`, a
    codec, crypto provider or `extensions check`) fails before invocation with the
    `EXTENSION_UNTRUSTED` code, exit `1`, and a hint naming the trust command.
-5. **Trust is managed by command and by file.** `weave extensions trust <name> [<path>]` resolves the
+5. **Trust is managed by command and by file.** `kumonosu extensions trust <name> [<path>]` resolves the
    executable, records path and hash, and prints the hash; `untrust <name>` removes the entry; and
    `trusted [<path>]` lists entries with their path, hash and whether the file still matches.
    Hand-editing `trust.yaml` remains valid. No command prompts interactively, so JSON workflows and
@@ -56,7 +56,7 @@ so trust state cannot appear there.
 | Alternative | Decision |
 | --- | --- |
 | Trust by path only | Rejected: an updated binary would keep running without review |
-| Committed `.weave/trust.yaml` that grants trust | Rejected: a cloned bundle could trust its own code |
+| Committed `.kumonosu/trust.yaml` that grants trust | Rejected: a cloned bundle could trust its own code |
 | Warn but run | Rejected: the owner asked for a block, not a suggestion |
 | Refuse every command that discovers an untrusted extension | Rejected: it breaks ordinary ingest and search for a bundle the user is inspecting |
 | Signature verification or a registry | Deferred: it needs key distribution and is larger than the local-first trust decision here |

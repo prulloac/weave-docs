@@ -43,9 +43,9 @@ Non-goals:
 
 | Surface | Omitted mode behavior |
 | --- | --- |
-| CLI `weave search` | Resolves to hybrid |
-| CLI `weave explain` | Resolves to hybrid |
-| MCP `weave_search` / `weave_explain` | Resolves to hybrid |
+| CLI `kumonosu search` | Resolves to hybrid |
+| CLI `kumonosu explain` | Resolves to hybrid |
+| MCP `kumonosu_search` / `kumonosu_explain` | Resolves to hybrid |
 | Config `search_mode` default | `hybrid` uses the same hybrid algorithm |
 | Explicit `--mode` keyword, fuzzy, bm25 or semantic | Unchanged dedicated mode behavior |
 
@@ -93,8 +93,8 @@ reporting `mode: "hybrid"` is removed.
 
 ## Ownership
 
-Product paths are relative to the `weave` repository; documentation changes in
-`weave-docs` are controller-owned.
+Product paths are relative to the `kumonosu` repository; documentation changes in
+`kumonosu-docs` are controller-owned.
 
 | Slice | Paths | Symbols | Notes |
 | --- | --- | --- | --- |
@@ -145,7 +145,7 @@ Product paths are relative to the `weave` repository; documentation changes in
 - **H2 — keyword normalization:** keyword scores use the existing per-hit
   exact `1.0` / prefix `0.75` values directly before blending.
 - **H3 — MCP evidence shape:** no new contract fields were needed;
-  `weave_explain` populates existing keyword, lexical and fuzzy evidence plus
+  `kumonosu_explain` populates existing keyword, lexical and fuzzy evidence plus
   `hybrid.keyword_weight`, `hybrid.lexical_weight` and `hybrid.fuzzy_weight`.
 
 ## Related Documents
@@ -153,7 +153,7 @@ Product paths are relative to the `weave` repository; documentation changes in
 - [ADR 0024: Default Hybrid Search Includes Keyword](../architecture/adr/0024-hybrid-search-keyword.md)
 - [Keyword + Fuzzy Search](keyword-fuzzy-search.md)
 - [BM25 Ranking](bm25-ranking.md)
-- [Weave Explain](weave-explain.md)
+- [Kumonosu Explain](kumonosu-explain.md)
 - [MCP Server](mcp-server.md)
 - [Configuration](configuration.md)
 - [ROADMAP](../ROADMAP.md)

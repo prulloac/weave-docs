@@ -1,4 +1,4 @@
-# Weave HTML documentation source kit
+# Kumonosu HTML documentation source kit
 
 This directory holds the content fragments for the static HTML manual under `../html/`.
 The build wraps each fragment in the shared navigation, search, theme and table-of-contents shell.
@@ -11,7 +11,7 @@ python3 scripts/check_html_docs.py     # verify links, anchors, assets, structur
 node --check html/assets/docs.js       # syntax-check the site script
 ```
 
-Run from `weave-docs/`.
+Run from `kumonosu-docs/`.
 
 ## Authoring rules
 
@@ -22,10 +22,10 @@ Run from `weave-docs/`.
   The builder also generates missing ids and permalink anchors.
 - Use semantic HTML (`section`, `p`, `ul`, `ol`, `table`, `figure`, `dl`, `details`).
 - Keep all content accurate to the current repository. When stating a behavior, verify it against
-  the specs in `../specs/`, `../architecture/`, or the code in `../weave/`. Prefer concrete examples
+  the specs in `../specs/`, `../architecture/`, or the code in `../kumonosu/`. Prefer concrete examples
   and explain the “why” as well as the “how”.
 - The manual describes the SQLite-only architecture (schema v15): SQLite is mandatory for every
-  knowledge read and write; `--no-db`, `no_db` and `WEAVE_NO_DB` fail with migration errors;
+  knowledge read and write; `--no-db`, `no_db` and `KUMONOSU_NO_DB` fail with migration errors;
   `search_tokens` is privacy-safe; and loaded read models may come from the bounded, generation-
   validated per-process read cache. Do not reintroduce transient or in-memory operating modes.
 - Define jargon before using it. State limitations, security properties and non-goals honestly.
@@ -39,7 +39,7 @@ Run from `weave-docs/`.
 - Escape `<` and `&` inside `<pre><code>` examples. For code blocks use:
 
 ```html
-<pre data-lang="sh"><code class="language-sh">weave search ~/notes "token rotation"</code></pre>
+<pre data-lang="sh"><code class="language-sh">kumonosu search ~/notes "token rotation"</code></pre>
 ```
 
 ## Shared components
@@ -119,7 +119,7 @@ Inline `<span class="pill good">...</span>` works too.
   <div class="stat">
     <p class="stat-label">Artifact</p>
     <p class="stat-value">SQLite</p>
-    <p class="stat-hint">Default path: ~/.weave/index.db</p>
+    <p class="stat-hint">Default path: ~/.kumonosu/index.db</p>
   </div>
 </div>
 
@@ -182,7 +182,7 @@ scale to 100%). If you use arrow markers, give each marker a page-unique id such
     </defs>
     <rect class="dg-box-accent" x="20" y="60" width="180" height="70" rx="10"/>
     <text class="dg-strong" x="110" y="90" text-anchor="middle">CLI</text>
-    <text class="dg-small dg-muted" x="110" y="110" text-anchor="middle">cmd/weave</text>
+    <text class="dg-small dg-muted" x="110" y="110" text-anchor="middle">cmd/kumonosu</text>
     <line class="dg-line" x1="200" y1="95" x2="300" y2="95" marker-end="url(#arrow-example)"/>
   </svg>
   <figcaption>Short caption explaining the diagram.</figcaption>

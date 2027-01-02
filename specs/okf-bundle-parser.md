@@ -20,7 +20,7 @@ status: stable
 Pure, offline Go package that turns an OKF v0.2 bundle into validated `contractv1.Bundle`
 structures. It is the foundation for the graph, keyword/fuzzy search and CLI.
 
-The Weave profile requires both `type` and `keywords` in frontmatter. Unknown keys/types, broken
+The Kumonosu profile requires both `type` and `keywords` in frontmatter. Unknown keys/types, broken
 links and missing optional fields are tolerated.
 
 ## 2. Package Structure

@@ -14,13 +14,13 @@ generated:
 status: stable
 ---
 
-# Weave: Storage, Persistence & Incremental Sync Specification
+# Kumonosu: Storage, Persistence & Incremental Sync Specification
 
 ---
 
 ## 1. Overview
 
-Weave 0.7 transitions the storage engine from a transient, in-memory parser to an incremental, persistent SQLite database. The goals are:
+Kumonosu 0.7 transitions the storage engine from a transient, in-memory parser to an incremental, persistent SQLite database. The goals are:
 
 1. **Sub-10ms CLI cold starts:** Querying a 10,000-document repository without re-parsing files.
 2. **Zero-CGO static compilation:** Utilizing pure-Go SQLite (`modernc.org/sqlite`).
@@ -31,12 +31,12 @@ Weave 0.7 transitions the storage engine from a transient, in-memory parser to a
 
 ## 2. SQLite Schema Design
 
-The default SQLite database lives at `~/.weave/index.db` and stores multiple bundles, keyed by the
+The default SQLite database lives at `~/.kumonosu/index.db` and stores multiple bundles, keyed by the
 absolute normalized `bundle_root`. It is configured with `PRAGMA journal_mode=WAL;` and
-`PRAGMA foreign_keys=ON;`. The `~/.weave` directory is created with mode `0700` when missing.
+`PRAGMA foreign_keys=ON;`. The `~/.kumonosu` directory is created with mode `0700` when missing.
 
 The database records its own schema version with `PRAGMA user_version` (starting at `1`). Schema
-migrations bump this number independently of the product version and `weave.contract/v1`; a binary
+migrations bump this number independently of the product version and `kumonosu.contract/v1`; a binary
 refuses to open a database with a newer `user_version`.
 
 Current schema is **13**. Version 4 adds `search_tokens` (`bundle_root`, `field`, `token`,
@@ -187,7 +187,7 @@ CREATE INDEX IF NOT EXISTS idx_extension_data_blob
 CREATE TABLE IF NOT EXISTS enrichments (
     bundle_root TEXT NOT NULL,
     doc_id TEXT NOT NULL,
-    enricher_id TEXT NOT NULL,           -- e.g. weave-ai/embeddings-v1
+    enricher_id TEXT NOT NULL,           -- e.g. kumonosu-ai/embeddings-v1
     data_json TEXT NOT NULL,             -- Structured payload returned by plugin
     PRIMARY KEY (bundle_root, doc_id, enricher_id),
     FOREIGN KEY (bundle_root, doc_id)
@@ -268,7 +268,7 @@ reopened after migration.
 
 ---
 
-## 3. Incremental Sync Workflow (`weave sync`)
+## 3. Incremental Sync Workflow (`kumonosu sync`)
 
 Syncing avoids parsing unchanged files by maintaining a hash registry. Every statement is scoped by
 `bundle_root`, so syncing one bundle never touches another bundle in the shared database.
@@ -311,7 +311,7 @@ Compression is a storage implementation detail with its own contract. Summary:
 - **Body Blobs:** text-readable bodies (Markdown, `.txt`, JSON, XML, CSV, source code) are stored in
   `body_raw` with NULL `body_compressed`/`body_codec`. Binary blobs use `body_compressed` with zstd
   by default; `body_codec` is non-null. Exactly one body column is non-null. LZ4 and other algorithms
-  are `weave-codec-<name>` extensions.
+  are `kumonosu-codec-<name>` extensions.
 
 Authoritative rules — text classification, binary zstd, codec extensions, ciphertext handling,
 corruption recovery and rebuild behavior — are in [Compression](compression.md) and
@@ -326,31 +326,31 @@ enrichments follow in later slices.
 ### 5.1 Commands
 
 ```text
-weave ingest <path> [--db <file>] [--strict|--permissive] [--assets|--no-assets] [--asset-types <mime,...>] [--json] [--no-cache]
-weave rebuild <path> [--db <file>] [--strict|--permissive] [--assets|--no-assets] [--asset-types <mime,...>] [--json] [--no-cache]
-weave sync <path> [--db <file>] [--strict|--permissive] [--assets|--no-assets] [--asset-types <mime,...>] [--json] [--no-cache]
+kumonosu ingest <path> [--db <file>] [--strict|--permissive] [--assets|--no-assets] [--asset-types <mime,...>] [--json] [--no-cache]
+kumonosu rebuild <path> [--db <file>] [--strict|--permissive] [--assets|--no-assets] [--asset-types <mime,...>] [--json] [--no-cache]
+kumonosu sync <path> [--db <file>] [--strict|--permissive] [--assets|--no-assets] [--asset-types <mime,...>] [--json] [--no-cache]
 
-weave parse <path> ... [--db <file>]
-weave graph <path> ... [--db <file>]
-weave search <path> ... [--db <file>]
-weave list <path> ... [--db <file>]
-weave show <path> ... [--db <file>]
-weave backlinks <path> ... [--db <file>]
-weave path <path> ... [--db <file>]
-weave audit <path> ... [--db <file>]
-weave relate <path> ... [--db <file>]
-weave explain <path> ... [--db <file>]
+kumonosu parse <path> ... [--db <file>]
+kumonosu graph <path> ... [--db <file>]
+kumonosu search <path> ... [--db <file>]
+kumonosu list <path> ... [--db <file>]
+kumonosu show <path> ... [--db <file>]
+kumonosu backlinks <path> ... [--db <file>]
+kumonosu path <path> ... [--db <file>]
+kumonosu audit <path> ... [--db <file>]
+kumonosu relate <path> ... [--db <file>]
+kumonosu explain <path> ... [--db <file>]
 ```
 
-- The default database is `~/.weave/index.db`; `~` is expanded from the user home directory.
-- **SQLite is mandatory for every knowledge command.** `--db <file>`, `WEAVE_DB` or config `db`
-  selects a different database. The removed `--no-db`/`no_db`/`WEAVE_NO_DB` fail with explicit
+- The default database is `~/.kumonosu/index.db`; `~` is expanded from the user home directory.
+- **SQLite is mandatory for every knowledge command.** `--db <file>`, `KUMONOSU_DB` or config `db`
+  selects a different database. The removed `--no-db`/`no_db`/`KUMONOSU_NO_DB` fail with explicit
   migration errors.
 - Read commands load the bundle from SQLite and do not read Markdown sources. `<path>` is still
   required as the logical bundle root.
 - A missing database file is `INVALID_REQUEST` with exit `2`.
 - An existing database that does not contain `<path>` is `BUNDLE_NOT_INDEXED` with exit `1`; the
-  diagnostic tells the user to run `weave ingest <path>`.
+  diagnostic tells the user to run `kumonosu ingest <path>`.
 - `ingest` replaces only the rows for `<path>` in one transaction. It never touches other bundles
   in the shared database.
 - `rebuild` deletes only that bundle's rows and re-ingests them. It does not drop other bundles.
@@ -368,7 +368,7 @@ weave explain <path> ... [--db <file>]
   removes the bundle's blob rows on the next run.
 - `--watch` belongs to [Watch Mode](watch-mode.md) and is not part of this slice.
 - Source bundles are never modified.
-- The `~/.weave` directory is created with mode `0700` when the database is first written.
+- The `~/.kumonosu` directory is created with mode `0700` when the database is first written.
 
 ### 5.2 Reports
 
@@ -376,7 +376,7 @@ weave explain <path> ... [--db <file>]
 
 ```json
 {
-  "db": "/home/user/.weave/index.db",
+  "db": "/home/user/.kumonosu/index.db",
   "bundle": "/notes",
   "mode": "strict",
   "documents": 42,
@@ -391,7 +391,7 @@ weave explain <path> ... [--db <file>]
 
 ```json
 {
-  "db": "/home/user/.weave/index.db",
+  "db": "/home/user/.kumonosu/index.db",
   "bundle": "/notes",
   "mode": "strict",
   "documents": 42,
@@ -455,7 +455,7 @@ without rewriting unchanged source documents.
 
 ### 5.6 Acceptance Criteria
 
-- `weave ingest` creates `~/.weave/index.db` by default and reports document and edge counts.
+- `kumonosu ingest` creates `~/.kumonosu/index.db` by default and reports document and edge counts.
 - Repeated `ingest` is idempotent for the same bundle.
 - A read command with no `--db` works after the source Markdown files are removed.
 - `--no-db` is rejected with an explicit migration error and exit `2`.

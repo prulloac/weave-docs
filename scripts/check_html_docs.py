@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the generated Weave HTML documentation and its fragments."""
+"""Validate the generated Kumonosu HTML documentation and its fragments."""
 
 from __future__ import annotations
 
@@ -282,7 +282,7 @@ def main() -> int:
     # Verify generated search index matches fragments and has no broken hrefs.
     search_path = OUT_DIR / "assets" / "search-index.js"
     expected_search_js = (
-        "window.WEAVE_DOCS_SEARCH = "
+        "window.KUMONOSU_DOCS_SEARCH = "
         + json.dumps(expected_search, ensure_ascii=False, separators=(",", ":"))
         + ";\n"
     )

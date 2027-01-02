@@ -39,4 +39,4 @@ High-performance static engine that turns parsed OKF bundles into a fully traver
 - Consumes [OKF Bundle](okf-bundle.md)
 - Feeds [Search Index](search-index.md)
 - Consumed by the Go CLI
-- Implements [Weave Vision](weave-vision.md)
+- Implements [Kumonosu Vision](kumonosu-vision.md)

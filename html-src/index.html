@@ -1,8 +1,8 @@
-<section id="what-is-weave">
-  <h2 id="what-is-weave-heading">What is Weave?</h2>
-  <p class="lead-in">Weave is a <strong>local-first related-document database</strong> for ordinary Markdown files arranged as OKF bundles. It reads the files you already write, extracts their metadata, links and structure, and turns them into a queried knowledge base — without a server, browser UI, account, telemetry or network dependency.</p>
-  <p>You point Weave at a folder of Markdown documents. It parses frontmatter and bodies, builds a graph from links and <code>related</code> entries, and indexes each concept for keyword, weighted fuzzy, BM25 lexical, hybrid and optional semantic search. Every knowledge read and write uses a bundle-scoped SQLite database; in-memory structures exist only as a write pipeline and a bounded, generation-validated read cache over committed SQLite snapshots.</p>
-  <p>The command-line binary is the product boundary. A transport-neutral operations layer powers both the <code>weave</code> CLI and an optional MCP server, so an agent can use the same operations as a person in a terminal. Optional capabilities are delivered by standalone <code>weave-&lt;name&gt;</code> subprocess extensions rather than bloating the core binary.</p>
+<section id="what-is-kumonosu">
+  <h2 id="what-is-kumonosu-heading">What is Kumonosu?</h2>
+  <p class="lead-in">Kumonosu is a <strong>local-first related-document database</strong> for ordinary Markdown files arranged as OKF bundles. It reads the files you already write, extracts their metadata, links and structure, and turns them into a queried knowledge base — without a server, browser UI, account, telemetry or network dependency.</p>
+  <p>You point Kumonosu at a folder of Markdown documents. It parses frontmatter and bodies, builds a graph from links and <code>related</code> entries, and indexes each concept for keyword, weighted fuzzy, BM25 lexical, hybrid and optional semantic search. Every knowledge read and write uses a bundle-scoped SQLite database; in-memory structures exist only as a write pipeline and a bounded, generation-validated read cache over committed SQLite snapshots.</p>
+  <p>The command-line binary is the product boundary. A transport-neutral operations layer powers both the <code>kumonosu</code> CLI and an optional MCP server, so an agent can use the same operations as a person in a terminal. Optional capabilities are delivered by standalone <code>kumonosu-&lt;name&gt;</code> subprocess extensions rather than bloating the core binary.</p>
   <div class="pill-row">
     <span class="pill good">Local-first</span>
     <span class="pill good">Deterministic JSON envelopes</span>
@@ -11,20 +11,20 @@
     <span class="pill neutral">No telemetry</span>
     <span class="pill neutral">No CGO</span>
   </div>
-  <pre data-lang="sh"><code class="language-sh">weave ingest ~/notes --strict
-weave search ~/notes "token rotation"</code></pre>
+  <pre data-lang="sh"><code class="language-sh">kumonosu ingest ~/notes --strict
+kumonosu search ~/notes "token rotation"</code></pre>
   <p>Those two commands are the intended path from a clean install to useful results. Everything else — graph navigation, audits, privacy directives, workspaces, extensions, explanations and agents — builds on that same model.</p>
 </section>
 
-<section id="why-weave">
-  <h2 id="why-weave-exists">Why Weave exists</h2>
+<section id="why-kumonosu">
+  <h2 id="why-kumonosu-exists">Why Kumonosu exists</h2>
   <p>Plain Markdown folders are durable, portable and pleasant to own, but they are weak as a knowledge base. Finding a typo-tolerant match across titles, descriptions and bodies usually means trusting an untraceable external search service. Links between notes are visible to a human but rarely queryable. Quality problems such as missing keywords, broken links, orphan documents and schema violations are easy to miss. Sensitive snippets are either encrypted everywhere or left in plaintext.</p>
-  <p>Weave closes that gap inside the same local-files workflow:</p>
+  <p>Kumonosu closes that gap inside the same local-files workflow:</p>
   <div class="cards cols-2">
     <div class="card">
       <p class="card-kicker">Find</p>
       <h3>Ranked, explainable retrieval</h3>
-      <p>Exact/prefix keywords, typo-tolerant fuzzy matching, calibrated BM25, hybrid ranking and optional embeddings. Ask <code>weave explain</code> why a result matched.</p>
+      <p>Exact/prefix keywords, typo-tolerant fuzzy matching, calibrated BM25, hybrid ranking and optional embeddings. Ask <code>kumonosu explain</code> why a result matched.</p>
     </div>
     <div class="card">
       <p class="card-kicker">Connect</p>
@@ -42,7 +42,7 @@ weave search ~/notes "token rotation"</code></pre>
       <p>AI enrichment, reranking, code analysis, git history, image metadata and alternate codecs live in separate extensions you install and trust deliberately.</p>
     </div>
   </div>
-  <p>Unlike a hosted knowledge tool, Weave keeps your Markdown files authoritative and treats SQLite as a rebuildable local index. Unlike a plain full-text index, it understands the OKF document model and exposes every score and stored field for inspection.</p>
+  <p>Unlike a hosted knowledge tool, Kumonosu keeps your Markdown files authoritative and treats SQLite as a rebuildable local index. Unlike a plain full-text index, it understands the OKF document model and exposes every score and stored field for inspection.</p>
 </section>
 
 <section id="how-it-works">
@@ -50,7 +50,7 @@ weave search ~/notes "token rotation"</code></pre>
   <p>Every command follows the same core pipeline. A <strong>bundle</strong> is a directory of Markdown documents. The parser turns each document into an <strong>OKF concept</strong> with validated frontmatter, body text and resolved links. Writes persist concepts, the graph and derived search structures into SQLite in one transaction. For reads, the CLI always loads the bundle from SQLite using its stored <code>bundle_root</code>; search modes query SQLite fast paths directly, while loaded read models may come from the bounded per-process read cache after generation validation.</p>
   <figure class="diagram">
     <svg viewBox="0 0 840 320" role="img" aria-labelledby="overview-flow-title overview-flow-desc">
-      <title id="overview-flow-title">Weave data flow at a glance</title>
+      <title id="overview-flow-title">Kumonosu data flow at a glance</title>
       <desc id="overview-flow-desc">Markdown files are parsed into concepts and validation, persisted in mandatory SQLite, loaded into an engine read model (optionally through a bounded generation-validated read cache) for graph and search, and served through operations to the CLI and MCP server. Extension subprocesses plug into enrichment, scoring, codecs, sources and crypto.</desc>
       <defs>
         <marker id="arrow-overview" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -87,7 +87,7 @@ weave search ~/notes "token rotation"</code></pre>
 
       <rect class="dg-box-accent" x="716" y="26" width="108" height="102" rx="12"/>
       <text class="dg-strong" x="770" y="66" text-anchor="middle">CLI</text>
-      <text class="dg-small dg-muted" x="770" y="88" text-anchor="middle">cmd/weave</text>
+      <text class="dg-small dg-muted" x="770" y="88" text-anchor="middle">cmd/kumonosu</text>
       <text class="dg-small dg-muted" x="770" y="106" text-anchor="middle">JSON envelopes</text>
 
       <rect class="dg-box-accent" x="716" y="196" width="108" height="102" rx="12"/>
@@ -96,7 +96,7 @@ weave search ~/notes "token rotation"</code></pre>
       <text class="dg-small dg-muted" x="770" y="276" text-anchor="middle">tools + resources</text>
 
       <rect class="dg-box-soft" x="476" y="12" width="170" height="42" rx="9" stroke-dasharray="5 4"/>
-      <text class="dg-small" x="561" y="38" text-anchor="middle">Optional weave-&lt;name&gt; extensions</text>
+      <text class="dg-small" x="561" y="38" text-anchor="middle">Optional kumonosu-&lt;name&gt; extensions</text>
       <line class="dg-line dg-dash" x1="561" y1="54" x2="561" y2="76" marker-end="url(#arrow-overview)"/>
       <line class="dg-line dg-dash" x1="561" y1="262" x2="561" y2="288" marker-end="url(#arrow-overview)"/>
       <text class="dg-small dg-muted" x="561" y="307" text-anchor="middle">enrich · rerank · score · tokenize · codecs · sources · crypto</text>
@@ -174,12 +174,12 @@ weave search ~/notes "token rotation"</code></pre>
     <div class="card">
       <p class="card-kicker">Trust boundary</p>
       <h3>Local-first by default</h3>
-      <p>No telemetry and no network calls are made by the core. SQLite, parsing, search, navigation, export and MCP run locally. Network access only happens when you explicitly install and invoke an extension such as <code>weave-ai</code>, and sending document bodies to an AI endpoint also requires an opt-in directive.</p>
+      <p>No telemetry and no network calls are made by the core. SQLite, parsing, search, navigation, export and MCP run locally. Network access only happens when you explicitly install and invoke an extension such as <code>kumonosu-ai</code>, and sending document bodies to an AI endpoint also requires an opt-in directive.</p>
     </div>
     <div class="card">
       <p class="card-kicker">Interface</p>
       <h3>One CLI, machine-readable envelopes</h3>
-      <p>Human output is concise and readable; for most result commands <code>--json</code> emits a deterministic <code>weave.cli/v1</code> envelope with stable exit and error codes. Documented exceptions at this snapshot: <code>completion</code> has no JSON mode, <code>workspace init --json</code>/<code>path --json</code> print bare objects, and some pre-dispatch, lock or missing-database failures write stderr only (see <a href="reference.html#quirk-notes">reference quirks</a>). JSON fields are additive within v1 and validated against published schemas.</p>
+      <p>Human output is concise and readable; for most result commands <code>--json</code> emits a deterministic <code>kumonosu.cli/v1</code> envelope with stable exit and error codes. Documented exceptions at this snapshot: <code>completion</code> has no JSON mode, <code>workspace init --json</code>/<code>path --json</code> print bare objects, and some pre-dispatch, lock or missing-database failures write stderr only (see <a href="reference.html#quirk-notes">reference quirks</a>). JSON fields are additive within v1 and validated against published schemas.</p>
     </div>
     <div class="card">
       <p class="card-kicker">Storage</p>
@@ -199,7 +199,7 @@ weave search ~/notes "token rotation"</code></pre>
     <div class="card">
       <p class="card-kicker">Observability</p>
       <h3>Ranking is inspectable</h3>
-      <p>Every search response exposes its component lists, normalized scores and matched fields. <code>weave explain</code> breaks a result down per keyword token, field and BM25 term, and the calibration corpus guards ranking behavior against accidental drift.</p>
+      <p>Every search response exposes its component lists, normalized scores and matched fields. <code>kumonosu explain</code> breaks a result down per keyword token, field and BM25 term, and the calibration corpus guards ranking behavior against accidental drift.</p>
     </div>
   </div>
 </section>
@@ -223,21 +223,21 @@ keywords: [tokens, storage]
 
 Store signing keys in the hardware-backed secret manager.
 </code></pre>
-  <pre data-lang="sh"><code class="language-sh"># Parse, validate and persist the bundle in SQLite (~/.weave/index.db)
-weave ingest ~/notes --strict
+  <pre data-lang="sh"><code class="language-sh"># Parse, validate and persist the bundle in SQLite (~/.kumonosu/index.db)
+kumonosu ingest ~/notes --strict
 
 # Inspect the committed snapshot without re-parsing Markdown
-weave parse ~/notes --json
+kumonosu parse ~/notes --json
 
 # Default hybrid search: keyword 0.20 + normalized BM25 0.40 + fuzzy 0.40
-weave search ~/notes "oauth token" --mode hybrid --json
+kumonosu search ~/notes "oauth token" --mode hybrid --json
 
 # Inspect why the first result ranked where it did
-weave explain ~/notes "oauth token" --top-k 5
+kumonosu explain ~/notes "oauth token" --top-k 5
 
 # Navigate the link graph and check bundle quality
-weave backlinks ~/notes token-storage
-weave audit ~/notes --fail-on warning</code></pre>
+kumonosu backlinks ~/notes token-storage
+kumonosu audit ~/notes --fail-on warning</code></pre>
   <p>Hybrid is the default everywhere: omitted and explicit <code>--mode hybrid</code> both blend keyword, normalized BM25 and fuzzy scores (<a href="search-ranking.html#hybrid">details</a>). Every read uses SQLite; a read cache in long-lived processes only avoids reloading the same committed read model. The rest of the manual goes deeper: <a href="getting-started.html">Getting started</a> installs the binary and builds a first bundle step by step; <a href="search-ranking.html">Search &amp; ranking</a> derives the scores; <a href="architecture.html">Architecture</a> explains how data moves between layers; <a href="data-schema.html">Data &amp; schema</a> documents every table and field.</p>
 </section>
 
@@ -253,19 +253,19 @@ weave audit ~/notes --fail-on warning</code></pre>
     <div class="card">
       <p class="card-kicker">Platform &amp; docs teams</p>
       <h3>Turn docs and runbooks into a checked graph</h3>
-      <p>Enforce <code>type</code>/<code>keywords</code>, per-type frontmatter schemas and link integrity in CI with <code>weave audit</code> and SARIF output. Persist one bundle or many repositories in a shared index and query related incidents, decisions and services.</p>
+      <p>Enforce <code>type</code>/<code>keywords</code>, per-type frontmatter schemas and link integrity in CI with <code>kumonosu audit</code> and SARIF output. Persist one bundle or many repositories in a shared index and query related incidents, decisions and services.</p>
       <p class="card-meta">Start with <a href="guides.html#team-runbooks">Team runbooks</a>.</p>
     </div>
     <div class="card">
       <p class="card-kicker">Codebase teams</p>
       <h3>Project code and history as first-class documents</h3>
-      <p>The <code>weave-code</code> extension analyzes eleven languages into symbols and relations; <code>weave-git</code> adds commit and ref provenance. Search and relate across docs, code and history with the same operations.</p>
+      <p>The <code>kumonosu-code</code> extension analyzes eleven languages into symbols and relations; <code>kumonosu-git</code> adds commit and ref provenance. Search and relate across docs, code and history with the same operations.</p>
       <p class="card-meta">See <a href="extensions.html#first-party-extensions">Extensions</a> and <a href="guides.html#codebases">Codebase workflows</a>.</p>
     </div>
     <div class="card">
       <p class="card-kicker">Agent &amp; tool builders</p>
       <h3>A deterministic tool surface for agents</h3>
-      <p>Run <code>weave mcp --stdio</code> or TCP with a task-oriented set of knowledge tools and resources. Single-bundle SQLite servers expose inline stored-knowledge writes by default; use <code>--read-only</code> to opt out, and note workspace/multi-source servers stay read-only. Each tool maps to the same operations layer and JSON schemas used by the CLI; not every CLI operation is exposed.</p>
+      <p>Run <code>kumonosu mcp --stdio</code> or TCP with a task-oriented set of knowledge tools and resources. Single-bundle SQLite servers expose inline stored-knowledge writes by default; use <code>--read-only</code> to opt out, and note workspace/multi-source servers stay read-only. Each tool maps to the same operations layer and JSON schemas used by the CLI; not every CLI operation is exposed.</p>
       <p class="card-meta">Start with <a href="mcp.html">MCP server</a>.</p>
     </div>
     <div class="card">
@@ -277,21 +277,21 @@ weave audit ~/notes --fail-on warning</code></pre>
     <div class="card">
       <p class="card-kicker">AI-curious teams</p>
       <h3>Optional semantic and AI layers</h3>
-      <p>Keep the core fast and offline. Install <code>weave-ai</code> for embeddings, semantic search and reranking, and opt documents into AI sending deliberately. If an extension is missing or fails, core search still works with warnings.</p>
-      <p class="card-meta">Start with <a href="extensions.html#weave-ai">Weave AI</a>.</p>
+      <p>Keep the core fast and offline. Install <code>kumonosu-ai</code> for embeddings, semantic search and reranking, and opt documents into AI sending deliberately. If an extension is missing or fails, core search still works with warnings.</p>
+      <p class="card-meta">Start with <a href="extensions.html#kumonosu-ai">Kumonosu AI</a>.</p>
     </div>
   </div>
 </section>
 
 <section id="limits">
-  <h2 id="limits-heading">What Weave is not</h2>
+  <h2 id="limits-heading">What Kumonosu is not</h2>
   <div class="split">
     <div>
       <h3>Intentional non-goals</h3>
       <ul class="crosses">
         <li>No browser UI, HTTP API, daemon or mounted filesystem.</li>
         <li>No hosted service, telemetry or background network activity.</li>
-        <li>No transient or in-memory operating mode: SQLite is mandatory for every knowledge read and write; the removed <code>--no-db</code>, <code>no_db</code> and <code>WEAVE_NO_DB</code> fail with migration errors.</li>
+        <li>No transient or in-memory operating mode: SQLite is mandatory for every knowledge read and write; the removed <code>--no-db</code>, <code>no_db</code> and <code>KUMONOSU_NO_DB</code> fail with migration errors.</li>
         <li>No silent ranking changes: calibration and golden tests guard search behavior.</li>
         <li>No extension code linked into core; extensions are discovered executables with explicit trust for bundle-local copies.</li>
       </ul>
@@ -301,7 +301,7 @@ weave audit ~/notes --fail-on warning</code></pre>
       <ul class="crosses">
         <li>Encrypted bodies are intentionally excluded from search and snippets.</li>
         <li>Semantic search is optional and requires an embedder extension and stored embeddings.</li>
-        <li>Extensions are trusted local programs — some, like <code>weave-ai</code>, can make network calls when you invoke them.</li>
+        <li>Extensions are trusted local programs — some, like <code>kumonosu-ai</code>, can make network calls when you invoke them.</li>
         <li>A workspace has one writer at a time; concurrent writers get <code>INDEX_LOCKED</code>.</li>
         <li>SQLite is a rebuildable index, not an archival format for source-backed files.</li>
       </ul>
@@ -322,7 +322,7 @@ weave audit ~/notes --fail-on warning</code></pre>
         <tr><td><a href="search-ranking.html">Search &amp; ranking</a></td><td>Derive keyword, fuzzy, BM25, hybrid and semantic scores and read explanations.</td></tr>
         <tr><td><a href="extensions.html">Extensions</a></td><td>Use, understand, trust or build subprocess extensions and inspect each first-party extension.</td></tr>
         <tr><td><a href="mcp.html">MCP server</a></td><td>Connect agents over stdio/TCP, choose read-only vs write access, and use resources.</td></tr>
-        <tr><td><a href="guides.html">Workflows &amp; recipes</a></td><td>Apply Weave to real personal, team, code, privacy and agent workflows.</td></tr>
+        <tr><td><a href="guides.html">Workflows &amp; recipes</a></td><td>Apply Kumonosu to real personal, team, code, privacy and agent workflows.</td></tr>
         <tr><td><a href="reference.html">CLI &amp; API reference</a></td><td>Look up commands, flags, config, exit/error codes, envelopes and MCP/extension surfaces.</td></tr>
       </tbody>
     </table>

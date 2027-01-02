@@ -24,13 +24,13 @@ Accepted on 2026-11-03. It supersedes the “No native asset ingestion” limita
 
 ## Context
 
-Weave v1.0 ingests Markdown only. The parser walks `.md` files, and a document body is text that is
+Kumonosu v1.0 ingests Markdown only. The parser walks `.md` files, and a document body is text that is
 compressed, indexed and returned by `show`. The extension data API stores opaque bytes, but it binds
 them to a Markdown document and stores them in a sidecar store; it deliberately does not create
 native documents or replace the document body.
 
 Users need to search and retrieve knowledge from images, and later video, audio, PDF and other
-opaque artifacts. A pure `weave-<name>` extension cannot provide that: extensions cannot create
+opaque artifacts. A pure `kumonosu-<name>` extension cannot provide that: extensions cannot create
 documents, write the database or replace `body_compressed`. Core must gain a generic blob primitive,
 but it must not learn image, video, audio or PDF semantics.
 
@@ -45,7 +45,7 @@ but it must not learn image, video, audio or PDF semantics.
 | D5 | Blob discovery is opt-in and filtered by media types, not by hardcoded extensions |
 | D6 | Media semantics belong to extensions; core never branches on `media_type` |
 | D7 | Retrieval is generic: `show --out` and an MCP blob resource |
-| D8 | Image is the first consumer through `weave-image`, not a core special case |
+| D8 | Image is the first consumer through `kumonosu-image`, not a core special case |
 | D9 | One primary blob per document in the first slice; derived artifacts are deferred |
 
 ## D1 — Generic blob documents
@@ -140,7 +140,7 @@ CHECK ((body_raw IS NOT NULL AND body_codec IS NULL)
 - `--codec` overrides the codec for binary blobs only. It can select `zstd`, `none`, or an extension
   codec. Text-readable content ignores `--codec` with a warning and stays raw.
 - `none` and `zstd` are the only built-in codecs. LZ4 and other algorithms are
-  `weave-codec-<name>` extensions; see [ADR 0006](0006-codec-extensions-and-zstd-only-core.md).
+  `kumonosu-codec-<name>` extensions; see [ADR 0006](0006-codec-extensions-and-zstd-only-core.md).
 - `content_hash` and `size` are computed over the original bytes, not the stored bytes;
   `stored_size` records the stored body length.
 - `body_codec` is core-owned. Extensions cannot choose or override it directly.
@@ -163,10 +163,10 @@ CHECK constraints prevent both forms being present or absent.
 ### Consequences
 
 Retrieval and export must branch on which body column is non-null. A global `--codec` flag is only a
-preference; the stored actual codec is authoritative for compressed rows. `weave show --json` exposes
+preference; the stored actual codec is authoritative for compressed rows. `kumonosu show --json` exposes
 the body form and codec so operators can inspect a mixed bundle. A database containing an
-extension-codec row depends on that codec extension being installed; `weave codecs list` and
-`weave audit` surface missing codecs.
+extension-codec row depends on that codec extension being installed; `kumonosu codecs list` and
+`kumonosu audit` surface missing codecs.
 
 ## D5 — Generic discovery
 
@@ -174,7 +174,7 @@ extension-codec row depends on that codec extension being installed; `weave code
 
 Blob ingestion is opt-in and media-type driven:
 
-- `weave ingest <path> --assets` enables blob scanning.
+- `kumonosu ingest <path> --assets` enables blob scanning.
 - `--asset-types image/jpeg,image/png,application/pdf` filters files.
 - An extension may declare its supported `asset_types` through a machine-readable `--describe`
   capability; core uses those types when `--asset-types` is absent.
@@ -192,7 +192,7 @@ scanner-wide blob ingestion would change existing behavior and indexes.
 
 ### Decision
 
-`weave-image`, `weave-video`, `weave-pdf` and future extensions own:
+`kumonosu-image`, `kumonosu-video`, `kumonosu-pdf` and future extensions own:
 
 - media-type validation;
 - text extraction and `text_source`;
@@ -206,17 +206,17 @@ Core only persists the result. Extensions never create tables, write the databas
 ### Rationale
 
 The alternative is a core that understands every format. That is a permanently growing parser and a
-security surface Weave does not need.
+security surface Kumonosu does not need.
 
 ## D7 — Generic retrieval
 
 ### Decision
 
-- `weave show <id> --out <file>` writes `body_raw` directly or decodes `body_compressed`; `--force`
+- `kumonosu show <id> --out <file>` writes `body_raw` directly or decodes `body_compressed`; `--force`
   replaces an existing file.
-- `weave show --json` returns metadata, `content_kind`, `media_type`, body form, `body_codec`, hash,
+- `kumonosu show --json` returns metadata, `content_kind`, `media_type`, body form, `body_codec`, hash,
   size and `content_metadata`; never bytes.
-- MCP exposes `weave://blob/<doc-id>` and, with sources, `weave://source/<alias>/blob/<doc-id>` as
+- MCP exposes `kumonosu://blob/<doc-id>` and, with sources, `kumonosu://source/<alias>/blob/<doc-id>` as
   blob content with the stored MIME type.
 - Search and list results include `content_kind` and `media_type`; they do not embed bytes.
 
@@ -229,7 +229,7 @@ for opaque content, and they work for every media type.
 
 ### Decision
 
-`weave-image` is the first blob consumer. It declares image media types, performs OCR/EXIF/vision
+`kumonosu-image` is the first blob consumer. It declares image media types, performs OCR/EXIF/vision
 enrichment and returns the generic envelope. Subsequent video, audio and PDF extensions reuse the
 same core path.
 
@@ -281,7 +281,7 @@ that are not required to prove the model.
 ## Related Documents
 
 - [Generic Blob Assets specification](../../specs/blob-assets.md)
-- [Weave Image Extension specification](../../specs/weave-image.md)
+- [Kumonosu Image Extension specification](../../specs/kumonosu-image.md)
 - [Compression specification](../../specs/compression.md)
 - [Codec Extensions specification](../../specs/codec-extensions.md)
 - [Embeddings specification](../../specs/embeddings.md)

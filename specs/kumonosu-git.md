@@ -1,6 +1,6 @@
 ---
 type: specification
-title: "Weave Git Source Extension Specification"
+title: "Kumonosu Git Source Extension Specification"
 description: "Source-provider contract for ingesting local or remote git repositories as commit-pinned snapshots with repository graph nodes and provenance."
 tags:
   - "specification"
@@ -14,12 +14,12 @@ generated:
   by: opencode/deepseek-v4.1-flash
 ---
 
-# Specification: Weave Git Source Extension
+# Specification: Kumonosu Git Source Extension
 
 ## 1. Overview
 
-`weave-git` is a source-provider extension. It turns a local or remote git repository into an
-immutable snapshot that Weave can analyze with its existing Markdown and project analyzers.
+`kumonosu-git` is a source-provider extension. It turns a local or remote git repository into an
+immutable snapshot that Kumonosu can analyze with its existing Markdown and project analyzers.
 
 ```text
 git URI + ref
@@ -30,7 +30,7 @@ git URI + ref
     -> repository node + file, symbol and package nodes
 ```
 
-The provider owns acquisition and provenance. It does not parse source code. `weave-code`, Markdown
+The provider owns acquisition and provenance. It does not parse source code. `kumonosu-code`, Markdown
 parsing and future analyzers remain independent partner extensions.
 
 ## 2. Goals and Non-Goals
@@ -54,7 +54,7 @@ Non-goals:
 - executing repository code, hooks, build tools or package managers;
 - automatic submodule recursion or Git LFS fetching by default;
 - editing or pushing to the source repository;
-- replacing `weave-code` language analysis;
+- replacing `kumonosu-code` language analysis;
 - remote source discovery without an explicit URI.
 
 ## 3. Terminology
@@ -71,11 +71,11 @@ Non-goals:
 
 ## 4. Extension Role and Manifest
 
-A source provider is discovered as `weave-<name>` and declares the provider role in its manifest:
+A source provider is discovered as `kumonosu-<name>` and declares the provider role in its manifest:
 
 ```json
 {
-  "v": "weave.extension/v1",
+  "v": "kumonosu.extension/v1",
   "name": "git",
   "source_providers": ["git"],
   "capabilities": ["repository", "ref-resolution"]
@@ -85,8 +85,8 @@ A source provider is discovered as `weave-<name>` and declares the provider role
 Rules:
 
 - `source_providers` is an additive manifest field; existing manifests remain valid.
-- The provider name matches the binary suffix, so `weave-git` declares `"name": "git"`.
-- A provider supports one or more URI schemes. `weave-git` supports the schemes in §6.
+- The provider name matches the binary suffix, so `kumonosu-git` declares `"name": "git"`.
+- A provider supports one or more URI schemes. `kumonosu-git` supports the schemes in §6.
 - A binary may implement other roles in addition to source provision, but core invokes each role
   through its own contract.
 - Provider output is bounded and validated by core before use.
@@ -97,12 +97,12 @@ Rules:
 
 ```json
 {
-  "v": "weave.source/v1",
+  "v": "kumonosu.source/v1",
   "type": "source_request",
   "source_id": "w8f3c2a1d4b5e6f7",
-  "uri": "git+https://git.example.com/team/weave.git",
+  "uri": "git+https://git.example.com/team/kumonosu.git",
   "ref": "main",
-  "cache_dir": "/home/user/.cache/weave",
+  "cache_dir": "/home/user/.cache/kumonosu",
   "options": {
     "provider_options": {
       "worktree": false,
@@ -119,7 +119,7 @@ Rules:
 | `source_id` | Stable source identity derived by core; excludes ref and commit |
 | `uri` | Canonical source URI or local path |
 | `ref` | Branch, tag, symbolic ref or commit; defaults to the remote/default branch |
-| `cache_dir` | Weave cache root from `WEAVE_CACHE_DIR`; never inside the bundle |
+| `cache_dir` | Kumonosu cache root from `KUMONOSU_CACHE_DIR`; never inside the bundle |
 | `options.provider_options.worktree` | Use a local mutable checkout instead of a commit snapshot |
 | `options.provider_options.submodules` | Follow submodules; default `false` |
 | `options.provider_options.lfs` | Fetch Git LFS objects; default `false` |
@@ -130,26 +130,26 @@ Rules:
 
 Core passes provider-specific choices in `options.provider_options` without interpreting keys. CLI
 and workspace flags populate that map as convenience sugar; legacy typed option names remain
-accepted by `weave-git` during the migration window.
+accepted by `kumonosu-git` during the migration window.
 
 ### 5.2 Response
 
 ```json
 {
-  "v": "weave.source/v1",
+  "v": "kumonosu.source/v1",
   "type": "source_response",
   "snapshot": {
-    "path": "/home/user/.cache/weave/sources/w8f3c2a1d4b5e6f7/worktree",
+    "path": "/home/user/.cache/kumonosu/sources/w8f3c2a1d4b5e6f7/worktree",
     "source_id": "w8f3c2a1d4b5e6f7",
     "commit": "8f3c2a1d4b5e6f708192a3b4c5d6e7f8091a2b3c",
     "ref": "main",
-    "uri": "https://git.example.com/team/weave.git",
+    "uri": "https://git.example.com/team/kumonosu.git",
     "read_only": true
   },
   "repository": {
     "id": "_repo",
-    "name": "weave",
-    "title": "Weave",
+    "name": "kumonosu",
+    "title": "Kumonosu",
     "description": "Local-first related-document database for OKF bundles.",
     "readme": "README.md",
     "host": "git.example.com",
@@ -194,8 +194,8 @@ and the source becomes `degraded`.
 | Canonical git+HTTPS | `git+https://host/owner/repo.git` |
 | Canonical git+SSH | `git+ssh://git@host/owner/repo.git` |
 | SCP-like SSH | `git@host:owner/repo.git` |
-| File URI | `git+file:///srv/repos/weave.git` |
-| Local path | `/home/user/src/weave` |
+| File URI | `git+file:///srv/repos/kumonosu.git` |
+| Local path | `/home/user/src/kumonosu` |
 
 Plain `https://` or `ssh://` without `git+` remains a local path error unless the command explicitly
 selects git via `--git`. This avoids treating ordinary URLs as filesystem paths. Once the git
@@ -222,14 +222,14 @@ stripped before the URI is returned or persisted.
 
 ### 6.4 Git backend
 
-`weave-git` uses the operator's system `git` as its backend. The provider starts a bare mirror with
+`kumonosu-git` uses the operator's system `git` as its backend. The provider starts a bare mirror with
 `git init --bare`, fetches with `git fetch`, resolves commits with `git rev-parse` and exports trees
 with `git archive`. Authentication therefore follows the operator's git configuration, credential
 helpers and SSH agent; `GIT_TERMINAL_PROMPT=0` prevents interactive prompts from hanging ingestion.
 
 A pure-Go `go-git` backend remains deferred. It would avoid the external binary, but it would change
 credential-helper, transport and protocol support. A hybrid backend may be revisited only through a
-new decision; the `weave.source/v1` contract is backend-neutral.
+new decision; the `kumonosu.source/v1` contract is backend-neutral.
 
 ## 7. Snapshot Cache and Stable Identity
 
@@ -239,9 +239,9 @@ workspace/source identity and the canonical URI. The ref and commit are mutable 
 Cache layout:
 
 ```text
-$WEAVE_CACHE_DIR/sources/<source_id>/worktree
-$WEAVE_CACHE_DIR/sources/<source_id>/state.json
-$WEAVE_CACHE_DIR/git/<host>/<owner-or-path>/<repo>.git
+$KUMONOSU_CACHE_DIR/sources/<source_id>/worktree
+$KUMONOSU_CACHE_DIR/sources/<source_id>/state.json
+$KUMONOSU_CACHE_DIR/git/<host>/<owner-or-path>/<repo>.git
 ```
 
 `worktree` is a real directory and the stable bundle root. The bare mirror stores git objects. File
@@ -280,7 +280,7 @@ commit into a temporary checkout under the cache, disables hooks, runs submodule
 
 ### 7.3 Why a real worktree, not a symlink
 
-A `current -> objects/<commit>` symlink would look cleaner, but Weave's asset scanner uses
+A `current -> objects/<commit>` symlink would look cleaner, but Kumonosu's asset scanner uses
 `filepath.WalkDir` on the bundle root, and `WalkDir` does not follow a symlink root. A symlink bundle
 root would be treated as a non-directory entry instead of being traversed.
 
@@ -299,7 +299,7 @@ watchers and parse caching working without a core-wide symlink resolution rule.
 
 ### 7.5 Cache maintenance
 
-`weave-git gc` performs explicit cache maintenance:
+`kumonosu-git gc` performs explicit cache maintenance:
 
 - remove `worktree.stage-*` and `worktree.old` leftovers;
 - remove source directories without a valid `state.json` or `worktree`;
@@ -389,7 +389,7 @@ Provenance is metadata, not a substitute for stable graph identity.
 
 Rules:
 
-- `contains` is additive to `weave.contract/v1` and is traversable by default.
+- `contains` is additive to `kumonosu.contract/v1` and is traversable by default.
 - Repository-to-file `contains` edges make the repository a navigation hub without changing the
   existing file and symbol relations.
 - Duplicate edges collapse by `from`, `to` and kind.
@@ -425,7 +425,7 @@ Rules:
   characters collapsed to `-`. Versions and scopes (`runtime`, `development`, `build`, `peer`,
   `optional`, `indirect`) are aggregated in `content_metadata`.
 - A `depends_on` edge links each project to each declared dependency. `depends_on` is additive to
-  `weave.contract/v1` and traversable by default.
+  `kumonosu.contract/v1` and traversable by default.
 - Discovery skips `.git`, `node_modules`, `vendor`, `target`, `dist`, `build` and `.venv`.
 - Discovery is bounded: 1 MiB per manifest, 128 projects and 2,000 dependencies per source.
 - Repository description falls back to the root manifest description when the README has none.
@@ -465,9 +465,9 @@ without a host omit them.
 ### 10.1 Single source
 
 ```sh
-weave ingest git+https://git.example.com/team/weave.git --ref main --with-enricher code --json
-weave ingest /home/user/src/weave --git --ref HEAD --with-enricher code --json
-weave ingest /home/user/src/weave --git --worktree --with-enricher code --json
+kumonosu ingest git+https://git.example.com/team/kumonosu.git --ref main --with-enricher code --json
+kumonosu ingest /home/user/src/kumonosu --git --ref HEAD --with-enricher code --json
+kumonosu ingest /home/user/src/kumonosu --git --worktree --with-enricher code --json
 ```
 
 - `--git` selects git handling for a local path.
@@ -482,12 +482,12 @@ Existing string paths remain valid. A source may also be an object:
 ```yaml
 version: 1
 sources:
-  docs: ../weave-docs
+  docs: ../kumonosu-docs
   core:
-    git: git+https://git.example.com/team/weave.git
+    git: git+https://git.example.com/team/kumonosu.git
     ref: main
   extensions:
-    git: git+ssh://git@git.example.com/team/weave-code.git
+    git: git+ssh://git@git.example.com/team/kumonosu-code.git
     ref: v0.8.0
 ```
 
@@ -503,11 +503,11 @@ Rules:
 
 ### 10.3 Source registry and MCP
 
-- `weave source list` and `weave source show` include `provider`, `uri`, `ref` and `commit`.
-- `weave://workspace/sources` (and the legacy `weave_sources` MCP alias) include the same provenance.
+- `kumonosu source list` and `kumonosu source show` include `provider`, `uri`, `ref` and `commit`.
+- `kumonosu://workspace/sources` (and the legacy `kumonosu_sources` MCP alias) include the same provenance.
 - The MCP server remains read-only and never fetches.
 - `--watch` watches the manifest and cached snapshots; it does not poll remotes. A remote refresh is
-  an explicit `weave sync`.
+  an explicit `kumonosu sync`.
 
 ### 10.4 Source registry schema
 
@@ -526,12 +526,12 @@ resolution router (`path`, `git`, future providers). Provider-specific provenanc
 ```json
 {
   "v": 1,
-  "uri": "git+https://git.example.com/team/weave.git",
+  "uri": "git+https://git.example.com/team/kumonosu.git",
   "ref_name": "main",
   "commit_sha": "8f3c2a1d4b5e6f708192a3b4c5d6e7f8091a2b3c",
   "host": "git.example.com",
   "owner": "team",
-  "name": "weave",
+  "name": "kumonosu",
   "worktree": false,
   "default_branch": "main"
 }
@@ -542,7 +542,7 @@ Rules:
 - `path` is the only explicit source locator; do not store a duplicate `uri` column.
 - For path sources, `uri` is derived from `path`; `metadata_json` may be empty.
 - `metadata_json.commit_sha` is required for git sources and empty for path sources.
-- `weave source list` and `weave source show` decode or derive `provider`, `uri`, `ref` and `commit`
+- `kumonosu source list` and `kumonosu source show` decode or derive `provider`, `uri`, `ref` and `commit`
   for their output.
 - Unknown metadata keys are preserved.
 - Git sources validate `commit_sha`, `uri` and `ref_name` in Go; the database does not require
@@ -570,7 +570,7 @@ Rules:
 - Bound clone size, file count, individual file size, fetch time and snapshot depth.
 - Default limits mirror the code-extension limits: 4 MiB per file, 512 MiB per project, 10,000 files.
   The provider enforces them while extracting the archive, before the worktree swap.
-- Cache maintenance is explicit through `weave-git gc`; it never runs during a read or ingest.
+- Cache maintenance is explicit through `kumonosu-git gc`; it never runs during a read or ingest.
 - Binary files are recorded as metadata or skipped; they are not parsed as source.
 
 ## 12. Failure Handling
@@ -616,7 +616,7 @@ Rules:
 1. A local or remote git URI can be ingested by explicit operator request.
 2. Every ingestion resolves to a full commit and is reproducible from the cache.
 3. The provider never writes into the bundle or index database.
-4. `weave-git` only acquires and describes; it does not parse code or invoke `weave-code`.
+4. `kumonosu-git` only acquires and describes; it does not parse code or invoke `kumonosu-code`.
 5. The repository appears as a `Repository` node with README body, title, description and provenance.
 6. Existing Markdown and project analyzers run unchanged on the snapshot.
 7. Repository-to-file `contains` edges support navigation without changing existing relations.
@@ -632,7 +632,7 @@ Rules:
 
 | Slice | Scope |
 | --- | --- |
-| G1 | `weave.source/v1` contract, manifest role and local snapshot provider |
+| G1 | `kumonosu.source/v1` contract, manifest role and local snapshot provider |
 | G2 | Remote git fetch, commit resolution and cache |
 | G2b | Snapshot limits and explicit cache garbage collection |
 | G2c | Submodule and Git LFS opt-ins |
@@ -646,10 +646,10 @@ Rules:
 ## 16. Resolved Decisions
 
 - Git acquisition is a source-provider extension, not an enricher or project analyzer.
-- `weave-git` and `weave-code` are partner extensions orchestrated by core.
+- `kumonosu-git` and `kumonosu-code` are partner extensions orchestrated by core.
 - Commit-pinned snapshots are the default; worktree ingestion is explicit and local-only.
 - The stable unit is source identity, not commit identity: `source_id` excludes ref and commit.
-- The stable bundle root is a real `worktree` directory under `WEAVE_CACHE_DIR`; a symlink bundle
+- The stable bundle root is a real `worktree` directory under `KUMONOSU_CACHE_DIR`; a symlink bundle
   root is rejected because core scanning uses `filepath.WalkDir`.
 - Commit updates swap worktree contents under the same bundle root.
 - The repository node ID is `_repo` and its body is the root README.
@@ -664,6 +664,6 @@ Rules:
 - [ADR 0011: Git Repositories as Source-Provider Extensions](../architecture/adr/0011-git-repositories-as-source-providers.md)
 - [Extension Subprocess IPC](extension-ipc.md)
 - [Workspace and Source Registry](workspace.md)
-- [Weave Code Extension](weave-code.md)
+- [Kumonosu Code Extension](kumonosu-code.md)
 - [Generic Blob Assets](blob-assets.md)
-- [Weave Image Extension](weave-image.md)
+- [Kumonosu Image Extension](kumonosu-image.md)

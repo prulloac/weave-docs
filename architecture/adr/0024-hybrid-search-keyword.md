@@ -30,7 +30,7 @@ use keyword search.
 ## Decision
 
 1. **Hybrid is the default search mode.** An omitted `--mode` in the CLI, an
-   omitted `mode` in MCP `weave_search`, and the default config `search_mode`
+   omitted `mode` in MCP `kumonosu_search`, and the default config `search_mode`
    all resolve to the same hybrid algorithm. The legacy omitted-mode
    keyword+fuzzy path is removed.
 2. **Hybrid includes keyword, BM25 and fuzzy signals.** Hybrid candidates are
@@ -41,9 +41,9 @@ use keyword search.
 3. **Keep component evidence visible.** `SearchResponse` continues to expose
    keyword, fuzzy, hybrid and lexical hit lists and `HybridHit` component
    scores; `keyword_score`, `lexical_score`, `fuzzy_score` and `total_score` are
-   populated consistently. `weave_explain` includes keyword, BM25 and fuzzy
+   populated consistently. `kumonosu_explain` includes keyword, BM25 and fuzzy
    evidence and the hybrid weights.
-4. **One default everywhere.** CLI `search`, MCP `weave_search`, `weave_explain`
+4. **One default everywhere.** CLI `search`, MCP `kumonosu_search`, `kumonosu_explain`
    defaults and `search_mode: hybrid` use this hybrid path. There is no
    omitted-mode compatibility quirk; the behavior is covered by deterministic
    tests and calibration.
@@ -96,6 +96,6 @@ new component is included.
 - [Hybrid Search with Keyword](../../specs/hybrid-search-keyword.md)
 - [Keyword + Fuzzy Search](../../specs/keyword-fuzzy-search.md)
 - [BM25 Ranking](../../specs/bm25-ranking.md)
-- [Weave Explain](../../specs/weave-explain.md)
+- [Kumonosu Explain](../../specs/kumonosu-explain.md)
 - [MCP Server](../../specs/mcp-server.md)
 - [ROADMAP](../../ROADMAP.md)

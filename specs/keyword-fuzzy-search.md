@@ -1,7 +1,7 @@
 ---
 type: specification
 title: "Keyword + Fuzzy Search Specification"
-description: "Contract and algorithms for Weave's in-memory core: mandatory keywords, weighted fuzzy search, hybrid top-K results and evaluation."
+description: "Contract and algorithms for Kumonosu's in-memory core: mandatory keywords, weighted fuzzy search, hybrid top-K results and evaluation."
 tags:
   - "search"
   - "fuzzy"
@@ -18,7 +18,7 @@ status: stable
 
 ## 1. Overview
 
-Weave loads an OKF bundle into memory as a document database:
+Kumonosu loads an OKF bundle into memory as a document database:
 
 - each concept is a node,
 - Markdown links and `related` entries are edges,
@@ -68,7 +68,7 @@ Rules:
 - Preserved verbatim in the contract `keywords` field.
 - Indexed case-insensitively after Unicode-aware tokenization.
 - Duplicate normalized keywords are indexed once.
-- Missing/empty/invalid keywords make the document invalid for the Weave profile.
+- Missing/empty/invalid keywords make the document invalid for the Kumonosu profile.
 
 ### 3.2 Validation
 
@@ -302,11 +302,11 @@ descending then id ascending. Return at most K.
 ## 10. CLI Contract
 
 ```sh
-weave search <path> <query> [--mode hybrid|keyword|fuzzy] [--top-k <n>] [--json] [--no-cache]
+kumonosu search <path> <query> [--mode hybrid|keyword|fuzzy] [--top-k <n>] [--json] [--no-cache]
 ```
 
-- Removes `weave find`.
-- `--json` emits one `weave.cli/v1` envelope.
+- Removes `kumonosu find`.
+- `--json` emits one `kumonosu.cli/v1` envelope.
 - Human output:
   - hybrid: `<total_score> <title> [<path>]`
   - keyword: `<score> <title> [<matched keywords>]`
@@ -433,5 +433,5 @@ The store is immutable after load. Queries do not mutate indexes.
 
 - [BM25 Ranking (0.7)](bm25-ranking.md)
 - [Permissive Ingestion (0.7)](permissive-ingestion.md)
-- [Weave Explain](weave-explain.md)
+- [Kumonosu Explain](kumonosu-explain.md)
 - [ROADMAP](../ROADMAP.md)

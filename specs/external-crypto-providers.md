@@ -23,18 +23,18 @@ performs the cryptographic operation. Core ships an in-repo default provider; ex
 operators keep keys in a dedicated secret store.
 
 ```sh
-weave show <path> --decrypt --provider age --key-id docs-key
-weave audit <path> --verify-keys --provider vault
-weave sync <path> --provider kms --json
+kumonosu show <path> --decrypt --provider age --key-id docs-key
+kumonosu audit <path> --verify-keys --provider vault
+kumonosu sync <path> --provider kms --json
 ```
 
-External providers are opt-in. Without one, Weave uses the built-in local provider.
+External providers are opt-in. Without one, Kumonosu uses the built-in local provider.
 
 ## 2. Goals and Non-Goals
 
 ### Goals
 
-- Keep key material outside Weave core, logs and SQLite.
+- Keep key material outside Kumonosu core, logs and SQLite.
 - Support Age files, HashiCorp Vault and cloud KMS.
 - Make provider selection explicit and auditable.
 - Fail closed for decrypt; fail visibly for encrypt.
@@ -52,14 +52,14 @@ External providers are opt-in. Without one, Weave uses the built-in local provid
 
 | Provider | Transport | Key material | Typical use |
 | --- | --- | --- | --- |
-| `local` (built-in) | in-process | env / `.weave/security.yaml` | default, small teams |
-| `age` | subprocess `weave-crypto-age` | Age identity file | offline, file-based keys |
-| `vault` | subprocess `weave-crypto-vault` | Vault transit engine | centralized secrets |
-| `kms` | subprocess `weave-crypto-kms` | cloud KMS key id | managed keys, audit trails |
+| `local` (built-in) | in-process | env / `.kumonosu/security.yaml` | default, small teams |
+| `age` | subprocess `kumonosu-crypto-age` | Age identity file | offline, file-based keys |
+| `vault` | subprocess `kumonosu-crypto-vault` | Vault transit engine | centralized secrets |
+| `kms` | subprocess `kumonosu-crypto-kms` | cloud KMS key id | managed keys, audit trails |
 
 - Only `local` is linked into the core binary.
-- Every non-local provider resolves as `weave-crypto-<name>` in `$PATH` or `.weave/bin/`, or via
-  `providers.<name>.binary` in `.weave/crypto.yaml`.
+- Every non-local provider resolves as `kumonosu-crypto-<name>` in `$PATH` or `.kumonosu/bin/`, or via
+  `providers.<name>.binary` in `.kumonosu/crypto.yaml`.
 - `age`, `vault` and `kms` are the reference provider names; any stable name works. The core
   repository ships the subprocess contract and a protocol mock fixture, not those provider binaries.
 - Provider names are stable identifiers recorded in directives and audit output.
@@ -70,7 +70,7 @@ External providers are opt-in. Without one, Weave uses the built-in local provid
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "type": "crypto_capabilities",
   "provider": "vault",
   "operations": ["encrypt", "decrypt", "hash", "tokenize"],
@@ -91,7 +91,7 @@ Request:
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "type": "crypto_request",
   "operation": "encrypt",
   "provider": "vault",
@@ -105,7 +105,7 @@ Response:
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "type": "crypto_response",
   "operation": "encrypt",
   "ciphertext": "vault:v1:...",
@@ -132,20 +132,20 @@ Response:
 - Keys are never sent to the provider in plaintext over argv; use stdin payloads.
 - Core never logs request bodies, plaintext, ciphertext or key material.
 - SQLite stores only `key_id`, `key_version` and provider metadata, never key bytes.
-- `.weave/security.yaml` is read but never written by crypto providers.
+- `.kumonosu/security.yaml` is read but never written by crypto providers.
 - Environment variables remain the fallback for the `local` provider only.
 - Extension stdout is parsed strictly; unknown fields are ignored, malformed JSON is an error.
 
 ## 6. Selection and Configuration
 
 ```yaml
-# .weave/crypto.yaml
+# .kumonosu/crypto.yaml
 default_provider: vault
 providers:
   vault:
-    binary: weave-crypto-vault
+    binary: kumonosu-crypto-vault
   age:
-    binary: weave-crypto-age
+    binary: kumonosu-crypto-age
 ```
 
 - Core interprets only `default_provider` and each provider's `binary`. Provider-specific settings
@@ -154,7 +154,7 @@ providers:
 - CLI `--provider` overrides the configured default.
 - Directives may pin `provider` and `key_id`; a CLI override that conflicts with a pin fails
   validation.
-- `weave sync` records the provider used for each directive.
+- `kumonosu sync` records the provider used for each directive.
 - Changing the default provider does not re-encrypt existing content.
 
 ## 7. Failure Behavior
@@ -177,7 +177,7 @@ providers:
 
 ## 8. Audit Integration
 
-`weave audit --verify-keys` checks each referenced directive against the resolved provider's
+`kumonosu audit --verify-keys` checks each referenced directive against the resolved provider's
 capabilities and emits one `KEY_UNAVAILABLE` warning finding per missing key or unsatisfied
 directive, with concept and key id in the finding.
 
@@ -192,7 +192,7 @@ directive, with concept and key id in the finding.
 - No plaintext or key material in error messages.
 - No provider request/response bodies in debug logs.
 - Subprocess environment is minimal; secrets are not inherited unless explicitly configured.
-- Providers must not write to the bundle or `.weave/index.db`.
+- Providers must not write to the bundle or `.kumonosu/index.db`.
 - TLS verification is on by default for Vault/KMS; disabling it requires an explicit flag and
   produces an audit warning.
 
@@ -216,11 +216,11 @@ directive, with concept and key id in the finding.
 - Decrypt failures fail closed with exit code `3`.
 - Audit reports provider/key status without decrypting content.
 - Provider changes do not silently re-encrypt existing documents.
-- Contract payloads validate against `weave.cli/v1`.
+- Contract payloads validate against `kumonosu.cli/v1`.
 
 ## Related Documents
 
 - [Privacy & Extensions](../architecture/privacy-and-extensions.md)
 - [Storage & Sync](storage-and-sync.md)
-- [Weave Audit](weave-audit.md)
+- [Kumonosu Audit](kumonosu-audit.md)
 - [ROADMAP](../ROADMAP.md)

@@ -18,11 +18,11 @@ status: stable
 ## 1. Overview
 
 Watch mode keeps a 0.7 persistent index current while files change. It is built on the incremental
-sync engine and is used by both `weave sync --watch` and `weave mcp --watch`.
+sync engine and is used by both `kumonosu sync --watch` and `kumonosu mcp --watch`.
 
 ```sh
-weave sync <path> --watch --db <file> [--events] [--json]
-weave mcp --bundle <path> --db .weave/index.db --watch
+kumonosu sync <path> --watch --db <file> [--events] [--json]
+kumonosu mcp --bundle <path> --db .kumonosu/index.db --watch
 ```
 
 ## 2. Goals and Non-Goals
@@ -48,7 +48,7 @@ weave mcp --bundle <path> --db .weave/index.db --watch
 ## 3. Process Contract
 
 - `--watch` requires an explicit `--db` path and an already indexed bundle. An unindexed bundle
-  returns `BUNDLE_NOT_INDEXED`; run `weave ingest` first.
+  returns `BUNDLE_NOT_INDEXED`; run `kumonosu ingest` first.
 - Initial sync runs before watching.
 - The process stays alive until SIGINT/SIGTERM.
 - Reindex operations are serialized.
@@ -74,7 +74,7 @@ weave mcp --bundle <path> --db .weave/index.db --watch
 - Backend selection is automatic. Both backends use the same ignore rules, eligible-file rules,
   snapshot format, sync semantics, output, and exit behavior.
 - A fallback writes one warning to stderr using the command's existing watch diagnostic style
-  (`weave sync: watch: ...` or `weave mcp: watch: ...`) and continues running in polling mode for
+  (`kumonosu sync: watch: ...` or `kumonosu mcp: watch: ...`) and continues running in polling mode for
   the remainder of the process. It does not exit nonzero, does not print a JSON error envelope, and
   still exits `0` on SIGINT/SIGTERM.
 - A runtime event-backend error is surfaced the same way: report a warning to stderr. If the
@@ -93,7 +93,7 @@ weave mcp --bundle <path> --db .weave/index.db --watch
   recursive watches for it and its existing descendants, then schedule a reconciliation so files
   already inside it are not missed. Directory removal drops its watches and lets the next sync prune
   the affected documents.
-- Ignore `.git`, `node_modules`, `.weave`, other dot-directories and dot-files, editor swap files and
+- Ignore `.git`, `node_modules`, `.kumonosu`, other dot-directories and dot-files, editor swap files and
   files ending in `~`, `.tmp` or `.swp`.
 - Markdown files and files matching the bundle's stored asset filter participate in snapshots and
   sync; other files never trigger a sync. A bundle without an asset filter watches Markdown only.
@@ -162,7 +162,7 @@ successful parse replaces the retained version.
   watching.
 - Shutdown: stop accepting events, wait for any in-flight sync to finish atomically (commit with its
   summary emitted, or roll back on error), release watches, and let the caller close the database.
-  `Run` returns `nil`; `weave sync --watch` exits `0` on SIGINT/SIGTERM.
+  `Run` returns `nil`; `kumonosu sync --watch` exits `0` on SIGINT/SIGTERM.
 - `--fail-fast` and database-backoff retries remain a separate future follow-up and are not
   delivered by this slice.
 
@@ -171,10 +171,10 @@ successful parse replaces the retained version.
 Initial sync result is passed to `OnSync` as a `contractv1.SyncReport`:
 
 ```json
-{"db":"/home/u/.weave/index.db","bundle":"/notes","mode":"strict","documents":3,"added":0,"updated":0,"removed":0,"skipped":3,"warnings":0,"errors":0}
+{"db":"/home/u/.kumonosu/index.db","bundle":"/notes","mode":"strict","documents":3,"added":0,"updated":0,"removed":0,"skipped":3,"warnings":0,"errors":0}
 ```
 
-With `--json --events`, one initial `weave.cli/v1` success envelope is printed, then JSONL events:
+With `--json --events`, one initial `kumonosu.cli/v1` success envelope is printed, then JSONL events:
 
 ```json
 {"event":"sync","at":"2026-10-30T12:00:00Z","added":1,"updated":2,"removed":0,"errors":0}
@@ -185,9 +185,9 @@ The event type is `contractv1.WatchEvent`, validated by `watch-event.schema.json
 
 Without `--events`, later syncs are silent in JSON mode. Human mode prints one summary per sync.
 Backend fallback warnings, overflow warnings and `OnError` diagnostics go to stderr in both human
-and JSON modes and are never written to stdout; they do not produce `weave.cli/v1` error envelopes
+and JSON modes and are never written to stdout; they do not produce `kumonosu.cli/v1` error envelopes
 or watch events. `--fail-fast` is not added in this slice; it remains a separate future follow-up.
-`weave mcp --watch` writes watch diagnostics to stderr.
+`kumonosu mcp --watch` writes watch diagnostics to stderr.
 
 ## 8. Testing
 
@@ -225,8 +225,8 @@ or watch events. `--fail-fast` is not added in this slice; it remains a separate
 - Queries remain consistent with committed snapshots.
 - Shutdown is clean, including when a sync is in flight.
 - Ignored directories, temporary files and non-eligible files never trigger sync.
-- `--watch` refuses to run without persistent storage, and the `weave sync --watch` /
-  `weave mcp --watch` flags, JSON stdout contract and exit codes are unchanged.
+- `--watch` refuses to run without persistent storage, and the `kumonosu sync --watch` /
+  `kumonosu mcp --watch` flags, JSON stdout contract and exit codes are unchanged.
 
 ## Related Documents
 

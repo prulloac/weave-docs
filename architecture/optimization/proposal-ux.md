@@ -18,7 +18,7 @@ status: draft
 
 ## Context and goals
 
-Weave has no UI; the terminal is the product. Deterministic envelopes, documented exits, per-key
+Kumonosu has no UI; the terminal is the product. Deterministic envelopes, documented exits, per-key
 config provenance and gated plaintext export are strengths. But help advertises a retired "mount"
 model, command help is a stub, human errors omit JSON codes, and paths and exits vary. Goals: first
 search in ≤2 commands; every non-zero exit names a cause, code and next step; no surprise writes or
@@ -27,10 +27,10 @@ off-TTY prompts; additive, schema-pinned JSON; predictable paths. No TUI, web UI
 ## Evidence
 
 - **Stale, stubbed help.** `printHelp` says "mount OKF bundles locally" and usage walls
-  (`main.go:1273`); `printCommandHelp` is one line (`main.go:1306`); `weave help search` ignores its
-  argument (`main.go:39`); no help topics exist; `weave config --help` exits 2.
+  (`main.go:1273`); `printCommandHelp` is one line (`main.go:1306`); `kumonosu help search` ignores its
+  argument (`main.go:39`); no help topics exist; `kumonosu config --help` exits 2.
 - **Grammar.** `--db=/tmp/x.db` is rejected by `parseFlags` (`main.go:296`); the command must come
-  first, so `weave --json search` fails.
+  first, so `kumonosu --json search` fails.
 - **Exit drift.** Human ingest/rebuild/sync return 0 when `report.Errors > 0` (`main.go:1061`), JSON
   1 (`main.go:867`); empty `list` is 1 but empty `backlinks` 0; watch Ctrl-C is 0
   (`sync_watch.go:118`); cancelled export is 2 (`main.go:182`).
@@ -38,7 +38,7 @@ off-TTY prompts; additive, schema-pinned JSON; predictable paths. No TUI, web UI
   `--no-input`; a 10k ingest can run ~30 s silently.
 - **Config.** `config show` reports sources and `config path` works, but output is untyped
   (`config.go:373`), XDG support stops at `XDG_CONFIG_HOME`, `AppData` is checked on every OS
-  (`config.go:65`), and `WEAVE_CONFIG` is missing from README.
+  (`config.go:65`), and `KUMONOSU_CONFIG` is missing from README.
 
 ## Proposed workstreams
 
@@ -58,19 +58,19 @@ Effort, risk and dependencies are per workstream.
 ### U1 — Help, grammar and discoverability
 
 **Scope.** Rewrite `--help` into task groups under 40 lines, leading with `ingest`/`search`, config
-keys and exits. Generate per-command help, `weave help <cmd>`, topics (`exit-codes`, `config`, `json`)
+keys and exits. Generate per-command help, `kumonosu help <cmd>`, topics (`exit-codes`, `config`, `json`)
 and a man page from one table with defaults and examples. Accept `--opt=value` and global flags
 before or after the command.
 
 **Why.** Help is the only pre-action reference; today it teaches a retired command.
 
 **Acceptance.** `help search` shows usage, defaults, keys, examples and exits; top-level help is ≤40
-lines, has no "mount", runs under 50 ms; `--db=/tmp/x.db` and `weave --json search` parse; goldens
+lines, has no "mount", runs under 50 ms; `--db=/tmp/x.db` and `kumonosu --json search` parse; goldens
 fail on drift.
 
 ### U2 — Unified error and exit contract
 
-**Scope.** Publish one code/exit/message/hint/docs table; print `weave: CODE: message` plus
+**Scope.** Publish one code/exit/message/hint/docs table; print `kumonosu: CODE: message` plus
 `hint: <command>` on stderr, naming the offending flag, path or key; expose the catalog in
 `contract --json`. Align human/JSON exits, make empty `list` 0 with a hint (search no-match stays 1),
 and return 130 on cancellation.
@@ -96,9 +96,9 @@ confirmation matrix is tested.
 ### U4 — Finish configuration UX
 
 **Scope.** Use `os.UserConfigDir`/`UserCacheDir`, honor `XDG_STATE_HOME`, and fix the unconditional
-`AppData` check. Decide the DB location (`~/.weave/index.db` or XDG state with migration) and the
-project `.weave/config.yaml` precedence, or defer the latter. Add `config get`, typed output and
-origins in `config show --json`, document `WEAVE_CONFIG`, and end `config init` with the next
+`AppData` check. Decide the DB location (`~/.kumonosu/index.db` or XDG state with migration) and the
+project `.kumonosu/config.yaml` precedence, or defer the latter. Add `config get`, typed output and
+origins in `config show --json`, document `KUMONOSU_CONFIG`, and end `config init` with the next
 command.
 
 **Why.** Configuration stops repeated flags; path surprises cause support load.
@@ -109,7 +109,7 @@ outputs are typed and tested; `init` prints a working next command.
 ### U5 — Machine-output stability and schema pinning
 
 **Scope.** Add schemas and goldens for `config show|path|init` and watch JSONL; validate every
-`--json` result, including error envelopes. Declare additive-only within `weave.cli/v1`: no removals
+`--json` result, including error envelopes. Declare additive-only within `kumonosu.cli/v1`: no removals
 or type changes, new fields optional. Keep one envelope (or documented JSONL) on stdout and
 diagnostics on stderr; `--json` implies no prompts or progress.
 
@@ -132,9 +132,9 @@ hint.
 
 ### U7 — Onboarding, empty states, completion
 
-**Scope.** Align README and `--help` on one quickstart; make no-argument `weave` print "start here";
-empty `list` exits 0 with an `ingest` hint; missing `.weave`, unindexed DB and no extensions name the
-next step. Add `weave completion bash|zsh|fish` from the command table.
+**Scope.** Align README and `--help` on one quickstart; make no-argument `kumonosu` print "start here";
+empty `list` exits 0 with an `ingest` hint; missing `.kumonosu`, unindexed DB and no extensions name the
+next step. Add `kumonosu completion bash|zsh|fish` from the command table.
 
 **Why.** The first five minutes decide adoption; empty output looks broken.
 
@@ -143,7 +143,7 @@ states have next steps; completion scripts pass smoke tests and are documented.
 
 ### U8 — Privacy and local-first messaging
 
-**Scope.** State "no telemetry, no network by default" in help and version; add `weave config paths`
+**Scope.** State "no telemetry, no network by default" in help and version; add `kumonosu config paths`
 listing config, DB, cache, key-search and extension paths; let `extensions list` name search paths;
 show the AI endpoint and consent; name key/provider in privacy errors.
 
@@ -189,7 +189,7 @@ maintainability proposal. U2 defines the product contract without restructuring 
 - [Optimization specification](../../specs/optimization.md)
 - [Configuration specification](../../specs/configuration.md)
 - [Bundle Export specification](../../specs/bundle-export.md)
-- [README](https://github.com/prulloac/weave/blob/main/README.md)
+- [README](https://github.com/prulloac/kumonosu/blob/main/README.md)
 - [Command Line Interface Guidelines](https://clig.dev/)
 - [XDG Base Directory Specification](https://specifications.freedesktop.org/basedir-spec/latest/)
 - [NO_COLOR](https://no-color.org/)

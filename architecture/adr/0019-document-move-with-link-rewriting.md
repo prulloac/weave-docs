@@ -15,13 +15,13 @@ status: accepted
 ## Context
 
 Renaming a document by hand breaks every relative link and every `related` id that names its path.
-The non-goal "No writes to source bundles" kept Weave read-only, so authors used `mv` and repaired
+The non-goal "No writes to source bundles" kept Kumonosu read-only, so authors used `mv` and repaired
 links themselves. The owner approved one narrow write command: move a document and repair the
 references that point at it. Everything else stays read-only.
 
 ## Decision
 
-1. **One command, one document.** `weave mv <bundle> <old-path> <new-path> [--dry-run] [--json]`
+1. **One command, one document.** `kumonosu mv <bundle> <old-path> <new-path> [--dry-run] [--json]`
    moves or renames exactly one document. Directories, assets, symlinks and cross-bundle moves are
    out of scope for the first release.
 2. **Destination must be free.** An existing destination is `DESTINATION_EXISTS`, exit `1`; there is
@@ -53,7 +53,7 @@ references that point at it. Everything else stays read-only.
 | Move only, leave links | Rejected: it reproduces the problem the command exists to solve |
 | Rewrite absolute GitHub URLs | Rejected for now: it needs repository identity and can rewrite links outside the bundle |
 | Keep all bundles read-only | Rejected by the owner in favour of one explicit command |
-| A general `weave edit` | Rejected: it is a much larger write surface |
+| A general `kumonosu edit` | Rejected: it is a much larger write surface |
 | Rewrite ids in every frontmatter field | Rejected: only `related` ids name documents |
 
 ## Consequences

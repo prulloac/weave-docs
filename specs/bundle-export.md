@@ -26,8 +26,8 @@ returning only index rows. Two formats exist:
   without exposing content.
 
 ```sh
-weave export <path> --out <dir> --format raw --yes --json
-weave export <path> --out <dir> --format encrypted --key-id export-2026 --json
+kumonosu export <path> --out <dir> --format raw --yes --json
+kumonosu export <path> --out <dir> --format encrypted --key-id export-2026 --json
 ```
 
 Non-goals:
@@ -43,7 +43,7 @@ Non-goals:
 ### 2.1 CLI
 
 ```sh
-weave export <path> --out <dir> --format raw|encrypted [--db <file>] [--key-id <id>] [--yes] [--force] [--json]
+kumonosu export <path> --out <dir> --format raw|encrypted [--db <file>] [--key-id <id>] [--yes] [--force] [--json]
 ```
 
 - `<path>` must be indexed in the selected database; otherwise `BUNDLE_NOT_INDEXED`.
@@ -57,7 +57,7 @@ weave export <path> --out <dir> --format raw|encrypted [--db <file>] [--key-id <
   - `--json` without `--yes` never prompts; exits `2` with `CONFIRMATION_REQUIRED`.
 - `encrypted`:
   - `--key-id` is required; missing → exit `2`.
-  - The key resolves from `WEAVE_KEY_<ID>` or `<source>/.weave/security.yaml`.
+  - The key resolves from `KUMONOSU_KEY_<ID>` or `<source>/.kumonosu/security.yaml`.
   - Blob documents are skipped with one warning each; opaque blob encryption is deferred.
   - No confirmation is required.
 - `--force` allows writing into a non-empty target directory; it does not delete unrelated files and
@@ -71,18 +71,18 @@ weave export <path> --out <dir> --format raw|encrypted [--db <file>] [--key-id <
 ├── concepts/
 │   └── oauth.md
 ├── ...
-└── weave-export.json
+└── kumonosu-export.json
 ```
 
 - Each stored concept is written at its `path`, with frontmatter preserved.
 - Links keep their original raw targets; export never rewrites them.
 - `index.md` is written when the bundle has index entries.
-- `weave-export.json` is written last and is the completion marker:
+- `kumonosu-export.json` is written last and is the completion marker:
 
 ```json
 {
-  "contract": "weave.contract/v1",
-  "cli": "weave.cli/v1",
+  "contract": "kumonosu.contract/v1",
+  "cli": "kumonosu.cli/v1",
   "format": "raw",
   "source": "/home/user/notes",
   "documents": 42,
@@ -122,10 +122,10 @@ weave export <path> --out <dir> --format raw|encrypted [--db <file>] [--key-id <
 - Markdown bodies are written from `body_raw` after decryption, preserving their content exactly.
 - Blob documents are written at their original bundle-relative path: `body_raw` directly or
   `body_compressed` after decoding with its stored codec.
-- `weave-export.json` records how many documents remain tokenized or hashed so the loss is visible.
+- `kumonosu-export.json` records how many documents remain tokenized or hashed so the loss is visible.
 - The manifest records each blob's `content_kind`, `media_type`, body form, `body_codec`, hash,
   original/stored sizes and `content_metadata`.
-- No `.weave` directory, database or cache is copied.
+- No `.kumonosu` directory, database or cache is copied.
 
 ### 2.4 Encrypted format
 
@@ -157,7 +157,7 @@ privacy:
 - With `--force` on an existing directory, files are written in place; a failure reports the partial
   state and never claims success.
 - The completion marker is written last; its presence means the export finished.
-- Export refuses to write into a directory that contains a `weave-export.json` from a different
+- Export refuses to write into a directory that contains a `kumonosu-export.json` from a different
   source unless `--force` is set.
 - Raw export prints a warning before writing:
 
@@ -209,7 +209,7 @@ type ExportReport struct {
 
 ### 3.3 Re-ingestion
 
-`weave ingest <out> --db <db>` accepts the encrypted export as-is when `privacy.encoded` is set,
+`kumonosu ingest <out> --db <db>` accepts the encrypted export as-is when `privacy.encoded` is set,
 storing envelopes verbatim. Raw exports re-ingest as ordinary bundles.
 
 ## 4. Data Flow
@@ -219,7 +219,7 @@ storage/sqlite documents + index
   -> engine/okf bundle reconstruction
   -> privacy decrypt (raw) or encrypt (encrypted)
   -> filesystem writer (temp dir or forced target)
-  -> weave-export.json + ExportReport
+  -> kumonosu-export.json + ExportReport
 ```
 
 ## 5. Validation and Errors
@@ -253,8 +253,8 @@ storage/sqlite documents + index
 
 ## 7. Acceptance Criteria
 
-- `weave export --format raw` reconstructs a re-ingestable plaintext bundle after confirmation.
-- `weave export --format encrypted` produces a re-ingestable bundle whose bodies stay encrypted.
+- `kumonosu export --format raw` reconstructs a re-ingestable plaintext bundle after confirmation.
+- `kumonosu export --format encrypted` produces a re-ingestable bundle whose bodies stay encrypted.
 - No plaintext leaves the database without explicit confirmation.
 - Missing keys abort before any file is written.
 - Export never writes into the source bundle, never deletes unrelated files, and marks completion.

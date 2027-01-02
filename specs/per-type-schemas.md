@@ -1,7 +1,7 @@
 ---
 type: specification
 title: "Per-Type Frontmatter Schemas"
-description: "Opt-in JSON Schema files under .weave/types that refine the frontmatter contract for one document type, validated by ingest, sync, rebuild and audit."
+description: "Opt-in JSON Schema files under .kumonosu/types that refine the frontmatter contract for one document type, validated by ingest, sync, rebuild and audit."
 tags:
   - "bundle"
   - "schema"
@@ -15,7 +15,7 @@ status: stable
 ## 1. Overview
 
 A bundle can refine the frontmatter contract per document type by adding
-`.weave/types/<type>.schema.json`. The base Weave profile still applies; the schema adds required
+`.kumonosu/types/<type>.schema.json`. The base Kumonosu profile still applies; the schema adds required
 fields, types and constraints. Validation runs wherever documents enter the index and in `audit`, so
 both surfaces agree. The decision is
 [ADR 0020](../architecture/adr/0020-per-type-frontmatter-schemas.md).
@@ -25,7 +25,7 @@ both surfaces agree. The decision is
 ### 2.1 Layout
 
 ```text
-<path>/.weave/types/
+<path>/.kumonosu/types/
   adr.schema.json
   runbook.schema.json
 ```
@@ -38,12 +38,12 @@ both surfaces agree. The decision is
 ### 2.2 Schema rules
 
 - Files use JSON Schema 2020-12 as implemented by `jsonschema/v6`.
-- `$ref` may point inside the same file or another file under `.weave/types`. Remote `$ref`, `http(s)`
+- `$ref` may point inside the same file or another file under `.kumonosu/types`. Remote `$ref`, `http(s)`
   URIs and network access are `TYPE_SCHEMA_UNSUPPORTED`.
 - The schema validates frontmatter only. `type` and `keywords` remain required by the base profile and
   cannot be relaxed.
 - Unknown frontmatter properties are allowed unless the schema sets `additionalProperties: false`.
-- Schema files are never generated, downloaded or edited by Weave.
+- Schema files are never generated, downloaded or edited by Kumonosu.
 
 ### 2.3 Validation points
 
@@ -87,7 +87,7 @@ both surfaces agree. The decision is
 - An invalid schema fails before any document is indexed.
 - `rebuild` and `--dry-run` enforce the same validation and warnings as ingest/sync.
 - `audit` and ingest report the same violation for the same document.
-- Bundles without `.weave/types` produce byte-identical output to today.
+- Bundles without `.kumonosu/types` produce byte-identical output to today.
 
 ## 5. Acceptance Criteria
 
@@ -100,4 +100,4 @@ both surfaces agree. The decision is
 
 - [ADR 0020](../architecture/adr/0020-per-type-frontmatter-schemas.md)
 - [OKF Bundle Parser](okf-bundle-parser.md)
-- [Weave Audit](weave-audit.md)
+- [Kumonosu Audit](kumonosu-audit.md)

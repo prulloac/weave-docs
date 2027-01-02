@@ -75,8 +75,8 @@ Relation kinds:
 - `inherits` — a type inherits another type.
 - `implements` — a type implements an interface or trait.
 
-Extension relations are defined by [Weave Code Extension](weave-code.md) and
-[Weave Git Source Extension](weave-git.md) under
+Extension relations are defined by [Kumonosu Code Extension](kumonosu-code.md) and
+[Kumonosu Git Source Extension](kumonosu-git.md) under
 [ADR 0010](../architecture/adr/0010-extension-provided-graph-relations-and-project-analysis.md) and
 [ADR 0011](../architecture/adr/0011-git-repositories-as-source-providers.md). Broken Markdown and
 unresolved `related` targets are **not** edges; they are stored in `dangling` per source concept.
@@ -161,12 +161,12 @@ Default relation set: `link`, `related`, `imports`, `declares`, `inherits`, `imp
 
 ### 3.6 CLI Filtering
 
-`weave path`, `weave relate` and `weave graph` accept `--relation <kind,...>`. The flag replaces the
+`kumonosu path`, `kumonosu relate` and `kumonosu graph` accept `--relation <kind,...>`. The flag replaces the
 default set and each name is validated against the contract relation-name pattern (a lowercase
 letter followed by lowercase letters, digits or underscores, maximum 64 bytes), which admits
 extension relation kinds. An invalid name is `INVALID_REQUEST` with exit `2`. When no flag is given,
 the default set combines `graph.DefaultRelations` with any persisted extension default relations
-for the active index. `weave graph` filters its edge list; `weave path` and `weave relate` restrict
+for the active index. `kumonosu graph` filters its edge list; `kumonosu path` and `kumonosu relate` restrict
 traversal. Node counts, degree counts and orphan detection always use the full graph.
 
 ## 4. Data Flow

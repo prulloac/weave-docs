@@ -18,20 +18,20 @@ status: stable
 
 ## 1. Overview
 
-This ships in **0.7**. Weave does not gain native image, PDF, audio, video, code or binary
+This ships in **0.7**. Kumonosu does not gain native image, PDF, audio, video, code or binary
 asset support.
 
-Instead, Weave exposes a generic **extension data API**:
+Instead, Kumonosu exposes a generic **extension data API**:
 
 - an extension receives a temporary workspace during enrichment;
 - it may publish opaque files and metadata into that workspace;
-- Weave validates, stores and binds those files to the current document;
+- Kumonosu validates, stores and binds those files to the current document;
 - consumers read them through a generic list/get API and an MCP resource;
-- Weave never parses, classifies, renders, indexes or transforms the bytes.
+- Kumonosu never parses, classifies, renders, indexes or transforms the bytes.
 
 An image extension is therefore just an extension that reads image files, writes them into the
 workspace and optionally adds keywords to the host document. A PDF extension, a code-snippet
-extension or an audio extension uses the same API. Weave does not need to know which one it is.
+extension or an audio extension uses the same API. Kumonosu does not need to know which one it is.
 
 The API is intentionally generic. There are no native `Asset`, `Image` or `Attachment` concepts, no
 MIME sniffing, no thumbnails and no OCR.
@@ -76,16 +76,16 @@ Alternatives considered:
 
 ## 3. Principles
 
-1. **Weave is transport and durability; the extension is semantics.** Weave stores opaque bytes and
+1. **Kumonosu is transport and durability; the extension is semantics.** Kumonosu stores opaque bytes and
    metadata. It does not decide whether a file is an image, a PDF or a code snippet.
 2. **Document-bound by default.** Every extension data item is bound to one document. Bundle-level
    shared assets are deferred.
-3. **Content-addressed.** Weave hashes every file with SHA-256 and de-duplicates identical bytes.
+3. **Content-addressed.** Kumonosu hashes every file with SHA-256 and de-duplicates identical bytes.
 4. **No native discovery.** A search or graph query never returns extension data. Consumers use the
    extension data API or MCP resources.
 5. **Additive.** Existing extensions, search, ranking, storage and export behavior remain unchanged
    unless they opt into the workspace.
-6. **Trusted code.** Extensions are trusted executables. Weave validates paths, sizes and hashes; it
+6. **Trusted code.** Extensions are trusted executables. Kumonosu validates paths, sizes and hashes; it
    does not sandbox or scan content.
 
 ## 4. Contracts
@@ -96,12 +96,12 @@ The existing `enrichment_request` gains three optional fields:
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "type": "enrichment_request",
   "doc_id": "docs/adr-004.md",
   "doc_path": "docs/adr-004.md",
   "bundle_root": "/home/u/notes",
-  "workspace": "/tmp/weave-ext-123",
+  "workspace": "/tmp/kumonosu-ext-123",
   "title": "Database Storage Selection",
   "frontmatter": {"type": "adr", "keywords": ["database", "storage"]},
   "body": "We decided to adopt pure-Go SQLite..."
@@ -126,7 +126,7 @@ The extension writes `manifest.json` at the workspace root:
 
 ```json
 {
-  "v": "weave.extension-data/v1",
+  "v": "kumonosu.extension-data/v1",
   "items": [
     {
       "key": "images/architecture.png",
@@ -140,14 +140,14 @@ The extension writes `manifest.json` at the workspace root:
 
 | Field | Required | Rules |
 | --- | --- | --- |
-| `v` | yes | `weave.extension-data/v1` |
+| `v` | yes | `kumonosu.extension-data/v1` |
 | `items` | yes | 0–256 entries; empty removes previous data for the document |
 | `items[].key` | yes | 1–256 bytes; `/`-separated; no leading/trailing slash, no `.` or `..` segment; `[A-Za-z0-9._/-]` |
 | `items[].path` | yes | Relative path under `workspace/files/`; regular file only |
-| `items[].media_type` | no | Opaque label, 1–128 bytes; Weave does not validate or sniff it |
-| `items[].metadata` | no | JSON object, at most 8 KiB; opaque to Weave |
+| `items[].media_type` | no | Opaque label, 1–128 bytes; Kumonosu does not validate or sniff it |
+| `items[].metadata` | no | JSON object, at most 8 KiB; opaque to Kumonosu |
 
-- Weave computes SHA-256 and size; an optional `sha256` field must match.
+- Kumonosu computes SHA-256 and size; an optional `sha256` field must match.
 - Duplicate keys are invalid.
 - A manifest with an invalid entry fails the whole import. Previous data is kept.
 - A valid empty manifest removes the previous data set for that extension and document and
@@ -190,10 +190,10 @@ CREATE TABLE IF NOT EXISTS extension_data (
 );
 ```
 
-Blobs live in a Weave-managed sidecar store:
+Blobs live in a Kumonosu-managed sidecar store:
 
 ```text
-<database-directory>/weave-extension-data/<bundle-hash>/<sha256>
+<database-directory>/kumonosu-extension-data/<bundle-hash>/<sha256>
 ```
 
 - `<bundle-hash>` is the first 16 hex characters of SHA-256 over the normalized absolute bundle
@@ -207,9 +207,9 @@ Blobs live in a Weave-managed sidecar store:
 ### 4.5 Read API
 
 ```sh
-weave extensions data list <path> [--extension <name>] [--doc <id>] [--json]
-weave extensions data get <path> <extension> <key> --out <file> [--force] [--json]
-weave extensions data gc <path> [--dry-run] [--json]
+kumonosu extensions data list <path> [--extension <name>] [--doc <id>] [--json]
+kumonosu extensions data get <path> <extension> <key> --out <file> [--force] [--json]
+kumonosu extensions data gc <path> [--dry-run] [--json]
 ```
 
 - `list` returns metadata only: extension, doc id, key, media type, size, SHA-256 and metadata.
@@ -240,7 +240,7 @@ No bytes are embedded in `show` or search output.
 A new resource template exposes opaque bytes:
 
 ```text
-weave://extension/<name>/<key>
+kumonosu://extension/<name>/<key>
 ```
 
 - `resources/list` includes extension data references for the configured bundle.
@@ -253,8 +253,8 @@ weave://extension/<name>/<key>
 
 - Raw export copies extension data under `_extensions/<extension>/<key>` and writes
   `_extensions/manifest.json` with key, doc id, media type, size and SHA-256.
-- A missing blob is an export error; Weave never silently drops extension data.
-- Encrypted export excludes extension data in the first slice and emits one warning. Weave cannot
+- A missing blob is an export error; Kumonosu never silently drops extension data.
+- Encrypted export excludes extension data in the first slice and emits one warning. Kumonosu cannot
   safely transform opaque bytes without knowing the extension's format.
 - Exporting multiple sources remains out of scope.
 
@@ -284,7 +284,7 @@ weave://extension/<name>/<key>
 | `EnrichmentRequest` | `bundle_root`, `doc_path`, `workspace`, `media_type` | Optional extension context |
 | CLI schema | `extension-data-list.schema.json` | Result of `extensions data list` |
 | CLI schema | `extension-data-get.schema.json` | Result of `extensions data get` |
-| MCP | `weave://extension/<name>/<key>` | Blob resource |
+| MCP | `kumonosu://extension/<name>/<key>` | Blob resource |
 
 ### 4.10 Errors
 
@@ -308,13 +308,13 @@ fails before producing a manifest.
 
 - Paths are relative, cleaned and rejected if they escape `workspace/files/`.
 - Symlinks, hardlinks, devices, sockets and FIFOs are rejected (`EXTENSION_DATA_INVALID`).
-- Files are regular, finite and readable; Weave hashes and copies them.
-- `media_type` is an opaque label. Weave never executes, renders or interprets data.
-- Extensions are trusted code and inherit the process environment. Weave does not sandbox them.
+- Files are regular, finite and readable; Kumonosu hashes and copies them.
+- `media_type` is an opaque label. Kumonosu never executes, renders or interprets data.
+- Extensions are trusted code and inherit the process environment. Kumonosu does not sandbox them.
 - Operators must treat extension data as untrusted content when rendering or opening it.
-- Extension data is not encrypted or transformed by Weave in the first slice. An extension that
+- Extension data is not encrypted or transformed by Kumonosu in the first slice. An extension that
   needs encryption must encrypt before publishing.
-- If the source document is encrypted, the existing enrichment privacy rules apply; Weave does not
+- If the source document is encrypted, the existing enrichment privacy rules apply; Kumonosu does not
   send plaintext to the extension.
 - Quotas are enforced before import and before export.
 
@@ -341,7 +341,7 @@ CLI ingest/sync --with-enricher
   -> engine/operations
   -> engine/extensions runner
        -> create workspace
-       -> invoke weave-<name> with bundle_root, doc_path, workspace
+       -> invoke kumonosu-<name> with bundle_root, doc_path, workspace
        -> read manifest.json and files/
        -> validate paths, sizes, hashes and quotas
   -> storage/sqlite
@@ -351,7 +351,7 @@ CLI ingest/sync --with-enricher
   -> CLI/MCP
        -> show extension_data refs
        -> data list/get
-       -> weave://extension/<name>/<key>
+       -> kumonosu://extension/<name>/<key>
 ```
 
 Search and graph flows do not change. An extension that wants extension data to affect text search
@@ -359,7 +359,7 @@ must add keywords to the host document through the existing enrichment response.
 
 ## 8. Testing
 
-Behavior scenarios: [extension-data.md](https://github.com/prulloac/weave/blob/main/docs/bdd/extension-data.md).
+Behavior scenarios: [extension-data.md](https://github.com/prulloac/kumonosu/blob/main/docs/bdd/extension-data.md).
 
 - Unit tests for manifest parsing, key/path validation, symlink and hardlink rejection, hash
   mismatch, size and quota limits (128 MiB/document, 1 GiB/bundle).
@@ -382,7 +382,7 @@ Behavior scenarios: [extension-data.md](https://github.com/prulloac/weave/blob/m
 
 1. An extension can publish an image as opaque bytes during ingest and bind it to a Markdown
    document.
-2. Weave stores the bytes without parsing, rendering or indexing them.
+2. Kumonosu stores the bytes without parsing, rendering or indexing them.
 3. `show` lists extension data metadata; `extensions data get --out` returns the exact bytes.
 4. MCP `resources/read` returns the same bytes as a blob.
 5. The extension can add keywords to the host document so text search still finds it.

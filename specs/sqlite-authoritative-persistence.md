@@ -16,7 +16,7 @@ status: draft
 
 ## 1. Overview
 
-This contract makes SQLite the only persistence and query layer for Weave knowledge. Every
+This contract makes SQLite the only persistence and query layer for Kumonosu knowledge. Every
 knowledge-bearing CLI command, MCP tool and resource reads or writes a physical SQLite database.
 Markdown remains the authoring source of truth for file-origin documents; SQLite is their complete
 indexed read model and the sole store for inline documents.
@@ -59,7 +59,7 @@ SQLite is required for every operation that reads or writes bundle knowledge:
   `audit`;
 - writes and maintenance: `ingest`, `rebuild`, `sync`, `mv`, `store`, `export`, embeddings,
   extension-data import/list/get/gc, workspace source indexing and watch reconciliation;
-- MCP tools and resources backed by operations, including `weave_store`;
+- MCP tools and resources backed by operations, including `kumonosu_store`;
 - multi-source `--source` reads and workspace operations that read knowledge.
 
 Commands that only inspect process metadata, configuration, extension discovery/trust, codecs or a
@@ -71,10 +71,10 @@ Database resolution remains the [ADR 0002](../architecture/adr/0002-config-paths
 and [Configuration](configuration.md) contract:
 
 1. explicit `--db`;
-2. `WEAVE_DB`;
+2. `KUMONOSU_DB`;
 3. config `db`;
-4. built-in `~/.weave/index.db` for CLI knowledge commands;
-5. workspace manifest `index` (default `<workspace>/.weave/index.db`) for workspace commands.
+4. built-in `~/.kumonosu/index.db` for CLI knowledge commands;
+5. workspace manifest `index` (default `<workspace>/.kumonosu/index.db`) for workspace commands.
 
 MCP bundle database resolution is fixed by
 [Mandatory SQLite Interface Migration](mandatory-sqlite-interface-migration.md). Workspace MCP uses
@@ -114,7 +114,7 @@ The implementation adds a derived-index version marker through a schema migratio
 derived-index version. Reads require the marker to match the binary's supported derived version. A
 database created by an older migration or an incomplete/corrupt derived index is not served from a
 fallback: the read fails with `INVALID_REQUEST` (exit `2`) whose message names the bundle, reports
-an incomplete derived index and includes a `weave rebuild <path>` hint. Schema v15 adds
+an incomplete derived index and includes a `kumonosu rebuild <path>` hint. Schema v15 adds
 `bundles.generation INTEGER NOT NULL DEFAULT 1` for read-cache coherence; it does not change this
 error contract.
 
@@ -146,10 +146,10 @@ Persistent search is the only search path, so these invariants are mandatory:
 
 | Condition | Code | Exit | Behavior |
 | --- | --- | --- | --- |
-| Database file missing on a knowledge read/write | `INVALID_REQUEST` | `2` | Message names database path and suggests `weave ingest <path>` or `--db`; no file is created by a read |
-| Bundle has no persisted row | `BUNDLE_NOT_INDEXED` | `1` | Hint `weave ingest <path>`; no transient parse fallback |
-| Indexed bundle has missing/outdated derived index | `INVALID_REQUEST` | `2` | Message names the bundle and includes `weave rebuild <path>`; no in-memory fallback |
-| Tokenizer identity mismatch | `TOKENIZER_CHANGED` | `1` | Hint `weave rebuild <path> --tokenizer <name>` |
+| Database file missing on a knowledge read/write | `INVALID_REQUEST` | `2` | Message names database path and suggests `kumonosu ingest <path>` or `--db`; no file is created by a read |
+| Bundle has no persisted row | `BUNDLE_NOT_INDEXED` | `1` | Hint `kumonosu ingest <path>`; no transient parse fallback |
+| Indexed bundle has missing/outdated derived index | `INVALID_REQUEST` | `2` | Message names the bundle and includes `kumonosu rebuild <path>`; no in-memory fallback |
+| Tokenizer identity mismatch | `TOKENIZER_CHANGED` | `1` | Hint `kumonosu rebuild <path> --tokenizer <name>` |
 | Database schema newer than binary | `INVALID_REQUEST` | `2` | Refuse to open as today |
 | Older schema with rebuild-required derived index | `INVALID_REQUEST` after migration | `2` | Migration may add columns/indexes; reads require rebuild before serving |
 | Source missing from multi-source/workspace read | `BUNDLE_NOT_INDEXED` | `1` | Name the missing source/path; abort partial read as today |
@@ -168,7 +168,7 @@ isolation or hide external commits (see [In-Memory Read Cache](in-memory-read-ca
 
 ## Ownership
 
-Product paths below are relative to the `weave` repository. Documentation changes in `weave-docs`
+Product paths below are relative to the `kumonosu` repository. Documentation changes in `kumonosu-docs`
 are controller-owned and serialized.
 
 | Slice | Paths | Symbols | Notes |
@@ -189,12 +189,12 @@ owned by [In-Memory Read Cache](in-memory-read-cache.md) and serialize after thi
    and index writes; migration v14 initializes existing rows to `0`. Schema v15 adds the committed
    bundle generation used by the read cache (see [In-Memory Read Cache](in-memory-read-cache.md)).
 2. A read checks the marker before using fast paths or loading the bundle. A mismatch returns
-   `INVALID_REQUEST` with a `weave rebuild` hint without touching source Markdown.
+   `INVALID_REQUEST` with a `kumonosu rebuild` hint without touching source Markdown.
 3. `ingest`, `rebuild`, `sync`, `store` and workspace reconcile set the current version on every
    committed bundle. Partial failure rolls back both rows and marker. Committed bundle writes also
    advance the v15 generation.
 4. Existing schema migrations remain automatic where safe; v13-to-v14/v15 databases require
-   `weave rebuild` before serving because their derived rows are not guaranteed complete.
+   `kumonosu rebuild` before serving because their derived rows are not guaranteed complete.
 
 ### 5.2 Privacy token population
 
@@ -237,7 +237,7 @@ whether to keep this temporary-file allowance or require a pre-existing database
   identical safe results through keyword, fuzzy, hybrid, BM25 and explain; no protected plaintext
   appears in `search_tokens` or snippets; missing search keys skip expansion without warnings.
 - Index completeness: a v13 database migrates to v14 with marker `0`, reads return `INDEX_INCOMPLETE`
-  with rebuild hint, and `weave rebuild` restores all read modes.
+  with rebuild hint, and `kumonosu rebuild` restores all read modes.
 - Missing DB, missing bundle, corrupt/missing derived index, tokenizer mismatch, multi-source
   partial index and workspace degraded source return the specified codes and exits.
 - Inline document stored without files is visible to every CLI read and MCP tool/resource.
@@ -269,7 +269,7 @@ whether to keep this temporary-file allowance or require a pre-existing database
 - **O2 — resolved:** implementation maps incomplete/outdated derived indexes to `INVALID_REQUEST`
   with a rebuild hint; no `INDEX_INCOMPLETE` error code was added.
 - **O3 — resolved:** schema migrations v14 (derived-index marker) and v15 (bundle generation) are
-  implemented; v13 databases require `weave rebuild` before serving.
+  implemented; v13 databases require `kumonosu rebuild` before serving.
 
 ## Related Documents
 

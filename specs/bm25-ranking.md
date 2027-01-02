@@ -23,9 +23,9 @@ lexical ranking** through SQLite FTS5 so multi-token queries do not drop documen
 some terms.
 
 ```sh
-weave search <path> <query> --mode bm25 --json
-weave search <path> <query> --mode hybrid --json
-weave explain <path> <query> --mode bm25 --id <id> --json
+kumonosu search <path> <query> --mode bm25 --json
+kumonosu search <path> <query> --mode hybrid --json
+kumonosu explain <path> <query> --mode bm25 --id <id> --json
 ```
 
 ## 2. Goals and Non-Goals
@@ -156,14 +156,14 @@ total = 0.20 * keyword_score + 0.40 * bm25_norm + 0.40 * fuzzy_score
 
 ## 8. Explain Integration
 
-`weave explain --mode bm25` reports:
+`kumonosu explain --mode bm25` reports:
 
 - raw BM25 score,
 - normalized score,
 - per-query-term contributions,
 - matched FTS fields.
 
-Persistent `weave explain --mode hybrid` (and omitted mode) includes keyword, BM25, fuzzy and
+Persistent `kumonosu explain --mode hybrid` (and omitted mode) includes keyword, BM25, fuzzy and
 hybrid components with weights `0.20 / 0.40 / 0.40`. Field frequencies are not exposed yet; term
 contributions are raw single-term BM25 scores.
 
@@ -218,6 +218,6 @@ Baseline metrics:
 - [Keyword + Fuzzy Search](keyword-fuzzy-search.md)
 - [Hybrid Search with Keyword](hybrid-search-keyword.md)
 - [Storage & Sync](storage-and-sync.md)
-- [Weave Explain](weave-explain.md)
+- [Kumonosu Explain](kumonosu-explain.md)
 - [Permissive Ingestion](permissive-ingestion.md)
 - [ROADMAP](../ROADMAP.md)

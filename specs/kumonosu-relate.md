@@ -1,6 +1,6 @@
 ---
 type: specification
-title: "Weave Relate Specification"
+title: "Kumonosu Relate Specification"
 description: "CLI command for exploring the graph neighborhood of a concept by depth and direction."
 tags:
   - "specification"
@@ -13,15 +13,15 @@ generated:
 status: stable
 ---
 
-# Specification: Weave Relate
+# Specification: Kumonosu Relate
 
 ## 1. Overview
 
-`weave relate` answers “what is connected to this concept?” It walks the graph from a root concept
+`kumonosu relate` answers “what is connected to this concept?” It walks the graph from a root concept
 and returns the neighborhood as a bounded subgraph.
 
 ```sh
-weave relate <path> <id|file> [--depth <n>] [--direction out|in|both] [--relation <kind,...>] [--json] [--no-cache]
+kumonosu relate <path> <id|file> [--depth <n>] [--direction out|in|both] [--relation <kind,...>] [--json] [--no-cache]
 ```
 
 ## 2. Goals and Non-Goals
@@ -38,12 +38,12 @@ weave relate <path> <id|file> [--depth <n>] [--direction out|in|both] [--relatio
 - Ranking by relevance.
 - Graph visualization.
 - Whole-bundle mutation.
-- Pathfinding between arbitrary nodes (use `weave path`).
+- Pathfinding between arbitrary nodes (use `kumonosu path`).
 
 ## 3. Command Contract
 
 ```text
-weave relate <path> <id|file> [--depth <n>] [--direction out|in|both] [--relation <kind,...>] [--json] [--no-cache]
+kumonosu relate <path> <id|file> [--depth <n>] [--direction out|in|both] [--relation <kind,...>] [--json] [--no-cache]
 ```
 
 - `--depth` defaults to `1`; valid range `0..5`.
@@ -52,7 +52,7 @@ weave relate <path> <id|file> [--depth <n>] [--direction out|in|both] [--relatio
   `imports`, `declares`, `references`, `calls`, `inherits` and `implements`; it replaces the default
   set. The default set is `link`, `related`, `imports`, `declares`, `inherits`, `implements`,
   `contains`, `depends_on` and `parent_of`; `calls` and `references` require an explicit flag.
-- `--json` emits one `weave.cli/v1` envelope.
+- `--json` emits one `kumonosu.cli/v1` envelope.
 - Exit codes:
   - `0` — root found and neighborhood returned.
   - `1` — root concept not found.
@@ -108,7 +108,7 @@ weave relate <path> <id|file> [--depth <n>] [--direction out|in|both] [--relatio
 - Depth `0` returns only the root node and no edges.
 - BFS with a visited-node set prevents cycles and duplicate expansion.
 - The root itself is always included when found.
-- Dangling/external links are not graph edges and are not included; use `weave show` or `weave audit`
+- Dangling/external links are not graph edges and are not included; use `kumonosu show` or `kumonosu audit`
   for those.
 
 ## 6. Human Output
@@ -159,7 +159,7 @@ hop 2
 ## Related Documents
 
 - [Node Graph Engine spec](node-graph-engine.md)
-- [Weave Explain spec](weave-explain.md)
+- [Kumonosu Explain spec](kumonosu-explain.md)
 - [CLI layer](../architecture/layers/cli-go.md)
 - [Integration contracts](../architecture/integration/contracts.md)
 - [ROADMAP](../ROADMAP.md)

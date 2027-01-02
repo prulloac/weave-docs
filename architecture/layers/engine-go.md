@@ -55,8 +55,8 @@ engine/
 │   └── nav.go           # normalize, list, show, backlinks, path
 ├── privacy/             # directives, key resolution and crypto providers
 ├── compression/         # zstd body codec and per-row policy
-├── codecs/              # built-in and weave-codec-<name> codec resolution
-├── extensions/          # weave-<name> discovery and transport
+├── codecs/              # built-in and kumonosu-codec-<name> codec resolution
+├── extensions/          # kumonosu-<name> discovery and transport
 └── operations/          # transport-neutral envelopes
 ```
 
@@ -113,7 +113,7 @@ The full contract is in [Keyword + Fuzzy Search](../../specs/keyword-fuzzy-searc
 - **Auxiliary hybrid:** explicit keyword/fuzzy responses keep the `0.50 * keyword + 0.50 * fuzzy`
   list for component inspection.
 - **BM25:** FTS5 lexical ranking with OR terms, phrases and negative terms.
-- **Semantic:** `weave search --mode semantic` runs KNN over durable embeddings; the query path lives
+- **Semantic:** `kumonosu search --mode semantic` runs KNN over durable embeddings; the query path lives
   in `engine/operations` with `storage/sqlite`, not in `engine/search`.
 - **Explain evidence:** per-token keyword, per-field fuzzy, BM25 lexical and 0.20/0.40/0.40
   hybrid breakdowns.
@@ -161,8 +161,8 @@ tracked by the post-1.0 optimization program; the current corpus, baselines and 
 ## Related Documents
 
 - [Keyword + Fuzzy Search spec](../../specs/keyword-fuzzy-search.md)
-- [Audit spec](../../specs/weave-audit.md)
-- [Relate spec](../../specs/weave-relate.md)
+- [Audit spec](../../specs/kumonosu-audit.md)
+- [Relate spec](../../specs/kumonosu-relate.md)
 - [Compression spec](../../specs/compression.md)
 - [Generic Blob Assets spec](../../specs/blob-assets.md)
 - [Contract layer](contract.md)

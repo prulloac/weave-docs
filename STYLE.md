@@ -1,20 +1,20 @@
 # Documentation Style Guide
 
-Weave documentation is part of the release contract. A reader should be able to tell what is
+Kumonosu documentation is part of the release contract. A reader should be able to tell what is
 shipped, what is deferred and which document owns each fact without opening more than two pages.
 
 This repository owns project documentation. End-user documentation and BDD behavior scenarios stay
-in the sibling [`weave`](https://github.com/prulloac/weave) repository.
+in the sibling [`kumonosu`](https://github.com/prulloac/kumonosu) repository.
 
 ## Document classes
 
 | Class | Location | Owns | Does not own |
 | --- | --- | --- | --- |
-| Task guide | `weave/README.md`, `weave/docs/guides/**` | Install, quickstart, commands and examples | Delivery status or internal design |
+| Task guide | `kumonosu/README.md`, `kumonosu/docs/guides/**` | Install, quickstart, commands and examples | Delivery status or internal design |
 | Roadmap | `ROADMAP.md` | Feature delivery status and release scope | Behavioral contracts |
 | Backlog | `backlog.md` | Pipeline phase and tracked work | Delivery status |
 | Specification | `specs/**` | Behavioral contract | Delivery status or phase history |
-| Behavior scenario | `weave/docs/bdd/**` | Observable behavior examples | Algorithms or implementation |
+| Behavior scenario | `kumonosu/docs/bdd/**` | Observable behavior examples | Algorithms or implementation |
 | Architecture | `architecture/**` | Current design and boundaries | Roadmap promises |
 | ADR | `architecture/adr/**` | Immutable decisions | Current task instructions |
 | Knowledge | `knowledge/**` | Vision and concepts | Status or contract |
@@ -53,19 +53,19 @@ in the sibling [`weave`](https://github.com/prulloac/weave) repository.
 - Every Feature Register row links one authoritative spec and one backlog tier.
 - Every spec appears in [`specs/README.md`](specs/README.md).
 - Every behavior set appears in
-  [`weave/docs/bdd/README.md`](https://github.com/prulloac/weave/blob/main/docs/bdd/README.md) and
+  [`kumonosu/docs/bdd/README.md`](https://github.com/prulloac/kumonosu/blob/main/docs/bdd/README.md) and
   names its executable tests or checks.
 - Every ADR appears in [`architecture/adr/README.md`](architecture/adr/README.md).
 - Every document is reachable from [`README.md`](README.md).
 
 ## Versions
 
-- The current `weave` release is stated once, in the status line at the top of
+- The current `kumonosu` release is stated once, in the status line at the top of
   [`ROADMAP.md`](ROADMAP.md). Other documents link to the roadmap instead of restating it.
 - Released versions are git tags in the owning repository. Each member has its own tag line.
 - Wave labels such as `0.7` or `0.8` in the roadmap and backlog name delivery waves. They are not
   product versions.
-- `python3 scripts/check-consistency.py` fails when the status line disagrees with the latest `weave`
+- `python3 scripts/check-consistency.py` fails when the status line disagrees with the latest `kumonosu`
   tag, when a register row or backlog row links a missing spec, or when a spec is not indexed.
 
 ## Voice and structure
@@ -82,8 +82,8 @@ in the sibling [`weave`](https://github.com/prulloac/weave) repository.
 ## Links and examples
 
 - Use relative Markdown links for documents in this repository.
-- Use absolute GitHub URLs for `weave` documents and code:
-  `https://github.com/prulloac/weave/blob/main/...`.
+- Use absolute GitHub URLs for `kumonosu` documents and code:
+  `https://github.com/prulloac/kumonosu/blob/main/...`.
 - Link to headings only when the heading is stable; prefer linking the document.
 - Keep examples copy-pasteable and free of placeholder secrets.
 - Run the link/reachability check (`python3 scripts/check-links.py`) and

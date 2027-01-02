@@ -18,7 +18,7 @@ status: stable
 
 ## 1. Overview
 
-Weave is feature-complete for 0.7. Optimization was tracked outside the release gate; its budgets
+Kumonosu is feature-complete for 0.7. Optimization was tracked outside the release gate; its budgets
 and maintainability work were delivered through Wave 5 and now pass (see
 [Optimization Program](optimization.md)). The release gate is instead defined by two outcomes:
 
@@ -30,7 +30,7 @@ and maintainability work were delivered through Wave 5 and now pass (see
 
 This specification covers the test gate, the documentation contract and the release workflow that
 consumes them. It does not add product features and does not change ranking, storage or the
-`weave.cli/v1` contract.
+`kumonosu.cli/v1` contract.
 
 Non-goals:
 
@@ -60,8 +60,8 @@ Baseline at approval (the R1–R4 slices close these gaps):
   environment, that proves the product starts, ingests, searches, navigates, syncs, exports and
   serves MCP.
 - **Documentation integrity:** the mechanical and editorial rules in section 6. It is enforced by
-  `cmd/docs-lint` in `weave` for the remaining docs and by the link, reachability and Markdown
-  checks in `weave-docs`; review handles judgment calls.
+  `cmd/docs-lint` in `kumonosu` for the remaining docs and by the link, reachability and Markdown
+  checks in `kumonosu-docs`; review handles judgment calls.
 - **Release gate:** the single command sequence that must pass locally, in CI and in the release
   workflow before a tag may publish.
 
@@ -71,7 +71,7 @@ except where a test exposes a real defect.
 ## 3. Source of Truth
 
 Each fact has exactly one owner. Other documents link to the owner instead of restating it. Paths
-are relative to the repository root unless they name the `weave` sibling repository.
+are relative to the repository root unless they name the `kumonosu` sibling repository.
 
 | Fact | Authoritative location | Rule |
 | --- | --- | --- |
@@ -80,8 +80,8 @@ are relative to the repository root unless they name the `weave` sibling reposit
 | Behavioral contract | `specs/*.md` (this repo) | Present tense for shipped behavior; frontmatter `status` describes document maturity, not delivery |
 | Architecture decision | `architecture/adr/*.md` (this repo) | Accepted ADRs are immutable; a later decision supersedes them |
 | Current design | `architecture/**` (this repo) | Describes what exists today; deferred work lives in the roadmap, not here |
-| Task guidance | `weave/README.md` and `weave/docs/guides/**` | User-facing instructions and runnable examples only |
-| Behavior examples | `weave/docs/bdd/*.md` | One scenario set per spec; links to the spec and the Go test file |
+| Task guidance | `kumonosu/README.md` and `kumonosu/docs/guides/**` | User-facing instructions and runnable examples only |
+| Behavior examples | `kumonosu/docs/bdd/*.md` | One scenario set per spec; links to the spec and the Go test file |
 | Historical intent | `knowledge/**` (this repo) | Concepts and vision; never a status source |
 
 Status vocabularies:
@@ -108,7 +108,7 @@ Every pull request and release runs:
 | Race | `go test -race ./...` | Shared-state safety |
 | Conformance and goldens | included above | Contract schemas, envelopes, CLI JSON and graph/search goldens |
 | Calibration | included above | Keyword, fuzzy, BM25 and hybrid ranking baselines |
-| CLI process | included above | `cmd/weave` suites invoke the real dispatch path with isolated HOME, cache and DB |
+| CLI process | included above | `cmd/kumonosu` suites invoke the real dispatch path with isolated HOME, cache and DB |
 | Fuzz smoke | `go test -run '^$' -fuzz ... -fuzztime=10s` | Parser and link robustness; longer runs are scheduled, not per-PR |
 | Coverage trend | `go test -coverpkg=./... -coverprofile` | Report total and per-package coverage; no percentage gate |
 
@@ -150,7 +150,7 @@ and runs longer in a scheduled job. A crashing input becomes a committed regress
 
 ### 4.5 Coverage
 
-Coverage is a trend, not a gate. The release report records total coverage, `cmd/weave` process
+Coverage is a trend, not a gate. The release report records total coverage, `cmd/kumonosu` process
 coverage and the packages with the lowest coverage. Coverage must not fall below the baseline
 recorded at the start of this program without a written explanation in the release notes.
 
@@ -160,12 +160,12 @@ recorded at the start of this program without a written explanation in the relea
 
 The smoke suite builds the real binary with release flags (`CGO_ENABLED=0`, `-trimpath`,
 `-ldflags "-s -w -X main.version=<version>"`) and runs it from a clean temporary HOME. It is a Go
-test in `cmd/weave` so it works on Linux, macOS and Windows, and it accepts an external binary path
+test in `cmd/kumonosu` so it works on Linux, macOS and Windows, and it accepts an external binary path
 for release-artifact verification.
 
 ```sh
-go test ./cmd/weave -run TestSmoke -count=1 -v
-WEAVE_SMOKE_BINARY=/path/to/weave go test ./cmd/weave -run TestSmoke -count=1 -v
+go test ./cmd/kumonosu -run TestSmoke -count=1 -v
+KUMONOSU_SMOKE_BINARY=/path/to/kumonosu go test ./cmd/kumonosu -run TestSmoke -count=1 -v
 ```
 
 ### 5.2 Scenario matrix
@@ -185,7 +185,7 @@ The suite covers the following in one linear scenario, with a fresh bundle and d
 | Privacy | encrypt, tokenize, hash; `show --decrypt`; audit key warning |
 | Extension | discovery, enrichment, rerank and timeout with local fixture executables |
 | Export | raw with confirmation, encrypted with a key, re-ingest of the encrypted export |
-| MCP | `--stdio` initialize, `tools/list`, `weave_search`, `weave_explain`, `weave_audit`, `resources/list`, redacted default |
+| MCP | `--stdio` initialize, `tools/list`, `kumonosu_search`, `kumonosu_explain`, `kumonosu_audit`, `resources/list`, redacted default |
 | Errors | unknown command, unknown flag, missing bundle, unindexed bundle, missing key and invalid input; assert exit codes and remediation hints |
 | Parity | the same representative query returns equivalent results through the default database and an explicit `--db` path |
 
@@ -198,7 +198,7 @@ The release workflow additionally:
    license exists,
 3. runs the extracted binary with `version --json` and `contract --json`,
 4. verifies `checksums.txt` and `buildinfo.txt`,
-5. runs the Go smoke suite with `WEAVE_SMOKE_BINARY` pointing at the extracted Linux binary.
+5. runs the Go smoke suite with `KUMONOSU_SMOKE_BINARY` pointing at the extracted Linux binary.
 
 The artifact smoke runs representative archives for Linux (`linux/amd64`), macOS (`darwin/arm64`)
 and Windows (`windows/amd64`); packaging tests validate archive layout for all six build-matrix
@@ -215,7 +215,7 @@ targets. The tag build remains blocked if any artifact smoke or packaging check 
 
 ### 6.1 Information architecture
 
-The documentation entry points are `weave/README.md` for user docs and the repository-root
+The documentation entry points are `kumonosu/README.md` for user docs and the repository-root
 `README.md` for project docs. They link, at minimum:
 
 - getting started and task guides,
@@ -230,10 +230,10 @@ Add and maintain indexes for each collection:
 
 | Index | Contents |
 | --- | --- |
-| `weave/README.md` | User-facing reading paths and command reference |
+| `kumonosu/README.md` | User-facing reading paths and command reference |
 | `README.md` (repository root) | Project docs index and every top-level document |
 | `specs/README.md` | Every spec, its owner feature, its status and its BDD set |
-| `weave/docs/bdd/README.md` | Every scenario set, its spec and its Go test file |
+| `kumonosu/docs/bdd/README.md` | Every scenario set, its spec and its Go test file |
 | `architecture/adr/README.md` | Every ADR, its status and the decision it records |
 
 A document that no index reaches is an orphan and fails the docs gate.
@@ -259,8 +259,8 @@ A document that no index reaches is an orphan and fails the docs gate.
 - Every BDD scenario set names its spec and the executable test or check that implements it.
 - Every ADR appears in `architecture/adr/README.md` and is linked from the architecture page it affects.
 - Every architecture page describes the current design; deferred work is linked, not restated.
-- Every CLI example in `weave/README.md` is checked by the smoke suite or a help test.
-- Every error code listed in `weave contract --json` has a row in the error table and a test.
+- Every CLI example in `kumonosu/README.md` is checked by the smoke suite or a help test.
+- Every error code listed in `kumonosu contract --json` has a row in the error table and a test.
 
 ### 6.4 Content rules
 
@@ -277,9 +277,9 @@ A document that no index reaches is an orphan and fails the docs gate.
 
 ### 6.5 Automated documentation rules
 
-`cmd/docs-lint` lives in `weave` and enforces these rules for the docs that remain there. `DL003`,
+`cmd/docs-lint` lives in `kumonosu` and enforces these rules for the docs that remain there. `DL003`,
 `DL004`, `DL006`–`DL009` and `DL011` remain the linter's contract for spec, ADR and register trees
-and are covered by its fixtures; the split docs tree is reviewed against them. The `weave-docs`
+and are covered by its fixtures; the split docs tree is reviewed against them. The `kumonosu-docs`
 repository runs `scripts/check-links.py` (link, cross-repo and reachability checks) and markdownlint
 for its own gate. Extend those checks when adding repo-local rules.
 
@@ -305,7 +305,7 @@ violation. Each rule has at least one fixture that must fail and one that must p
 
 ## 7. R4 — Release Gate
 
-`scripts/verify.sh` is the single gate for the `weave` repository. It runs, in order:
+`scripts/verify.sh` is the single gate for the `kumonosu` repository. It runs, in order:
 
 1. `go mod tidy` and a clean `go.mod`/`go.sum` diff.
 2. `go run ./cmd/contract-export` and a clean golden diff.
@@ -314,13 +314,13 @@ violation. Each rule has at least one fixture that must fail and one that must p
 5. `go vet ./...`.
 6. staticcheck and govulncheck.
 7. `CGO_ENABLED=0 go build` with release flags.
-8. `go test ./cmd/weave -run TestSmoke -count=1`.
+8. `go test ./cmd/kumonosu -run TestSmoke -count=1`.
 9. `go run ./cmd/docs-lint`.
 10. `gofmt -l .` and `actionlint`.
 11. Markdown lint, run by CI or by the documented Node-based command; installer shell syntax/help
     and PowerShell parser checks run with the gate.
 
-The `weave-docs` repository runs its own `Docs` workflow:
+The `kumonosu-docs` repository runs its own `Docs` workflow:
 `python3 scripts/check-links.py` (link, cross-repo and reachability checks) and markdownlint. A
 release requires both repositories green.
 
@@ -372,7 +372,7 @@ ROADMAP (status) --links--> specs (contract) --links--> BDD (behavior) --links--
 ## 10. Testing the Gate
 
 - `cmd/docs-lint` has table-driven tests for every rule, including a fixture that must fail.
-- `weave-docs/scripts/check-links.py` runs in the `Docs` workflow on every push and pull request.
+- `kumonosu-docs/scripts/check-links.py` runs in the `Docs` workflow on every push and pull request.
 - The smoke suite has a self-test that points at a deliberately broken fixture binary and asserts a
   non-zero, diagnostic failure.
 - `scripts/verify.sh` is exercised by CI on every pull request.
@@ -388,8 +388,8 @@ ROADMAP (status) --links--> specs (contract) --links--> BDD (behavior) --links--
 3. The smoke suite covers every shipped command, every search mode, every error-code class and the
    MCP stdio handshake against the built binary.
 4. The artifact smoke passes on Linux, macOS and Windows release archives.
-5. `cmd/docs-lint` enforces `DL001`–`DL012` with fixtures and reports zero violations on `weave`;
-   `weave-docs` link/reachability and markdownlint checks pass.
+5. `cmd/docs-lint` enforces `DL001`–`DL012` with fixtures and reports zero violations on `kumonosu`;
+   `kumonosu-docs` link/reachability and markdownlint checks pass.
 6. There are no dead links or anchors; every document is reachable from an index in its repository.
 7. The docs review confirms ADR numbers, feature IDs, phases, waves and milestones have no gaps or
    dangling references; `cmd/docs-lint` fixtures cover the corresponding rules.

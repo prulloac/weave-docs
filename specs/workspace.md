@@ -20,16 +20,16 @@ status: stable
 
 ## 1. Overview
 
-A workspace groups a named set of OKF bundle sources under one index database and gives Weave a
+A workspace groups a named set of OKF bundle sources under one index database and gives Kumonosu a
 durable, multi-source unit of service. The MCP server serves a workspace read-only and re-reconciles
 it at runtime, so bundles can be added or removed without restarting the server.
 
 ```text
-weave.workspace.yaml          manifest: sources + index
+kumonosu.workspace.yaml          manifest: sources + index
         │
-        ├── weave source …    mutate the registry (CLI only)
-        ├── weave sync …      reconcile the index
-        └── weave mcp …       serve the workspace read-only
+        ├── kumonosu source …    mutate the registry (CLI only)
+        ├── kumonosu sync …      reconcile the index
+        └── kumonosu mcp …       serve the workspace read-only
 ```
 
 See [ADR 0007](../architecture/adr/0007-workspace-and-source-registry.md) for the decisions this
@@ -41,7 +41,7 @@ contract realizes.
 
 - Persist a named set of sources with stable aliases and one index database.
 - Add and remove sources through the CLI or manifest edits.
-- Let `weave mcp` serve a workspace and re-reconcile sources without a restart.
+- Let `kumonosu mcp` serve a workspace and re-reconcile sources without a restart.
 - Keep MCP read-only and free of arbitrary filesystem access.
 - Share one index across the CLI, MCP and future clients with a single writer.
 
@@ -58,7 +58,7 @@ contract realizes.
 | Term | Meaning |
 | --- | --- |
 | Workspace | A manifest plus the index it names; the unit a transport serves |
-| Manifest | `weave.workspace.yaml`; the declarative source of truth for sources and index |
+| Manifest | `kumonosu.workspace.yaml`; the declarative source of truth for sources and index |
 | Source | One OKF bundle root registered under an alias |
 | Registry | The persisted per-workspace record of sources and their status |
 | Active | A source that is indexed and currently served |
@@ -67,48 +67,48 @@ contract realizes.
 
 ### 4.1 Location and discovery
 
-`weave.workspace.yaml` lives at the workspace root. `--workspace` accepts a directory or the file
-path. When `--workspace` is omitted, Weave searches the current directory and its ancestors for
-`weave.workspace.yaml`; if none is found, commands that require a workspace fail with
+`kumonosu.workspace.yaml` lives at the workspace root. `--workspace` accepts a directory or the file
+path. When `--workspace` is omitted, Kumonosu searches the current directory and its ancestors for
+`kumonosu.workspace.yaml`; if none is found, commands that require a workspace fail with
 `WORKSPACE_NOT_FOUND`.
 
 ### 4.2 Schema
 
 ```yaml
 version: 1
-index: ~/.weave/workspaces/project.db   # optional; default <workspace>/.weave/index.db
+index: ~/.kumonosu/workspaces/project.db   # optional; default <workspace>/.kumonosu/index.db
 sources:
-  docs: ../weave-docs
+  docs: ../kumonosu-docs
   notes: ~/notes
 ```
 
 Rules:
 
 - `version` is required and must be `1`; unknown versions are `WORKSPACE_INVALID`.
-- `index` is optional and defaults to `<manifest-dir>/.weave/index.db`, expanded with the
+- `index` is optional and defaults to `<manifest-dir>/.kumonosu/index.db`, expanded with the
   [config path rules](configuration.md).
 - `sources` is a mapping of alias to path. Relative paths resolve against the manifest directory;
   `~` expands; each root normalizes to an absolute path.
-- Aliases match `[a-z0-9][a-z0-9-]*`; `contract`, `weave` and `workspace` are reserved.
+- Aliases match `[a-z0-9][a-z0-9-]*`; `contract`, `kumonosu` and `workspace` are reserved.
 - Duplicate aliases, or the same absolute path under two aliases, are `WORKSPACE_INVALID`.
 
 ### 4.3 Relationship to global configuration
 
-The manifest is per-workspace and versionable. It is distinct from the global `weave config`
+The manifest is per-workspace and versionable. It is distinct from the global `kumonosu config`
 ([Configuration](configuration.md)), which holds platform paths and machine-level settings. The
 manifest may reference paths or variables but never secrets.
 
 ## 5. CLI surface
 
 ```sh
-weave workspace init [<dir>]
-weave workspace show [--workspace <dir>] [--json]
-weave workspace path [--workspace <dir>]
-weave source add <alias> <path> [--workspace <dir>]
-weave source remove <alias> [--workspace <dir>] [--prune]
-weave source list [--workspace <dir>] [--json]
-weave source show <alias> [--workspace <dir>] [--json]
-weave ingest|rebuild|sync --workspace <dir> [flags]
+kumonosu workspace init [<dir>]
+kumonosu workspace show [--workspace <dir>] [--json]
+kumonosu workspace path [--workspace <dir>]
+kumonosu source add <alias> <path> [--workspace <dir>]
+kumonosu source remove <alias> [--workspace <dir>] [--prune]
+kumonosu source list [--workspace <dir>] [--json]
+kumonosu source show <alias> [--workspace <dir>] [--json]
+kumonosu ingest|rebuild|sync --workspace <dir> [flags]
 ```
 
 Rules:
@@ -180,12 +180,12 @@ A failed first sync leaves a source `indexing` and unserved; only a failure afte
 marks it `degraded`, retaining the last snapshot.
 
 Only `active` and `degraded` sources appear in `source list` as served, in MCP tool `source`
-arguments, and in `weave://source/<alias>/...` resources.
+arguments, and in `kumonosu://source/<alias>/...` resources.
 
 ## 8. MCP mode
 
 ```sh
-weave mcp --workspace <dir|file> [--db <file>] [--watch] [--stdio|--listen <addr>] [--token <t>] [--allow-sensitive]
+kumonosu mcp --workspace <dir|file> [--db <file>] [--watch] [--stdio|--listen <addr>] [--token <t>] [--allow-sensitive]
 ```
 
 - `--workspace` is the primary mode. `--db` overrides the manifest `index`; otherwise the manifest
@@ -195,22 +195,22 @@ weave mcp --workspace <dir|file> [--db <file>] [--watch] [--stdio|--listen <addr
   maintains derived index/registry status as part of reconciliation; clients still observe a
   read-only surface.
 - Workspace servers keep the target read tool surface and are read-only. Source catalog data is
-  served through `weave://workspace/sources`; the legacy `weave_sources` tool remains callable as a
+  served through `kumonosu://workspace/sources`; the legacy `kumonosu_sources` tool remains callable as a
   deprecated alias but is no longer advertised in `tools/list`.
 
 - For git sources, `path` is the materialized snapshot root served to the analyzer; `uri` is the
   original source URI in `metadata`. MCP tools and resources expose generic provenance (`provider`
   plus metadata), not typed host/owner/name fields. MCP never fetches.
 - Resources include:
-  - `weave://workspace/sources` — registry entries with `alias`, `path`, `status`, `concepts`,
+  - `kumonosu://workspace/sources` — registry entries with `alias`, `path`, `status`, `concepts`,
     `edges`, `index_entries` and `valid`, plus generic `provider` and `metadata` map for non-path
     sources (for git: `uri`, `ref_name`, `commit_sha`, `host`, `owner` and `name`);
-  - `weave://workspace/concepts` — concept catalog across active sources;
-  - `weave://workspace/stats` — aggregate and per-source counts.
-- `weave://source/<alias>/...` templates remain and resolve from persisted aliases.
-- Source-less `weave://concept/...` and `weave://graph/...` resources resolve across active
+  - `kumonosu://workspace/concepts` — concept catalog across active sources;
+  - `kumonosu://workspace/stats` — aggregate and per-source counts.
+- `kumonosu://source/<alias>/...` templates remain and resolve from persisted aliases.
+- Source-less `kumonosu://concept/...` and `kumonosu://graph/...` resources resolve across active
   workspace sources and fail with `INVALID_REQUEST` when the target is ambiguous.
-- `weave://bundle/index` and `weave://bundle/stats` are not valid in workspace mode; they return
+- `kumonosu://bundle/index` and `kumonosu://bundle/stats` are not valid in workspace mode; they return
   `RESOURCE_NOT_FOUND` with a hint to use the workspace or source form. An empty non-workspace
   bundle index returns `[]`, never `null`.
 
@@ -232,7 +232,7 @@ keeps the previous healthy set and logs to stderr.
 ### 8.2 Single writer
 
 One process may write the index at a time, enforced by an advisory lock next to the database plus
-SQLite WAL. `weave mcp --workspace --watch` acquires the writer role at startup and holds it while
+SQLite WAL. `kumonosu mcp --workspace --watch` acquires the writer role at startup and holds it while
 reconciling. If another live writer holds the lock, startup exits `1` with `INDEX_LOCKED`; there is
 no silent read-only fallback for a watch process. Non-watch MCP servers remain readers and are not
 blocked by the writer lock.
@@ -257,7 +257,7 @@ blocked by the writer lock.
 - Manifest parse, discovery, path resolution and validation.
 - `workspace init/show/path` and `source add/remove/list/show` round trips.
 - Schema v7 to v8 migration and alias backfill with collisions.
-- MCP `--workspace` serving a multi-source index with `weave://workspace/sources` and the legacy `weave_sources` alias.
+- MCP `--workspace` serving a multi-source index with `kumonosu://workspace/sources` and the legacy `kumonosu_sources` alias.
 - Re-reconciliation: add, remove, alias change, manifest-removed aliases marked `removed`, and
   failed reconcile keeping the healthy set.
 - Every active source root is watched and synced on change.
@@ -270,7 +270,7 @@ blocked by the writer lock.
 ## 11. Acceptance Criteria
 
 - A workspace persists named sources and one index, surviving restarts.
-- Sources can be added and removed at runtime without restarting `weave mcp`.
+- Sources can be added and removed at runtime without restarting `kumonosu mcp`.
 - MCP is read-only and never accepts a client-provided path.
 - Exactly one writer holds an index at a time; readers see consistent snapshots.
 - Existing single-source and multi-source output is unchanged.

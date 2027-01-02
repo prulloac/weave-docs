@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision Record
 title: "ADR 0001: Keyword + Fuzzy Search and UI Retirement"
-description: "Redefines Weave as an in-memory related-document database with mandatory keywords, weighted fuzzy search, top-K results and no UI."
+description: "Redefines Kumonosu as an in-memory related-document database with mandatory keywords, weighted fuzzy search, top-K results and no UI."
 tags:
   - "architecture"
   - "adr"
@@ -29,8 +29,8 @@ navigates the graph and exposes a CLI contract.
 
 The product purpose is changing:
 
-- Weave is **not** a visualization product.
-- Weave is an **in-memory related-document database**.
+- Kumonosu is **not** a visualization product.
+- Kumonosu is an **in-memory related-document database**.
 - Documents are related by Markdown links, as before.
 - Search has **two dimensions**: mandatory frontmatter keywords and weighted fuzzy matching.
 - Every search returns **top-K results**.
@@ -44,7 +44,7 @@ The product purpose is changing:
 | D2 | Parse documents missing keywords, mark them invalid, exclude them from keyword search |
 | D3 | Return keyword, fuzzy and hybrid top-K result sets |
 | D4 | Override contract v1 in place; no v2 |
-| D5 | Remove `find`; add `weave search` |
+| D5 | Remove `find`; add `kumonosu search` |
 | D6 | Cancel and remove the UI/presentation work |
 | D7 | Keyword matching is exact token plus prefix boost; synonyms later |
 | D8 | Fuzzy scoring weights title > description > body |
@@ -70,9 +70,9 @@ keywords:
 
 - `keywords` is a required frontmatter field.
 - It must be a non-empty list of non-empty strings.
-- Missing or invalid keywords make the document invalid for the Weave profile.
+- Missing or invalid keywords make the document invalid for the Kumonosu profile.
 - Keywords are preserved as written and indexed case-insensitively.
-- `type` remains required; Weave now adds a second required field.
+- `type` remains required; Kumonosu now adds a second required field.
 
 ### Effects
 
@@ -170,7 +170,7 @@ Avoid a parallel compatibility layer for a product that has no external consumer
 - The current `contract/v1` is replaced with the new document and search model.
 - The previous v1 goldens and schemas are overwritten.
 - No v2 directory and no backward-compatibility mode.
-- The CLI envelope stays `weave.cli/v1`; the domain contract inside it changes.
+- The CLI envelope stays `kumonosu.cli/v1`; the domain contract inside it changes.
 
 ### Effects
 
@@ -190,7 +190,7 @@ Avoid a parallel compatibility layer for a product that has no external consumer
 - All goldens validate against the new v1.
 - No code path claims the old v1 search contract.
 
-## D5 — Remove `find`, add `weave search`
+## D5 — Remove `find`, add `kumonosu search`
 
 ### Intent
 
@@ -199,7 +199,7 @@ Use one clear verb for the new two-dimensional search.
 ### Decision
 
 - Remove the `find` operation, result type, CLI command and tests.
-- Add `weave search <path> <query>`.
+- Add `kumonosu search <path> <query>`.
 - Flags: `--mode hybrid|keyword|fuzzy`, `--top-k <n>`, `--json`, `--no-cache`.
 - `--top-k` defaults to 10 and is capped at 100.
 - Human output shows the hybrid list by default; component modes show their own list.
@@ -217,9 +217,9 @@ Use one clear verb for the new two-dimensional search.
 
 ### Acceptance
 
-- `weave search` passes contract and CLI tests.
-- `weave find` is gone.
-- `weave contract --json` lists `search`, not `find`.
+- `kumonosu search` passes contract and CLI tests.
+- `kumonosu find` is gone.
+- `kumonosu contract --json` lists `search`, not `find`.
 
 ## D6 — Cancel and remove the UI work
 
@@ -253,7 +253,7 @@ Focus the product on the in-memory search and navigation engine.
 
 - No production package imports Astro, Preact or UI renderers.
 - No UI tests remain.
-- `weave mount`, `unmount` and `status` are removed from help and code.
+- `kumonosu mount`, `unmount` and `status` are removed from help and code.
 - The Go CLI and contract tests remain green.
 
 ## D7 — Keyword matching semantics
@@ -409,7 +409,7 @@ Deferred: `--stdio` and the TCP MCP transport.
 
 This accepted decision remains in force and is extended, not reversed, by later additive layers:
 
-- SQLite persistence and incremental sync make durable storage the default (`~/.weave/index.db`)
+- SQLite persistence and incremental sync make durable storage the default (`~/.kumonosu/index.db`)
   while `--no-db` keeps the in-memory path and the search contract; this extends and supersedes
   D10's original v1 no-persistence rule. See
   [Storage & Sync](../../specs/storage-and-sync.md) and
@@ -432,4 +432,4 @@ The earlier deferred `--stdio` and TCP MCP transports are now implemented by the
 
 - [Architecture index](../index.md)
 - [Keyword + Fuzzy Search spec](../../specs/keyword-fuzzy-search.md)
-- [Weave backlog](../../backlog.md)
+- [Kumonosu backlog](../../backlog.md)

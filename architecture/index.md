@@ -2,9 +2,9 @@
 okf_version: "0.2"
 ---
 
-# Weave Architecture
+# Kumonosu Architecture
 
-Weave is a **local-first related-document database**. It loads OKF bundles into memory or a
+Kumonosu is a **local-first related-document database**. It loads OKF bundles into memory or a
 persistent SQLite index, builds concept nodes and link edges, and answers keyword, BM25 and weighted
 fuzzy searches with top-K results. Privacy directives, subprocess extensions, watch reload and an
 MCP server are part of the current surface.
@@ -31,7 +31,7 @@ The detailed contract and algorithms are in
 
 ```text
 ┌───────────────────────────────────────────────────────────────┐
-│  cmd/weave: CLI, watch loops and `weave mcp` (stdio/TCP)      │
+│  cmd/kumonosu: CLI, watch loops and `kumonosu mcp` (stdio/TCP)      │
 │  argv · envelopes · exit codes · JSONL events                 │
 └───────────────────────────────┬───────────────────────────────┘
                                 │ operations requests
@@ -64,7 +64,7 @@ operator request
       URI + ref + options                      │
               │                                │
               ▼                                │
-      weave-git acquisition                    │
+      kumonosu-git acquisition                    │
       resolve ref → full commit                │
       fetch mirror or cached commit            │
       materialize stable worktree              │
@@ -98,7 +98,7 @@ cache GC                   -> remove stale staging and inactive source caches,
                               compact mirrors; never delete an active worktree
 ```
 
-MCP reads only persisted snapshots and never fetches. `WEAVE_CACHE_DIR` is provider-owned; host
+MCP reads only persisted snapshots and never fetches. `KUMONOSU_CACHE_DIR` is provider-owned; host
 enrichment is derived locally from the source URI, not from a hosting API.
 
 ## Layers
@@ -114,19 +114,19 @@ enrichment is derived locally from the source URI, not from a hosting API.
 | Search | Go | `engine/search` | In-memory catalog, keyword/fuzzy index, BM25 hybrid ranking, explain evidence |
 | Privacy | Go | `engine/privacy` | Encryption, tokenization, hashing and key resolution |
 | Compression | Go | `engine/compression` | zstd body codec and per-row policy |
-| Codecs | Go | `engine/codecs` | Built-in and `weave-codec-<name>` codec resolution |
-| Extensions | Go | `engine/extensions` | `weave-<name>` discovery, enrichment and rerank IPC |
+| Codecs | Go | `engine/codecs` | Built-in and `kumonosu-codec-<name>` codec resolution |
+| Extensions | Go | `engine/extensions` | `kumonosu-<name>` discovery, enrichment and rerank IPC |
 | Storage | Go | `storage/sqlite` | Persistent documents, edges, FTS, postings, embeddings/`vec0`, workspace sources and sync |
 | Watch | Go | `watch` | Polling snapshots and incremental sync |
 | MCP | Go | `mcp` | Tool descriptors, resources and stdio/TCP transport |
 | Operations | Go | `engine/operations` | Transport-neutral ingest, rebuild, search (including semantic), navigation, audit, relate and explain requests |
-| CLI | Go | `cmd/weave` | Argv, stdout/stderr, envelopes, exit codes and MCP startup |
+| CLI | Go | `cmd/kumonosu` | Argv, stdout/stderr, envelopes, exit codes and MCP startup |
 
 ## Integration Surfaces
 
 | Surface | Audience | Status | Contract |
 | --- | --- | --- | --- |
-| CLI processes | Any language or runtime | Primary | argv, stdout/stderr, exit codes, `weave.cli/v1` |
+| CLI processes | Any language or runtime | Primary | argv, stdout/stderr, exit codes, `kumonosu.cli/v1` |
 | Go package API | Go hosts | Optional | Engine/store packages |
 | MCP tool harness | Go hosts, MCP clients | Available | `mcp.Server` + stdio/TCP transport |
 | TCP MCP server | MCP clients | Available | newline JSON-RPC over TCP |
@@ -143,10 +143,10 @@ remains the compatibility promise.
 3. `engine/search` may import `engine/okf`, `engine/graph` and `contract/v1`.
 4. `engine/operations` may import the engine, search and navigation packages and `contract/v1`; it
    must not import `cmd`.
-5. `cmd/weave` is the only package allowed to read process arguments and environment variables,
+5. `cmd/kumonosu` is the only package allowed to read process arguments and environment variables,
    set exit codes, or write output.
 6. No package may import Astro, Preact, renderers, mount code or lens assets.
-7. The integration boundary is `cmd/weave` plus the operations contract.
+7. The integration boundary is `cmd/kumonosu` plus the operations contract.
 8. Every layer boundary is covered by a contract test.
 
 ## Key Decisions
@@ -162,21 +162,21 @@ remains the compatibility promise.
 | Fuzzy fields | Title 1.00, description 0.60, body 0.30 |
 | Fuzzy similarity | Normalized Levenshtein and trigram Dice, max |
 | Search output | Keyword, fuzzy, hybrid and lexical top-K lists |
-| Graph neighborhood | 0.7 `weave relate`, bounded BFS depth 0..5 across out/in/both |
-| Explainability | 0.7 `weave explain`, keyword/lexical/fuzzy evidence and hybrid breakdown (0.20/0.40/0.40) |
+| Graph neighborhood | 0.7 `kumonosu relate`, bounded BFS depth 0..5 across out/in/both |
+| Explainability | 0.7 `kumonosu explain`, keyword/lexical/fuzzy evidence and hybrid breakdown (0.20/0.40/0.40) |
 | Ingestion | Strict OKF for parse/graph/search; permissive mode for `ingest`/`rebuild`/`audit` |
 | Default mode | Hybrid |
 | Default top-K | 10; max 100 |
 | Contract version | v1 authoritative; may evolve in place until 1.0.0, then breaking changes need v2 |
 | CLI operation | `search` replaces `find` |
 | Calibration | Labeled corpus with NDCG@K and MRR@K baselines |
-| Storage | Bundle-scoped SQLite required at `~/.weave/index.db`; no transient mode; bounded generation-validated read cache; XDG state migration deferred (ADR 0002) |
-| Config paths | Platform config dir (`os.UserConfigDir`), platform cache dir, `~/.weave/index.db` for 0.7 |
-| Machine output | Additive `weave.cli/v1` schemas, goldens and schema-diff gate |
+| Storage | Bundle-scoped SQLite required at `~/.kumonosu/index.db`; no transient mode; bounded generation-validated read cache; XDG state migration deferred (ADR 0002) |
+| Config paths | Platform config dir (`os.UserConfigDir`), platform cache dir, `~/.kumonosu/index.db` for 0.7 |
+| Machine output | Additive `kumonosu.cli/v1` schemas, goldens and schema-diff gate |
 | Local-first | No telemetry or network by default; `config paths`; network only through opt-in extensions |
 | Ranking | Hybrid = keyword `0.20` + normalized BM25 `0.40` + fuzzy `0.40`; explicit keyword/fuzzy retain auxiliary 0.50/0.50 |
 | Privacy | 0.7 explicit encrypt/tokenize/hash directives |
-| Extensions | 0.7 subprocess IPC over `weave.cli/v1` |
+| Extensions | 0.7 subprocess IPC over `kumonosu.cli/v1` |
 | Blob assets | 0.7 opaque blob documents with `content_metadata`; media semantics stay in extensions |
 | Workspaces | 0.7 manifest plus persisted `sources` registry (created in schema v8; current schema v15) and one index per workspace |
 | Scoring | Opt-in `--scorer` extensions reorder a bounded candidate set with a configurable blend; default ranking unchanged |
@@ -190,7 +190,7 @@ remains the compatibility promise.
 | --- | --- |
 | [ADR 0001](adr/0001-keyword-fuzzy-search-and-ui-retirement.md) | New purpose, keywords, fuzzy search and UI retirement |
 | [ADR 0002](adr/0002-config-paths-and-db-location.md) | Config/cache/DB paths and additive machine output |
-| [ADR 0003](adr/0003-extension-protocol-ownership-and-weave-ai-extraction.md) | `weave-ai` extraction and extension protocol ownership |
+| [ADR 0003](adr/0003-extension-protocol-ownership-and-kumonosu-ai-extraction.md) | `kumonosu-ai` extraction and extension protocol ownership |
 | [ADR 0004](adr/0004-generic-blob-assets-and-content-metadata.md) | Generic blob documents, media types and content metadata |
 | [ADR 0005](adr/0005-embeddings-and-cgo-free-vec0-index.md) | Durable embeddings, per-space `vec0` indexes and semantic search |
 | [ADR 0006](adr/0006-codec-extensions-and-zstd-only-core.md) | zstd-only core, LZ4 as a codec extension and raw-byte codec extensions |
@@ -210,20 +210,20 @@ remains the compatibility promise.
 | [Integration contracts](integration/contracts.md) | CLI, operations and filesystem contracts |
 | [Integration steps](integration/steps.md) | Completed search v1 implementation phases |
 | [Integration testing](integration/testing.md) | Conformance and test strategy |
-| [Weave Audit spec](../specs/weave-audit.md) | Bundle and graph quality gate |
-| [Weave Relate spec](../specs/weave-relate.md) | Graph neighborhood command |
-| [Weave Explain spec](../specs/weave-explain.md) | Ranking breakdown command |
+| [Kumonosu Audit spec](../specs/kumonosu-audit.md) | Bundle and graph quality gate |
+| [Kumonosu Relate spec](../specs/kumonosu-relate.md) | Graph neighborhood command |
+| [Kumonosu Explain spec](../specs/kumonosu-explain.md) | Ranking breakdown command |
 | [Permissive Ingestion spec](../specs/permissive-ingestion.md) | Markdown-tree ingestion with warnings |
 | [Storage & Sync spec](../specs/storage-and-sync.md) | Persistent SQLite, blob metadata and incremental sync |
 | [Watch Mode spec](../specs/watch-mode.md) | Live filesystem sync |
 | [BM25 Ranking spec](../specs/bm25-ranking.md) | FTS5 lexical ranking |
 | [Compression spec](../specs/compression.md) | Text-raw storage, binary zstd and per-row codecs |
-| [Codec Extensions spec](../specs/codec-extensions.md) | `weave-codec-<name>` raw-byte codec extensions |
+| [Codec Extensions spec](../specs/codec-extensions.md) | `kumonosu-codec-<name>` raw-byte codec extensions |
 | [Privacy Directives spec](../specs/privacy-directives.md) | Directive parser, keys, storage and search contract |
 | [Privacy & Extension Architecture](privacy-and-extensions.md) | Extension IPC and architecture summary |
-| [Extension Subprocess IPC spec](../specs/extension-ipc.md) | `weave-<name>` discovery, transport, enrichment, rerank and embeddings |
+| [Extension Subprocess IPC spec](../specs/extension-ipc.md) | `kumonosu-<name>` discovery, transport, enrichment, rerank and embeddings |
 | [Generic Blob Assets spec](../specs/blob-assets.md) | Opaque blob documents, content metadata and generic retrieval |
-| [Weave Image Extension spec](../specs/weave-image.md) | OCR, EXIF and vision enrichment for image blobs |
+| [Kumonosu Image Extension spec](../specs/kumonosu-image.md) | OCR, EXIF and vision enrichment for image blobs |
 | [Embeddings spec](../specs/embeddings.md) | Durable embeddings, per-space `vec0` indexes and semantic search |
 | [Release Automation spec](../specs/release-automation.md) | Tag-driven verified GitHub Releases |
 | [Bundle Export spec](../specs/bundle-export.md) | Raw and encrypted bundle reconstruction |
@@ -233,9 +233,9 @@ remains the compatibility promise.
 | [Pluggable Scoring spec](../specs/extension-scoring.md) | Opt-in scorer extensions, context and blend weights |
 | [Optimization spec](../specs/optimization.md) | Benchmarks, budgets and maintainability targets |
 | [Performance baseline](performance.md) | Corpus, baselines, budgets and O4/O5 findings |
-| [Configuration spec](../specs/configuration.md) | Global YAML config and `WEAVE_*` variables |
+| [Configuration spec](../specs/configuration.md) | Global YAML config and `KUMONOSU_*` variables |
 | [External Crypto Providers spec](../specs/external-crypto-providers.md) | Age, Vault and KMS provider contract |
-| [Weave AI Extension spec](../specs/weave-ai-plugin.md) | Optional enrichment, vision, embeddings and reranking plugin |
+| [Kumonosu AI Extension spec](../specs/kumonosu-ai-plugin.md) | Optional enrichment, vision, embeddings and reranking plugin |
 | [MCP Server spec](../specs/mcp-server.md) | TCP MCP roadmap and contract |
 | [MCP Sensitive Access spec](../specs/mcp-sensitive.md) | Redacted defaults and opt-in decryption |
 | [Roadmap](../ROADMAP.md) | Current capabilities and roadmap |

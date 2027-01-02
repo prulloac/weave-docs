@@ -33,7 +33,7 @@ requires edits in core operations, contract types, graph defaults, export and MC
 generic in its parsing, graph mechanics and search, but its extension boundary is not generic.
 
 The source-provider contract is declared as a generic role, but behaves like a git-specific role. The
-project-analysis contract is likewise shaped around `weave-code`.
+project-analysis contract is likewise shaped around `kumonosu-code`.
 
 ## Decision
 
@@ -52,7 +52,7 @@ project-analysis contract is likewise shaped around `weave-code`.
    - `relation_kinds` lists contributed relation names and whether they join default traversal;
    - core reserves the core relation vocabulary and rejects namespace collisions.
 
-4. **Provider options are opaque.** `weave.source/v1` passes a `provider_options` map that core does
+4. **Provider options are opaque.** `kumonosu.source/v1` passes a `provider_options` map that core does
    not interpret. CLI and workspace flags remain convenience sugar that populate the map.
 
 5. **Default traversal is assembled as policy.** Core defaults are `link`, `related` and `contains`;
@@ -79,7 +79,7 @@ project-analysis contract is likewise shaped around `weave-code`.
 
 | Alternative | Decision |
 | --- | --- |
-| Keep the coupled model and rename the role to `weave.git/v1` | Rejected if the role is intended to support more than git; accepted only as a deliberate git-only protocol |
+| Keep the coupled model and rename the role to `kumonosu.git/v1` | Rejected if the role is intended to support more than git; accepted only as a deliberate git-only protocol |
 | Add more typed fields for each provider or analyzer | Rejected: repeats the same coupling and requires core changes per extension |
 | Load extension plugins in-process through a Go interface | Rejected: static binaries, subprocess isolation and language independence are core extension properties |
 | Let extensions write the database directly | Rejected: breaks transactional validation, ownership and storage boundaries |
@@ -90,7 +90,7 @@ project-analysis contract is likewise shaped around `weave-code`.
 
 - `engine/operations` loses most source/analyzer-specific code and becomes a generic document
   application layer.
-- `weave-git` and `weave-code` own their document types, ID namespaces, relation kinds and artifact
+- `kumonosu-git` and `kumonosu-code` own their document types, ID namespaces, relation kinds and artifact
   paths.
 - The contract gains generic descriptor types and manifest declarations.
 - `RelationKind` must allow validated extension-defined names instead of a closed hardcoded enum.
@@ -104,15 +104,15 @@ project-analysis contract is likewise shaped around `weave-code`.
   extension functionality is allowed to change implementation, but not observable outcomes.
 - The first-party git and code extensions must ship compatible descriptors before core removes the
   legacy path.
-- The legacy path is removed in the 0.11 line: core requires descriptor-capable `weave-git` and
-  `weave-code` builds.
+- The legacy path is removed in the 0.11 line: core requires descriptor-capable `kumonosu-git` and
+  `kumonosu-code` builds.
 
 ## Amendment (2026-12-19)
 
 Core now sends only `options.provider_options` on source requests and resolves default traversal
 from core defaults plus active extension declarations; export identifies synthetic documents by
 generic symbol kind or declared `_` namespace instead of provider types; MCP workspace provenance is
-`provider` plus `metadata`. Legacy typed `SourceSpec` flags and `weave-git` input fields remain
+`provider` plus `metadata`. Legacy typed `SourceSpec` flags and `kumonosu-git` input fields remain
 accepted during the compatibility window and map into `provider_options`.
 
 ## Related Documents

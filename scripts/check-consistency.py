@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check release status, the Feature Register, backlog rows and spec indexing in weave-docs."""
+"""Check release status, the Feature Register, backlog rows and spec indexing in kumonosu-docs."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SIBLING_WEAVE = ROOT.parent / "weave"
+SIBLING_KUMONOSU = ROOT.parent / "kumonosu"
 SPECS = ROOT / "specs"
 
 STATUS_LINE_PREFIX = "Status: **"
@@ -26,11 +26,11 @@ def cells(line: str) -> list[str]:
     return [cell.strip() for cell in line.strip().strip("|").split("|")]
 
 
-def latest_weave_tag() -> str | None:
-    if not (SIBLING_WEAVE / ".git").exists():
+def latest_kumonosu_tag() -> str | None:
+    if not (SIBLING_KUMONOSU / ".git").exists():
         return None
     result = subprocess.run(
-        ["git", "-C", str(SIBLING_WEAVE), "tag", "--list", "v*", "--sort=-v:refname"],
+        ["git", "-C", str(SIBLING_KUMONOSU), "tag", "--list", "v*", "--sort=-v:refname"],
         capture_output=True,
         text=True,
         check=False,
@@ -45,12 +45,12 @@ def check_release_status(roadmap: str, errors: list[str]) -> int:
     if match is None:
         errors.append("ROADMAP.md: status line naming the current release not found")
         return 1
-    latest = latest_weave_tag()
+    latest = latest_kumonosu_tag()
     if latest is None:
-        print("note: ../weave tags not found; release status not compared")
+        print("note: ../kumonosu tags not found; release status not compared")
         return 0
     if match.group(1) != latest:
-        errors.append(f"ROADMAP.md: status line says {match.group(1)}, latest weave tag is {latest}")
+        errors.append(f"ROADMAP.md: status line says {match.group(1)}, latest kumonosu tag is {latest}")
     return 1
 
 

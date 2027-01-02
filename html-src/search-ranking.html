@@ -1,6 +1,6 @@
 <section id="modes">
   <h2 id="modes-heading">Search modes at a glance</h2>
-  <p>Weave has five retrieval modes, each asking a different question. <strong>Keyword</strong> matches curated frontmatter keywords exactly or by prefix. <strong>Fuzzy</strong> tolerates typos in title, description and body. <strong>BM25</strong> ranks multi-term lexical matches through SQLite FTS5. <strong>Hybrid</strong> blends two signals, and <strong>semantic</strong> runs cosine nearest-neighbor search over optional embeddings. Every response is a deterministic <code>weave.cli/v1</code> envelope.</p>
+  <p>Kumonosu has five retrieval modes, each asking a different question. <strong>Keyword</strong> matches curated frontmatter keywords exactly or by prefix. <strong>Fuzzy</strong> tolerates typos in title, description and body. <strong>BM25</strong> ranks multi-term lexical matches through SQLite FTS5. <strong>Hybrid</strong> blends two signals, and <strong>semantic</strong> runs cosine nearest-neighbor search over optional embeddings. Every response is a deterministic <code>kumonosu.cli/v1</code> envelope.</p>
   <div class="table-wrap">
     <table class="table-compact">
       <caption>Retrieval modes, score, storage needs and primary list</caption>
@@ -24,7 +24,7 @@
   <p>A request validates parameters, tokenizes the query, builds the filter set, runs only the needed component scorers, combines where required, applies optional rerank/scorer stages, sorts deterministically, truncates and wraps the result.</p>
   <figure class="diagram">
     <svg viewBox="0 0 840 390" role="img" aria-labelledby="pipeline-title pipeline-desc">
-      <title id="pipeline-title">Weave search pipeline</title>
+      <title id="pipeline-title">Kumonosu search pipeline</title>
       <desc id="pipeline-desc">A query enters validation and tokenization, fans out to keyword, fuzzy, BM25 and semantic scorers, then converges on combination, optional rerank or scorer, sorting, top-K truncation and the JSON envelope.</desc>
       <defs>
         <marker id="arrow-pipeline" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -88,7 +88,7 @@
       <rect class="dg-box-soft" x="658" y="300" width="166" height="72" rx="10"/>
       <text class="dg-strong" x="741" y="326" text-anchor="middle">envelope</text>
       <text class="dg-small dg-muted" x="741" y="344" text-anchor="middle">component lists · scores</text>
-      <text class="dg-small dg-muted" x="741" y="360" text-anchor="middle">weave.cli/v1</text>
+      <text class="dg-small dg-muted" x="741" y="360" text-anchor="middle">kumonosu.cli/v1</text>
     </svg>
     <figcaption>Component scorers are independent; hybrid combines only the relevant pair, and rerank/scorer stages act on the bounded candidate set before final truncation.</figcaption>
   </figure>
@@ -113,7 +113,7 @@
   </div>
 
   <h3 id="tokenizer-extensions">Tokenizer extensions and index identity</h3>
-  <p>Keyword and BM25 paths can delegate to a <code>weave-&lt;name&gt;</code> executable whose manifest declares the <code>tokenizer</code> role, selected with <code>--tokenizer &lt;name&gt;</code> on <code>ingest</code>, <code>rebuild</code>, <code>sync</code> or <code>search</code>. The built-in path stays byte-identical; fuzzy and semantic are unchanged. In <code>index</code> mode the extension returns indexed terms; in <code>query</code> mode it may add query-only <code>expansions</code> as OR alternatives inside the same keyword AND group, never changing scores of documents that already matched. Core omits the optional BCP 47 <code>language</code> hint today (extensions must accept its absence) and does not recase terms.</p>
+  <p>Keyword and BM25 paths can delegate to a <code>kumonosu-&lt;name&gt;</code> executable whose manifest declares the <code>tokenizer</code> role, selected with <code>--tokenizer &lt;name&gt;</code> on <code>ingest</code>, <code>rebuild</code>, <code>sync</code> or <code>search</code>. The built-in path stays byte-identical; fuzzy and semantic are unchanged. In <code>index</code> mode the extension returns indexed terms; in <code>query</code> mode it may add query-only <code>expansions</code> as OR alternatives inside the same keyword AND group, never changing scores of documents that already matched. Core omits the optional BCP 47 <code>language</code> hint today (extensions must accept its absence) and does not recase terms.</p>
   <div class="table-wrap">
     <table class="table-compact">
       <caption>Tokenizer bounds and failures</caption>
@@ -127,7 +127,7 @@
       </tbody>
     </table>
   </div>
-  <p>The bundle row records <code>tokenizer_name</code>, <code>tokenizer_version</code>, optional <code>tokenizer_cache_key</code> and a SHA-256 identity over name/version/cache key; built-in indexing records <code>builtin</code> and contract version <code>weave.contract/v1</code>. SQLite search uses the recorded tokenizer regardless of flags; a different flag or installed identity fails with <code>TOKENIZER_CHANGED</code> (exit <code>1</code>) and hints at <code>weave rebuild &lt;path&gt; --tokenizer &lt;name&gt;</code>. <code>ingest</code> resets to built-in unless flagged; <code>rebuild</code> and <code>sync</code> keep the recorded tokenizer when absent. There is no transient tokenizer fallback. Privacy handling runs before tokenization, so extensions never see encrypted ciphertext or raw protected spans.</p>
+  <p>The bundle row records <code>tokenizer_name</code>, <code>tokenizer_version</code>, optional <code>tokenizer_cache_key</code> and a SHA-256 identity over name/version/cache key; built-in indexing records <code>builtin</code> and contract version <code>kumonosu.contract/v1</code>. SQLite search uses the recorded tokenizer regardless of flags; a different flag or installed identity fails with <code>TOKENIZER_CHANGED</code> (exit <code>1</code>) and hints at <code>kumonosu rebuild &lt;path&gt; --tokenizer &lt;name&gt;</code>. <code>ingest</code> resets to built-in unless flagged; <code>rebuild</code> and <code>sync</code> keep the recorded tokenizer when absent. There is no transient tokenizer fallback. Privacy handling runs before tokenization, so extensions never see encrypted ciphertext or raw protected spans.</p>
 
   <h3 id="metadata-filters">Metadata filters with <code>--where</code></h3>
   <p>Repeatable <code>--where field:value</code> filters combine with AND; values are trimmed and matched as follows. Unknown fields, a missing colon or an empty value fail with <code>INVALID_REQUEST</code> (exit <code>2</code>) before search, database or extension work.</p>
@@ -213,7 +213,7 @@ fuzzy_score = (1.00 * title_score + 0.60 * description_score + 0.30 * body_score
 
 <section id="bm25">
   <h2 id="bm25-heading">BM25 lexical ranking with SQLite FTS5</h2>
-  <p>BM25 runs inside SQLite through the <code>fts_documents</code> FTS5 table. Unlike keyword search it does not require every term to match, so partial multi-term matches rank. It requires the indexed SQLite database: a missing database is <code>INVALID_REQUEST</code> (exit <code>2</code>), an unindexed bundle is <code>BUNDLE_NOT_INDEXED</code> (exit <code>1</code>), and an outdated derived index is <code>INVALID_REQUEST</code> with a <code>weave rebuild &lt;path&gt;</code> hint.</p>
+  <p>BM25 runs inside SQLite through the <code>fts_documents</code> FTS5 table. Unlike keyword search it does not require every term to match, so partial multi-term matches rank. It requires the indexed SQLite database: a missing database is <code>INVALID_REQUEST</code> (exit <code>2</code>), an unindexed bundle is <code>BUNDLE_NOT_INDEXED</code> (exit <code>1</code>), and an outdated derived index is <code>INVALID_REQUEST</code> with a <code>kumonosu rebuild &lt;path&gt;</code> hint.</p>
   <pre data-lang="sql"><code class="language-sql">CREATE VIRTUAL TABLE fts_documents USING fts5 (
     bundle_root UNINDEXED, id UNINDEXED,
     title, keywords, description, body,
@@ -251,7 +251,7 @@ score     = raw_score / max(raw_score among returned hits)        (0 when max <=
 inputs: keyword top-limit list + BM25 top-limit list + fuzzy top-limit list
 output: keyword, fuzzy, hybrid and lexical lists</code></pre>
       <ul>
-        <li>Omitted <code>--mode</code>, explicit <code>--mode hybrid</code>, configured <code>search_mode: hybrid</code> and <code>weave explain</code> all use this algorithm.</li>
+        <li>Omitted <code>--mode</code>, explicit <code>--mode hybrid</code>, configured <code>search_mode: hybrid</code> and <code>kumonosu explain</code> all use this algorithm.</li>
         <li>Candidates are the union of the three filtered, limited lists; absence from a component contributes <code>0</code>.</li>
         <li>Hits carry <code>keyword_score</code>, <code>lexical_score</code>, <code>fuzzy_score</code>, <code>total_score</code>, <code>matched_keywords</code>, <code>matched_fields</code> and optional <code>snippet</code>.</li>
         <li>Sort: <code>total_score</code> desc, ID asc; ties are deterministic.</li>
@@ -277,10 +277,10 @@ output: auxiliary hybrid list for explicit keyword/fuzzy responses</code></pre>
 
 <section id="semantic">
   <h2 id="semantic-heading">Semantic search and embeddings</h2>
-  <p>Semantic search is opt-in and never runs by default. Core stores and indexes vectors but has no built-in embedding model: an embedder extension such as <code>weave-ai</code> must be installed and named. Ingest with <code>--with-embedder &lt;name&gt;</code> generates vectors; <code>--mode semantic --embedder &lt;name&gt;</code> embeds the query and requires the indexed SQLite database. Missing storage or missing <code>--embedder</code> is <code>INVALID_REQUEST</code>; a missing or failing embedder fails only semantic mode, leaving other modes unchanged.</p>
-  <pre data-lang="sh"><code class="language-sh">weave ingest ~/notes --with-embedder ai --db ~/.weave/index.db
-weave search ~/notes "token rotation" --mode semantic --embedder ai --db ~/.weave/index.db
-weave embeddings list ~/notes --json</code></pre>
+  <p>Semantic search is opt-in and never runs by default. Core stores and indexes vectors but has no built-in embedding model: an embedder extension such as <code>kumonosu-ai</code> must be installed and named. Ingest with <code>--with-embedder &lt;name&gt;</code> generates vectors; <code>--mode semantic --embedder &lt;name&gt;</code> embeds the query and requires the indexed SQLite database. Missing storage or missing <code>--embedder</code> is <code>INVALID_REQUEST</code>; a missing or failing embedder fails only semantic mode, leaving other modes unchanged.</p>
+  <pre data-lang="sh"><code class="language-sh">kumonosu ingest ~/notes --with-embedder ai --db ~/.kumonosu/index.db
+kumonosu search ~/notes "token rotation" --mode semantic --embedder ai --db ~/.kumonosu/index.db
+kumonosu embeddings list ~/notes --json</code></pre>
   <h3 id="semantic-schema">Durable vectors, spaces and vec0</h3>
   <p>Schema v7 introduced the embedding tables and schema v15 retains them. <code>document_embeddings</code> is the source of truth, keyed by <code>(bundle_root, doc_id, model, dim)</code>, storing normalized float32 little-endian vectors and the document <code>content_hash</code> at embedding time. <code>embedding_indexes</code> registers spaces keyed by <code>(model, dim, metric, element_type)</code>; the first slice supports <code>cosine</code> and <code>float32</code> only. A different model or dimension is a separate space and <code>vec0</code> table, and model scores are not comparable.</p>
   <pre data-lang="sql"><code class="language-sql">CREATE VIRTUAL TABLE vec_embeddings_&lt;modelhash&gt;_&lt;dim&gt; USING vec0(
@@ -298,13 +298,13 @@ WHERE embedding MATCH vec_f32(?) AND bundle_root = ? AND k = ?;</code></pre>
   <p>Hits join the bundle's documents for title, path, type, media type and keywords. <code>semantic_score = 1 − distance</code>, rounded to four decimals; hits carry <code>embedding_model</code> and <code>embedding_dim</code> in the optional <code>semantic</code> list, while keyword/fuzzy/hybrid are empty. A missing space or failing embedder fails semantic mode with an actionable error, with no core fallback to lexical search. Encrypted documents are skipped before embedding and never receive vectors or semantic hits. Tokenized, hashed and mixed documents embed their post-privacy stored representation; vectors are local derived data excluded from raw or encrypted export.</p>
   <div class="table-wrap">
     <table class="table-compact">
-      <caption><code>weave embeddings</code> lifecycle commands</caption>
+      <caption><code>kumonosu embeddings</code> lifecycle commands</caption>
       <thead><tr><th>Command</th><th>Behavior</th></tr></thead>
       <tbody>
         <tr><td><code>embeddings list &lt;path&gt; --json</code></td><td>Lists spaces with model, dim, metric, element_type, table, active flag and the bundle's row count.</td></tr>
         <tr><td><code>embeddings rebuild &lt;path&gt; --model &lt;m&gt;</code></td><td>Re-inserts the bundle partition from durable sources; fails if sources are absent. <code>--with-embedder &lt;name&gt;</code> re-embeds into that model and clears stale rows for removed or empty documents.</td></tr>
         <tr><td><code>embeddings drop &lt;path&gt; --model &lt;m&gt;</code></td><td>Deletes the bundle's <code>vec0</code> partition and sources; drops table and registry row only when no bundle has source rows. <code>--keep-source</code> removes only index rows, keeping sources and the space registered.</td></tr>
-        <tr><td><code>weave audit &lt;path&gt;</code></td><td>Reports <code>EMBEDDING_STALE</code> on content hash mismatch and <code>EMBEDDING_INDEX_MISMATCH</code> for missing tables or row-count divergence.</td></tr>
+        <tr><td><code>kumonosu audit &lt;path&gt;</code></td><td>Reports <code>EMBEDDING_STALE</code> on content hash mismatch and <code>EMBEDDING_INDEX_MISMATCH</code> for missing tables or row-count divergence.</td></tr>
       </tbody>
     </table>
   </div>
@@ -312,7 +312,7 @@ WHERE embedding MATCH vec_f32(?) AND bundle_root = ? AND k = ?;</code></pre>
 
 <section id="rerank-scorer">
   <h2 id="rerank-scorer-heading">Rerankers, scorers and blend weights</h2>
-  <p>Two optional extension hooks can reorder an existing search result. Both are trusted local discoverable <code>weave-&lt;name&gt;</code> executables in the bundle's <code>.weave/bin</code> or on <code>PATH</code>; neither can add candidates outside the core result set or change the index.</p>
+  <p>Two optional extension hooks can reorder an existing search result. Both are trusted local discoverable <code>kumonosu-&lt;name&gt;</code> executables in the bundle's <code>.kumonosu/bin</code> or on <code>PATH</code>; neither can add candidates outside the core result set or change the index.</p>
   <div class="table-wrap">
     <table class="table-compact">
       <caption>Reranker versus scorer</caption>
@@ -328,9 +328,9 @@ WHERE embedding MATCH vec_f32(?) AND bundle_root = ? AND k = ?;</code></pre>
   <h3 id="rerank-details">Rerank behavior</h3>
   <p><code>--rerank</code> sends the query and current selected list to the reranker. The response must give exactly one finite numeric score per candidate ID; finite scores outside <code>[0,1]</code> are clamped, while NaN/Inf, missing/wrong/duplicate IDs and malformed JSON are protocol errors. Core blends at fixed 0.5/0.5, re-sorts by blended score descending then ID ascending, and records <code>rerank_score</code>. It is valid only on search; explain rejects it. A missing extension fails with its extension error code; a runtime failure or timeout keeps core results unchanged, emits one stderr warning and exits <code>0</code>.</p>
   <h3 id="scorer-details">Scorer behavior</h3>
-  <pre data-lang="sh"><code class="language-sh">weave search ~/notes "zero cgo database" --scorer semantic \
+  <pre data-lang="sh"><code class="language-sh">kumonosu search ~/notes "zero cgo database" --scorer semantic \
   --scorer-weight 0.8 --candidate-k 100 --timeout 10s --json
-weave explain ~/notes "zero cgo database" --scorer semantic --id docs/adr-004 --json</code></pre>
+kumonosu explain ~/notes "zero cgo database" --scorer semantic --id docs/adr-004 --json</code></pre>
   <p>Retrieval runs first with <code>--candidate-k</code> as the selected mode's limit (<code>keyword</code>, <code>fuzzy</code>, <code>hybrid</code> or <code>bm25</code>; semantic is rejected). The <code>scorer_request</code> carries protocol version, query, mode, <code>candidate_k</code> and exactly that many candidates ordered by core rank. Raw frontmatter, file bodies, keys and encrypted content are never sent; only searchable, non-encrypted candidates are included. The scorer must return exactly one finite numeric score per candidate ID; finite values outside <code>[0,1]</code> are clamped, while additions, omissions, duplicates, NaN/Inf, invalid JSON, wrong protocol version or oversized frames are protocol errors. The request frame cap is <code>8 MiB</code>, response cap <code>1 MiB</code>, and timeout default <code>10 s</code> (<code>--timeout</code> overrides). The spec caps snippets at <code>2 KiB</code>; the core generator emits a shorter masked window around a match.</p>
   <ul class="checks">
     <li><code>--scorer-weight 0</code> skips the extension invocation and omits <code>scorer_score</code>/<code>scorer</code> metadata, but retrieval still uses <code>--candidate-k</code> and this snapshot does not truncate the response back to <code>--top-k</code>; set <code>--candidate-k</code> equal to <code>--top-k</code> when you need the exact core top-K. Weight <code>1</code> ranks the candidate set solely by scorer score, then ID ascending.</li>
@@ -344,11 +344,11 @@ weave explain ~/notes "zero cgo database" --scorer semantic --id docs/adr-004 --
 </section>
 
 <section id="explain">
-  <h2 id="explain-heading">Explaining a result with <code>weave explain</code></h2>
-  <p><code>weave explain</code> answers why one document matched and where it ranked, reusing production scoring logic. It accepts <code>--mode hybrid|keyword|fuzzy|bm25</code> (default hybrid), <code>--top-k</code> <code>1..100</code> (default 10), <code>--id &lt;concept-id&gt;</code> and the same <code>--scorer</code> flags as search. It rejects <code>--where</code> and <code>--rerank</code>, and semantic mode is not explainable in this slice.</p>
-  <pre data-lang="sh"><code class="language-sh">weave explain ~/notes "oauth tokn" --mode hybrid --top-k 5 --json
-weave explain ~/notes "alpha beta" --mode bm25 --id both --json
-weave explain ~/notes "oauth sec" --mode keyword --json</code></pre>
+  <h2 id="explain-heading">Explaining a result with <code>kumonosu explain</code></h2>
+  <p><code>kumonosu explain</code> answers why one document matched and where it ranked, reusing production scoring logic. It accepts <code>--mode hybrid|keyword|fuzzy|bm25</code> (default hybrid), <code>--top-k</code> <code>1..100</code> (default 10), <code>--id &lt;concept-id&gt;</code> and the same <code>--scorer</code> flags as search. It rejects <code>--where</code> and <code>--rerank</code>, and semantic mode is not explainable in this slice.</p>
+  <pre data-lang="sh"><code class="language-sh">kumonosu explain ~/notes "oauth tokn" --mode hybrid --top-k 5 --json
+kumonosu explain ~/notes "alpha beta" --mode bm25 --id both --json
+kumonosu explain ~/notes "oauth sec" --mode keyword --json</code></pre>
   <div class="table-wrap">
     <table class="table-compact">
       <caption><code>ExplainResult</code> structure</caption>
@@ -363,7 +363,7 @@ weave explain ~/notes "oauth sec" --mode keyword --json</code></pre>
       </tbody>
     </table>
   </div>
-  <p>Without <code>--id</code>, explain targets the rank-1 result in the selected mode. A known target outside top-K still has component scores computed directly and reports <code>rank: 0</code>. An unknown ID, empty query, or query with no result to explain returns <code>CONCEPT_NOT_FOUND</code> with exit <code>1</code>. Invalid parameters return <code>INVALID_REQUEST</code> with exit <code>2</code>; an outdated or incomplete derived index also returns <code>INVALID_REQUEST</code> with a <code>weave rebuild &lt;path&gt;</code> hint. Scores round to four decimals like search; token/field evidence sorts deterministically, and repeated explanations are identical.</p>
+  <p>Without <code>--id</code>, explain targets the rank-1 result in the selected mode. A known target outside top-K still has component scores computed directly and reports <code>rank: 0</code>. An unknown ID, empty query, or query with no result to explain returns <code>CONCEPT_NOT_FOUND</code> with exit <code>1</code>. Invalid parameters return <code>INVALID_REQUEST</code> with exit <code>2</code>; an outdated or incomplete derived index also returns <code>INVALID_REQUEST</code> with a <code>kumonosu rebuild &lt;path&gt;</code> hint. Scores round to four decimals like search; token/field evidence sorts deterministically, and repeated explanations are identical.</p>
   <h3 id="explain-example">Worked example and search consistency</h3>
   <p>Query <code>oauth tokn</code> with <code>--mode hybrid</code> against <code>oauth-token-rotation</code> produces this human explanation (JSON carries the same values plus arrays):</p>
   <pre data-lang="text"><code class="language-text">query: oauth tokn

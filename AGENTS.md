@@ -1,15 +1,15 @@
 # AGENTS.md
 
-`weave-docs` owns the project's internal documentation: roadmap, backlog, specifications,
+`kumonosu-docs` owns the project's internal documentation: roadmap, backlog, specifications,
 architecture, architecture decisions, knowledge and documentation style. End-user documentation and
-BDD behavior scenarios stay in the sibling `weave` repository.
+BDD behavior scenarios stay in the sibling `kumonosu` repository.
 
 ## Scope
 
 - Put specs, ADRs, architecture notes, roadmap, backlog, knowledge and docs style here.
-- Keep user-facing docs (`README.md`, guides) and BDD scenarios in `weave`.
+- Keep user-facing docs (`README.md`, guides) and BDD scenarios in `kumonosu`.
 - Do not duplicate content; link to the owning repository.
-- Link from specs to BDD scenarios in `weave` with absolute GitHub URLs.
+- Link from specs to BDD scenarios in `kumonosu` with absolute GitHub URLs.
 
 ## Layout
 
@@ -39,22 +39,22 @@ scripts/check_html_docs.py    validate HTML pages, links, anchors, assets and se
 - HTML manual: `python3 scripts/build_html_docs.py && python3 scripts/check_html_docs.py && node --check html/assets/docs.js`
 - Both Markdown and HTML docs: `python3 scripts/check-links.py && python3 scripts/check-consistency.py && npx --yes markdownlint-cli2 "**/*.md" && python3 scripts/check_html_docs.py`
 
-This repository has no Go build or test target; the product and its tests live in `weave`.
+This repository has no Go build or test target; the product and its tests live in `kumonosu`.
 
 ## Conventions
 
 - Read `STYLE.md` before adding or moving docs.
 - Specs are contracts: get explicit user approval before the corresponding BDD/TDD work starts in
-  `weave`.
+  `kumonosu`.
 - Specs use frontmatter `type: specification` and `status: draft|stable|deprecated`.
 - ADRs use `type: Architecture Decision Record`, contiguous `NNNN-kebab-title.md` names, and an
   `ADR NNNN` title and heading.
 - Status belongs in frontmatter; delivery status belongs in `ROADMAP.md` and `backlog.md`.
 - Every spec appears in `specs/README.md`; every ADR in `architecture/adr/README.md`; every document
   is reachable from `README.md` (checked by `scripts/check-links.py`).
-- Use relative links inside this repository. Use `https://github.com/prulloac/weave/blob/main/...`
-  for `weave` documents and code, and `https://github.com/prulloac/weave-docs/blob/main/...` only
-  when linking from `weave` back here.
+- Use relative links inside this repository. Use `https://github.com/prulloac/kumonosu/blob/main/...`
+  for `kumonosu` documents and code, and `https://github.com/prulloac/kumonosu-docs/blob/main/...` only
+  when linking from `kumonosu` back here.
 - Update `ROADMAP.md` and `backlog.md` together when a phase changes.
 - Keep the HTML manual accurate: edit fragments in `html-src/` (never hand-edit generated `html/*.html`), then run the build/check commands. Generated pages, assets and `html/assets/search-index.js` are committed.
 - A `review` backlog row may be marked `done` after at least 5 different end-to-end tests run

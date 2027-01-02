@@ -1,7 +1,7 @@
 ---
 type: proposal
 title: "Time and Space Optimization Proposal"
-description: "Measurement-first workstreams to remove duplicate parsing, eager body decoding, per-document codec allocation and full-bundle sync rewrites in Weave."
+description: "Measurement-first workstreams to remove duplicate parsing, eager body decoding, per-document codec allocation and full-bundle sync rewrites in Kumonosu."
 tags:
   - proposal
   - performance
@@ -21,10 +21,10 @@ status: draft
 The [optimization spec](../../specs/optimization.md) sets 10k-document budgets: ingest 30 s, 1% sync
 2 s, BM25 p95 150 ms, index memory 3x body bytes, stored zstd bodies 60% of raw, cold start 50 ms.
 This proposal covers O4 (time) and O5 (space). Baselines come from planned
-`proposal-benchmarks.md`; IDs below are `WEAVE-B-OKF-PARSE-10K`,
-`WEAVE-B-STORE-INGEST-10K`, `WEAVE-B-STORE-SYNC-10K-NOOP`, `WEAVE-B-STORE-SYNC-10K-1PCT`, `WEAVE-B-CLI-LIST-10K`, `WEAVE-B-CLI-SHOW-10K`,
-`WEAVE-B-MCP-WARM`, `WEAVE-B-WATCH-TICK`, `WEAVE-B-SPACE-DB-10K`, `WEAVE-B-MEM-INDEX-10K`, `WEAVE-B-MEM-ALLOCS-INGEST`
-and `WEAVE-B-SPACE-WAL-10K`. The MCP and watch IDs are follow-ups outside the B1 registry; add them
+`proposal-benchmarks.md`; IDs below are `KUMONOSU-B-OKF-PARSE-10K`,
+`KUMONOSU-B-STORE-INGEST-10K`, `KUMONOSU-B-STORE-SYNC-10K-NOOP`, `KUMONOSU-B-STORE-SYNC-10K-1PCT`, `KUMONOSU-B-CLI-LIST-10K`, `KUMONOSU-B-CLI-SHOW-10K`,
+`KUMONOSU-B-MCP-WARM`, `KUMONOSU-B-WATCH-TICK`, `KUMONOSU-B-SPACE-DB-10K`, `KUMONOSU-B-MEM-INDEX-10K`, `KUMONOSU-B-MEM-ALLOCS-INGEST`
+and `KUMONOSU-B-SPACE-WAL-10K`. The MCP and watch IDs are follow-ups outside the B1 registry; add them
 to the workstream that needs them before optimizing.
 
 Goals: make sync and reads proportional to changed or requested data; avoid materializing unused
@@ -75,57 +75,57 @@ estimates.
 
 **Hypothesis.** Rebuilding FTS/edges dominates sync. **Change.** Diff first; write FTS rows and
 outgoing edges only for changed ids. **Gain (est.).** No-op sync skips decode/strip/reinsert; WAL
-scales. **Effort/risk.** L/M. **Measure.** `WEAVE-B-STORE-SYNC-10K-NOOP`, `WEAVE-B-STORE-SYNC-10K-1PCT`,
-`WEAVE-B-SPACE-WAL-10K`. **Rollback.** Revert; keep rebuild behind an option.
+scales. **Effort/risk.** L/M. **Measure.** `KUMONOSU-B-STORE-SYNC-10K-NOOP`, `KUMONOSU-B-STORE-SYNC-10K-1PCT`,
+`KUMONOSU-B-SPACE-WAL-10K`. **Rollback.** Revert; keep rebuild behind an option.
 
 ### C2 - Hash once, parse only changed files
 
 **Hypothesis.** Reparse and repeated hashing dominate sync I/O. **Change.** (a) Pass the parser's
 SHA-256 to `insertConcept`; merge hash/codec queries. (b) Hash first, parse changed files
 only. **Gain (est.).** Removes duplicate reads and no-op parsing.
-**Effort/risk.** M-L/M-H. **Measure.** `WEAVE-B-STORE-SYNC-10K-NOOP`, `WEAVE-B-STORE-SYNC-10K-1PCT`, `WEAVE-B-OKF-PARSE-10K`.
+**Effort/risk.** M-L/M-H. **Measure.** `KUMONOSU-B-STORE-SYNC-10K-NOOP`, `KUMONOSU-B-STORE-SYNC-10K-1PCT`, `KUMONOSU-B-OKF-PARSE-10K`.
 **Rollback.** Split (a)/(b); revert (b).
 
 ### C3 - Lazy graph/search views and slim index
 
 **Hypothesis.** Most commands pay for an unused index. **Change.** Build graph/search lazily; delete
 unused `Document.Body`/`FieldTokens`; trigrams only for fuzzy/hybrid. **Gain (est.).** Latency/heap
-drop; helps the 3x budget. **Effort/risk.** M/M. **Measure.** `WEAVE-B-CLI-LIST-10K`,
-`WEAVE-B-MEM-INDEX-10K`, alloc profile. **Rollback.** Revert; eager wrapper stays.
+drop; helps the 3x budget. **Effort/risk.** M/M. **Measure.** `KUMONOSU-B-CLI-LIST-10K`,
+`KUMONOSU-B-MEM-INDEX-10K`, alloc profile. **Rollback.** Revert; eager wrapper stays.
 
 ### C4 - Metadata-only load and single-body reads
 
 **Hypothesis.** Eager body decode inflates latency and heap. **Change.** Add `LoadBundleOptions{Body}`
 and `LoadBody`; metadata only for `list`/`graph`/`relate`/`path`, one body for `show`, all for
 audit/export/hybrid. **Gain (est.).** Medium latency, large heap drop. **Effort/risk.** M/M.
-**Measure.** `WEAVE-B-CLI-LIST-10K`, `WEAVE-B-CLI-SHOW-10K`, `WEAVE-B-MEM-INDEX-10K`. **Rollback.** Revert; `BodyAll` default.
+**Measure.** `KUMONOSU-B-CLI-LIST-10K`, `KUMONOSU-B-CLI-SHOW-10K`, `KUMONOSU-B-MEM-INDEX-10K`. **Rollback.** Revert; `BodyAll` default.
 
 ### C5 - Pool zstd encoders and decoders
 
 **Hypothesis.** Per-document codec construction dominates allocations. **Change.** Pool writers/readers
 with `Reset`/`EncodeAll`/`DecodeAll`; fix options for determinism. **Gain (est.).** Large allocation
-drop and ingest-CPU win. **Effort/risk.** S/M. **Measure.** `WEAVE-B-STORE-INGEST-10K`, `WEAVE-B-MEM-ALLOCS-INGEST`.
+drop and ingest-CPU win. **Effort/risk.** S/M. **Measure.** `KUMONOSU-B-STORE-INGEST-10K`, `KUMONOSU-B-MEM-ALLOCS-INGEST`.
 **Rollback.** Revert to per-call constructors.
 
 ### C6 - Warm MCP bundle and store reuse
 
 **Hypothesis.** MCP reloads on every call. **Change.** Cache one store per DB and bundle per root;
 invalidate on `updated_at`/`data_version` and watch syncs. **Gain (est.).** Large agent-loop
-latency win. **Effort/risk.** M/M (staleness). **Measure.** `WEAVE-B-MCP-WARM`, `WEAVE-B-MEM-INDEX-10K`, stale tests.
+latency win. **Effort/risk.** M/M (staleness). **Measure.** `KUMONOSU-B-MCP-WARM`, `KUMONOSU-B-MEM-INDEX-10K`, stale tests.
 **Rollback.** Revert to per-request load.
 
 ### C7 - Stat-first watcher snapshots
 
 **Hypothesis.** Hashing all files each tick burns idle CPU. **Change.** Snapshot `(size,mtime)`; hash
 stat-changed entries; full hash after sync. **Gain (est.).** Large idle CPU/I/O drop.
-**Effort/risk.** S/M. **Measure.** `WEAVE-B-WATCH-TICK`, CPU profile, missed-change tests. **Rollback.**
+**Effort/risk.** S/M. **Measure.** `KUMONOSU-B-WATCH-TICK`, CPU profile, missed-change tests. **Rollback.**
 Revert.
 
 ### C8 - Memoize key resolution
 
 **Hypothesis.** Per-directive YAML reads repeat I/O. **Change.** Cache key material per command or
 parsed file by `(root,mtime,size)`; check env first. **Gain (est.).** Privacy-path CPU win.
-**Effort/risk.** S/L. **Measure.** privacy `WEAVE-B-STORE-INGEST-10K`, syscall counts. **Rollback.** Revert.
+**Effort/risk.** S/L. **Measure.** privacy `KUMONOSU-B-STORE-INGEST-10K`, syscall counts. **Rollback.** Revert.
 
 ## Prioritization matrix
 
@@ -142,16 +142,16 @@ parsed file by `(root,mtime,size)`; check env first. **Gain (est.).** Privacy-pa
 
 ## Sequencing
 
-**T1 - Stop duplicate work (1-2 weeks).** C3, C4, C5, C2a. Exit: baseline committed; `WEAVE-B-CLI-LIST-10K`
-and `WEAVE-B-MEM-INDEX-10K` measured against it; metadata commands decode no bodies or build no search index
+**T1 - Stop duplicate work (1-2 weeks).** C3, C4, C5, C2a. Exit: baseline committed; `KUMONOSU-B-CLI-LIST-10K`
+and `KUMONOSU-B-MEM-INDEX-10K` measured against it; metadata commands decode no bodies or build no search index
 (allocation-profile proof); goldens, contract and calibration unchanged.
 
-**T2 - Make sync incremental (2-3 weeks).** C1, C2b, then C6. Exit: `WEAVE-B-STORE-SYNC-10K-NOOP` under 500 ms and
-`WEAVE-B-STORE-SYNC-10K-1PCT` under 2 s on 10k; WAL and FTS work scale with changes; FTS/edge/dangling parity and
+**T2 - Make sync incremental (2-3 weeks).** C1, C2b, then C6. Exit: `KUMONOSU-B-STORE-SYNC-10K-NOOP` under 500 ms and
+`KUMONOSU-B-STORE-SYNC-10K-1PCT` under 2 s on 10k; WAL and FTS work scale with changes; FTS/edge/dangling parity and
 MCP invalidation tests pass.
 
 **T3 - Space and long-lived processes (2 weeks).** Compression sweep, `fts_trigrams` decision, C7,
-C8. Exit: `WEAVE-B-SPACE-DB-10K` splits documents/FTS/edges; stored bodies under 60%, index memory under 3x
+C8. Exit: `KUMONOSU-B-SPACE-DB-10K` splits documents/FTS/edges; stored bodies under 60%, index memory under 3x
 body bytes; watcher cost lower; schema changes migrate.
 
 ## Space-specific work
@@ -161,11 +161,11 @@ body bytes; watcher cost lower; schema changes migrate.
 `frontmatter_json`; the contract needs it.
 
 **Index duplication.** Remove dead `FieldTokens` and `Document.Body`; keep one body text per document;
-build trigrams only for fuzzy/hybrid. Measure with `WEAVE-B-MEM-INDEX-10K`.
+build trigrams only for fuzzy/hybrid. Measure with `KUMONOSU-B-MEM-INDEX-10K`.
 
 **Compression tuning.** Sweep `SpeedFastest`, `SpeedDefault` and `SpeedBetterCompression`, plus the
 1 KiB threshold, on the body distribution; keep output deterministic; never compress ciphertext.
-Measure `WEAVE-B-SPACE-DB-10K` and `WEAVE-B-STORE-INGEST-10K`.
+Measure `KUMONOSU-B-SPACE-DB-10K` and `KUMONOSU-B-STORE-INGEST-10K`.
 
 **Postings deferred at proposal time.** FTS5 owns lexical storage; delta/varint postings landed later in Wave 5; in-memory
 maps stay until a compact representation exists.

@@ -1,7 +1,7 @@
 ---
 type: Layer Specification
 title: "Contract Layer"
-description: "New Weave v1 contract: mandatory keywords, graph nodes, keyword/fuzzy/hybrid search results and CLI envelopes."
+description: "New Kumonosu v1 contract: mandatory keywords, graph nodes, keyword/fuzzy/hybrid search results and CLI envelopes."
 tags:
   - "architecture"
   - "contract"
@@ -81,7 +81,7 @@ Rules:
 
 - Concept id = bundle-relative path minus `.md`.
 - `keywords` must be a non-empty list of non-empty strings.
-- Missing/invalid keywords set `has_keywords: false`; the document is invalid for the Weave
+- Missing/invalid keywords set `has_keywords: false`; the document is invalid for the Kumonosu
   profile but remains in the bundle, graph and fuzzy index.
 - Unknown frontmatter keys are preserved.
 - `privacy`, `content_kind`, `media_type` and `content_metadata` are optional additive fields for
@@ -148,8 +148,8 @@ with optional raw link text. `dangling` maps source ids to unresolved links.
 
 ```json
 {
-  "contract": "weave.contract/v1",
-  "cli": "weave.cli/v1",
+  "contract": "kumonosu.contract/v1",
+  "cli": "kumonosu.cli/v1",
   "ok": true,
   "result": {}
 }
@@ -183,8 +183,8 @@ The operation catalogue contains `search`, not `find`.
 
 ## Versioning
 
-- `weave.contract/v1` is the shipped contract.
-- `weave.cli/v1` remains the envelope version.
+- `kumonosu.contract/v1` is the shipped contract.
+- `kumonosu.cli/v1` remains the envelope version.
 - Until 1.0.0, `contract/v1` may evolve in place. After 1.0.0, breaking changes require
   `contract/v2`; additive fields and enum values remain allowed. No compatibility mode for the old
   v1 is provided.

@@ -58,7 +58,7 @@ on:
    `-ldflags "-s -w -X main.version=<version>"`.
 3. **Package**: archive each binary, generate SHA-256 checksums and a build-info file.
 4. **Artifact smoke** (matrix): extract the Linux amd64, macOS arm64 and Windows amd64 archives;
-   run `weave version --json`, `weave contract --json` and the full built-binary smoke suite from
+   run `kumonosu version --json`, `kumonosu contract --json` and the full built-binary smoke suite from
    each extracted binary.
 5. **Release** (ubuntu-latest, tag events only): verify checksums and build info, create a draft
    GitHub Release and attach all artifacts; generate notes from commits since the previous tag.
@@ -76,31 +76,31 @@ Builds fail closed: a failed verification, build or artifact-smoke job blocks re
 Artifact names:
 
 ```text
-weave_<version>_<os>_<arch>.tar.gz
-weave_<version>_<os>_<arch>.zip
-weave_<version>_checksums.txt
-weave_<version>_buildinfo.txt
+kumonosu_<version>_<os>_<arch>.tar.gz
+kumonosu_<version>_<os>_<arch>.zip
+kumonosu_<version>_checksums.txt
+kumonosu_<version>_buildinfo.txt
 ```
 
-- `<version>` omits the leading `v` (`v1.2.3` → `weave_1.2.3_linux_amd64.tar.gz`).
-- Archives contain a single `weave` binary (`weave.exe` on Windows), `README.md` and `LICENSE`.
+- `<version>` omits the leading `v` (`v1.2.3` → `kumonosu_1.2.3_linux_amd64.tar.gz`).
+- Archives contain a single `kumonosu` binary (`kumonosu.exe` on Windows), `README.md` and `LICENSE`.
   The repository is released under the MIT License.
 - `checksums.txt` lists every archive with lowercase SHA-256, sorted by filename.
 - `buildinfo.txt` records version, commit SHA, Go version and build timestamp.
-- `weave version` prints the tag version, never `dev`.
+- `kumonosu version` prints the tag version, never `dev`.
 - `scripts/install.sh` and `scripts/install.ps1` are version-independent: they resolve the latest
   published release, verify the archive against `checksums.txt` and install to a user directory.
 
 ### 4.1 User-Level Installation
 
 - Default directories are `$XDG_BIN_HOME` or `~/.local/bin` on Linux/macOS and
-  `%LOCALAPPDATA%\Programs\weave\bin` on Windows.
+  `%LOCALAPPDATA%\Programs\kumonosu\bin` on Windows.
 - The installers never request `sudo` or administrator rights.
 - `--bin-dir`/`-BinDir` selects another user-writable directory; `--no-modify-path`/`-NoPath`
   leaves the shell profile or user PATH untouched.
 - On Unix, a guarded `export PATH=...` block is appended to the detected shell profile; the edit is
   skipped when the directory is already on PATH. On Windows, only the user `Path` variable changes.
-- Environment equivalents are `WEAVE_VERSION`, `WEAVE_BIN_DIR` and `WEAVE_NO_MODIFY_PATH=1`.
+- Environment equivalents are `KUMONOSU_VERSION`, `KUMONOSU_BIN_DIR` and `KUMONOSU_NO_MODIFY_PATH=1`.
 
 ## 5. Release Notes and Publishing
 
@@ -141,7 +141,7 @@ weave_<version>_buildinfo.txt
   installs into a temporary HOME with `--bin-dir ... --no-modify-path`, and a published release is
   installed the same way.
 - A `workflow_dispatch` dry run builds the full matrix and uploads workflow artifacts.
-- Unit coverage for the version-injection path: `weave version --json` reports the injected value.
+- Unit coverage for the version-injection path: `kumonosu version --json` reports the injected value.
 - Archive layout and checksum sorting verified by a packaging script test.
 - Release notes grouping verified against a fixture commit range.
 - Docs-lint covers workflow and release documentation links.
@@ -150,7 +150,7 @@ weave_<version>_buildinfo.txt
 
 - Pushing an annotated `v<semver>` tag produces a draft GitHub Release with six archives, checksums
   and build info after the full verification gate passes.
-- `weave version --json` reports the tag version in every artifact.
+- `kumonosu version --json` reports the tag version in every artifact.
 - A dry run with `workflow_dispatch` publishes artifacts without creating a release.
 - A user without administrator rights can install with one command to a user-writable directory and
   receives PATH guidance.

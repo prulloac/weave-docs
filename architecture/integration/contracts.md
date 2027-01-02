@@ -40,7 +40,7 @@ Guarantees:
 - stderr is diagnostics.
 - Exit codes: 0 success, 1 runtime/no match, 2 usage/confirmation, 3 permission/privacy.
 - No network, daemon or UI.
-- Bundle reads use `~/.weave/index.db` by default; `--db <file>`, `WEAVE_DB` or config `db`
+- Bundle reads use `~/.kumonosu/index.db` by default; `--db <file>`, `KUMONOSU_DB` or config `db`
   selects another database. There is no transient/no-DB mode.
 - An unindexed bundle returns `BUNDLE_NOT_INDEXED`; missing databases are `INVALID_REQUEST`.
 - Parse cache enabled by default; `--no-cache` disables it.
@@ -51,8 +51,8 @@ Success:
 
 ```json
 {
-  "contract": "weave.contract/v1",
-  "cli": "weave.cli/v1",
+  "contract": "kumonosu.contract/v1",
+  "cli": "kumonosu.cli/v1",
   "ok": true,
   "result": {}
 }
@@ -62,8 +62,8 @@ Failure:
 
 ```json
 {
-  "contract": "weave.contract/v1",
-  "cli": "weave.cli/v1",
+  "contract": "kumonosu.contract/v1",
+  "cli": "kumonosu.cli/v1",
   "ok": false,
   "error": {
     "code": "INVALID_REQUEST",
@@ -120,7 +120,7 @@ eng, err := engine.Open(ctx, root, engine.Options{})
 response, err := eng.Search("oauth", contractv1.SearchHybrid, 10)
 
 server, err := mcp.New(operations.New(version, engine.Options{}), mcp.Options{Bundle: root, DB: dbPath})
-result, err := server.Call(ctx, "weave_search", map[string]any{"query": "oauth"})
+result, err := server.Call(ctx, "kumonosu_search", map[string]any{"query": "oauth"})
 ```
 
 Guarantees:
@@ -140,15 +140,15 @@ Guarantees:
 | Symlinks | Files followed; directories one level with cycle guard |
 | Writes | Never write into the target bundle |
 | Cache | Optional, outside the target tree |
-| Database | Default `~/.weave/index.db`, bundle-scoped; never written into the source bundle |
+| Database | Default `~/.kumonosu/index.db`, bundle-scoped; never written into the source bundle |
 
 ## Compatibility
 
 | Component | Contract | CLI |
 | --- | --- | --- |
 | Go engine v1 | v1 | n/a |
-| Go operations v1 | v1 | `weave.cli/v1` |
-| Go CLI v1 | v1 | `weave.cli/v1` |
+| Go operations v1 | v1 | `kumonosu.cli/v1` |
+| Go CLI v1 | v1 | `kumonosu.cli/v1` |
 | Old TypeScript/UI | retired | removed |
 
 ## Related Documents

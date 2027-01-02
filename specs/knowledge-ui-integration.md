@@ -18,12 +18,12 @@ status: stable
 ## 1. Overview
 
 This specification defines the contract that lets a host client (such as Navi's Knowledge UI) use
-Weave's persistent SQLite database (`index.db`) as the single source of truth for curated knowledge,
-retiring duplicate client-local tables (`weave_docs`, `weave_chunks`, `weave_docs_fts` and
-`weave_audit_log`).
+Kumonosu's persistent SQLite database (`index.db`) as the single source of truth for curated knowledge,
+retiring duplicate client-local tables (`kumonosu_docs`, `kumonosu_chunks`, `kumonosu_docs_fts` and
+`kumonosu_audit_log`).
 
-Existing stored-knowledge writes (`weave store` / `weave_store`), reads (`weave list`, `weave show`,
-`weave search`) and SQLite persistence already share one index; this contract adds the curation,
+Existing stored-knowledge writes (`kumonosu store` / `kumonosu_store`), reads (`kumonosu list`, `kumonosu show`,
+`kumonosu search`) and SQLite persistence already share one index; this contract adds the curation,
 lifecycle, privacy-masking, audit and change-signal capabilities required so agent tool calls and
 user-facing UI views stay consistent without drift.
 
@@ -35,9 +35,9 @@ user-facing UI views stay consistent without drift.
   (`source_type`, `source_uri`) and normalized `tags` to stored/indexed documents.
 - Add per-document `sensitive` masking on list snippets and detail reads, with explicit `reveal`
   unmasking.
-- Support cursor-paginated `weave_list` / CLI listing with combined metadata and full-text filters,
+- Support cursor-paginated `kumonosu_list` / CLI listing with combined metadata and full-text filters,
   returning a JSON object/record in MCP `structuredContent`.
-- Support heading-aware chunk breakdowns on `weave_show` / CLI detail reads.
+- Support heading-aware chunk breakdowns on `kumonosu_show` / CLI detail reads.
 - Support metadata-only partial updates without requiring callers to re-send `content`, `type` or
   `keywords`.
 - Support atomic content redaction by exact `span`, `[start, end)` offset range or `chunk_id`,
@@ -47,13 +47,13 @@ user-facing UI views stay consistent without drift.
   both CLI and MCP.
 - Emit a lightweight change signal (revision cursor or MCP notification) after mutations so host UIs
   can refresh without polling full document tables.
-- Expose all capabilities across both the Weave CLI and the MCP server, respecting `--read-only`.
+- Expose all capabilities across both the Kumonosu CLI and the MCP server, respecting `--read-only`.
 
 ### Non-Goals
 
 - UI rendering, layout, Trash/Audit Log views or `@` mention popover presentation (owned by the
   host client).
-- Client-side SSE fan-out (`weave_dirty` events) to webview or companion tabs.
+- Client-side SSE fan-out (`kumonosu_dirty` events) to webview or companion tabs.
 - Human-in-the-loop (HITL) approval prompts before mutating or revealing sensitive items.
 - Ephemeral UI-only reveal timers or panel unmasking state.
 - Breaking existing Markdown-bundle workflows (`ingest`, `sync`, OKF validation, graph/link
@@ -83,11 +83,11 @@ stored-knowledge fields:
 | `deleted_scope` | Optional `"session"` or `"project"` indicating soft-delete visibility scope |
 | `deleted_session_id` | Optional session identifier required when `deleted_scope` is `"session"` |
 
-### 3.2 List, Filter and Paginate (`weave_list` / CLI)
+### 3.2 List, Filter and Paginate (`kumonosu_list` / CLI)
 
 - **Pagination:** accept a bounded `limit` and an opaque `cursor` ordered deterministically (for
   example, newest `updated_at` then `id`). Return `{ "items": [...], "next_cursor": ... }` (aligned
-  with `weave_list`'s `{"items": [...]}` object wrapper; see §7 Q1).
+  with `kumonosu_list`'s `{"items": [...]}` object wrapper; see §7 Q1).
 - **Filters:** support combining:
   - `scope` (`"global"` | `"workspace"`) and `workspace_root`
   - `tag` (or `tags`)
@@ -101,13 +101,13 @@ stored-knowledge fields:
   `workspace_root`, `tags`, `sensitive`, `deleted_at`, `deleted_scope`, `deleted_session_id`,
   `created_at`, `updated_at`, `chunk_count`, optional relevance `score`, and a short `snippet`
   **only when `sensitive` is `false`**.
-- **MCP `structuredContent` compliance:** `weave_list` and all other MCP tools MUST serialize
+- **MCP `structuredContent` compliance:** `kumonosu_list` and all other MCP tools MUST serialize
   `structuredContent` as a JSON object/record (`Record<string, unknown>`), never a top-level JSON
-  array. `weave_list` wraps its array in `{"items": [...]}` (with `next_cursor` when paginated) and
-  legacy `weave_sources` wraps its array in `{"sources": [...]}`. The current `v0.14.0` defect is
-  tracked separately as a `prulloac/weave` defect report and Tier 18 backlog item.
+  array. `kumonosu_list` wraps its array in `{"items": [...]}` (with `next_cursor` when paginated) and
+  legacy `kumonosu_sources` wraps its array in `{"sources": [...]}`. The current `v0.14.0` defect is
+  tracked separately as a `prulloac/kumonosu` defect report and Tier 18 backlog item.
 
-### 3.3 Read Detail and Chunks (`weave_show` / CLI)
+### 3.3 Read Detail and Chunks (`kumonosu_show` / CLI)
 
 - Return full document metadata plus heading-aware `chunks` (`id`, `doc_id`, `index`, optional
   `heading`, `content`) and full `content`.
@@ -118,7 +118,7 @@ stored-knowledge fields:
     `chunks`.
 - Two distinct sensitivity gates apply:
   - Per-document `sensitive: true` is a UI-masking flag revealable with `reveal: true` on
-    `weave_show` (or CLI `--reveal`).
+    `kumonosu_show` (or CLI `--reveal`).
   - Bundle-level encrypted/privacy-directive bodies continue to require `--allow-sensitive` per
     [MCP Sensitive Access](mcp-sensitive.md); `reveal: true` never bypasses `--allow-sensitive`.
 
@@ -153,8 +153,8 @@ stored-knowledge fields:
 - **Soft-delete:** set `deleted_at`, `deleted_scope` (`"session"` | `"project"`) and optional
   `deleted_session_id` (required when `deleted_scope` is `"session"`), update `updated_at`, append
   a `soft_delete` audit entry and emit a change signal.
-- **Default exclusion:** soft-deleted documents are excluded from default `weave_list` and
-  `weave_search` results (respecting `session_id` for session-scoped deletes) unless `trash: true`
+- **Default exclusion:** soft-deleted documents are excluded from default `kumonosu_list` and
+  `kumonosu_search` results (respecting `session_id` for session-scoped deletes) unless `trash: true`
   is explicitly requested.
 - **Restore:** clear `deleted_at`, `deleted_scope` and `deleted_session_id`, update `updated_at`,
   append a `restore` audit entry and emit a change signal so the document returns immediately to
@@ -199,11 +199,11 @@ stored-knowledge fields:
   - No new ADR is required because persistence remains inside SQLite with single-bundle write
     ownership unchanged.
 - **Dedicated MCP tools and matching CLI commands:**
-  - `weave_update` / `weave update` — partial metadata update by `id`.
-  - `weave_redact` / `weave redact` — span, `[start, end)` and `chunk_id`-targeted redaction.
-  - `weave_delete` / `weave delete` — session- or project-scoped soft-delete (Trash).
-  - `weave_restore` / `weave restore` — restore a soft-deleted document.
-  - `weave_audit_log` / `weave audit-log` — reverse-chronological, bounded audit query.
+  - `kumonosu_update` / `kumonosu update` — partial metadata update by `id`.
+  - `kumonosu_redact` / `kumonosu redact` — span, `[start, end)` and `chunk_id`-targeted redaction.
+  - `kumonosu_delete` / `kumonosu delete` — session- or project-scoped soft-delete (Trash).
+  - `kumonosu_restore` / `kumonosu restore` — restore a soft-deleted document.
+  - `kumonosu_audit_log` / `kumonosu audit-log` — reverse-chronological, bounded audit query.
   - Change signals: monotonic `revision` / `since` cursor query (works across separate CLI and MCP
     processes) **plus** optional MCP `notifications/resources/updated` for in-process MCP
     mutations.
@@ -212,12 +212,12 @@ stored-knowledge fields:
 ## 5. Testing
 
 - Store a document with `scope`, `workspace_root`, `source_type`, `source_uri`, `tags` and
-  `sensitive` via CLI and via `weave_store`, and confirm parity in `weave_list` and `weave_show`.
-- Verify `weave_list` returns a JSON object/record in `structuredContent` that passes
+  `sensitive` via CLI and via `kumonosu_store`, and confirm parity in `kumonosu_list` and `kumonosu_show`.
+- Verify `kumonosu_list` returns a JSON object/record in `structuredContent` that passes
   `@modelcontextprotocol/client` schema validation, paginates deterministically with `cursor` and
   combines `scope`, `workspace_root`, `tag`, `source_type`, `sensitive`, `trash`, `session_id` and
   `q` filters.
-- Verify `weave_show` returns heading-aware `chunks` and masks `content`, `chunks` and list
+- Verify `kumonosu_show` returns heading-aware `chunks` and masks `content`, `chunks` and list
   `snippet` when `sensitive: true` unless `reveal: true` is passed.
 - Verify metadata-only updates succeed without re-sending `content` and keep FTS results current.
 - Verify redaction by exact `span`, `[start, end)` offsets and `chunk_id` updates chunks, removes
@@ -232,20 +232,20 @@ stored-knowledge fields:
 
 ## 6. Acceptance Criteria
 
-1. A document created via `mcp__weave__weave_store` or CLI appears in `weave_list` with `scope`,
+1. A document created via `mcp__kumonosu__kumonosu_store` or CLI appears in `kumonosu_list` with `scope`,
    `workspace_root`, `source_type`, `tags`, `sensitive`, `created_at` and `updated_at`, and vice
    versa for UI-created documents.
-2. `weave_list` returns a valid JSON object/record in `structuredContent` (passing
+2. `kumonosu_list` returns a valid JSON object/record in `structuredContent` (passing
    `@modelcontextprotocol/client` schema validation), supports cursor pagination and filters by
    `scope`, `workspace_root`, `tag`, `source_type`, `sensitive`, `trash`, `session_id` and `q`.
-3. `weave_show` returns heading-aware `chunks` and masks `content`, `chunks` and list `snippet`
+3. `kumonosu_show` returns heading-aware `chunks` and masks `content`, `chunks` and list `snippet`
    when `sensitive: true` unless `reveal: true` is passed.
 4. Metadata-only updates (`title`, `tags`, `sensitive`, `scope`, `workspace_root`, `source_type`,
    `source_uri`) succeed without re-sending `content` and keep search indexes synchronized.
 5. Redaction (`span`, `[start, end)` and `chunk_id`-targeted) replaces content, removes redacted
    terms from FTS/search, updates chunks and records a `redact` audit entry.
-6. Soft-delete (`session` and `project` scopes) hides documents from default `weave_list` and
-   `weave_search`, surfaces them with `trash: true`, and `restore` returns them to active results.
+6. Soft-delete (`session` and `project` scopes) hides documents from default `kumonosu_list` and
+   `kumonosu_search`, surfaces them with `trash: true`, and `restore` returns them to active results.
 7. All lifecycle actions (`create`, `update`, `read_detail`, `reveal_sensitive`, `redact`,
    `soft_delete`, `restore`) append sanitized entries to the queryable audit log.
 8. Mutations from either CLI or MCP emit a change notification or increment a lightweight revision
@@ -255,12 +255,12 @@ stored-knowledge fields:
 
 ## 7. Resolved Questions
 
-- **Q1 — `weave_list` object wrapper key:** use `{"items": [...], "next_cursor": "..."}` (and
-  `{"sources": [...]}` for legacy `weave_sources`). This also fixes the `v0.14.0` MCP
+- **Q1 — `kumonosu_list` object wrapper key:** use `{"items": [...], "next_cursor": "..."}` (and
+  `{"sources": [...]}` for legacy `kumonosu_sources`). This also fixes the `v0.14.0` MCP
   `structuredContent` array defect in one step.
 - **Q2 — Tool and CLI surface naming:** add dedicated small task-oriented tools and matching CLI
-  subcommands: `weave_update`, `weave_redact`, `weave_delete`, `weave_restore` and
-  `weave_audit_log`, matching [MCP Tool Surface Consolidation](mcp-tool-surface.md).
+  subcommands: `kumonosu_update`, `kumonosu_redact`, `kumonosu_delete`, `kumonosu_restore` and
+  `kumonosu_audit_log`, matching [MCP Tool Surface Consolidation](mcp-tool-surface.md).
 - **Q3 — `store` required fields for UI docs:** keep `type` and `keywords` required in the core OKF
   contract, allowing sensible defaults for UI-note writes (for example `type: "note"`, derived or
   defaulted keywords).
@@ -273,7 +273,7 @@ stored-knowledge fields:
 - **Q6 — SQLite schema migration:** ship as a single additive SQLite schema v16 migration (new
   columns on `documents`, `document_chunks`, `audit_log` table and `revision` counter) documented
   in this spec; no new ADR needed.
-- **Q7 — `weave_store` multi-source/workspace scope:** keep single-bundle SQLite DB as the only
+- **Q7 — `kumonosu_store` multi-source/workspace scope:** keep single-bundle SQLite DB as the only
   write target; `scope` and `workspace_root` are metadata/filter fields rather than enabling full
   `--workspace` write routing.
 

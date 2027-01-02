@@ -19,18 +19,18 @@ status: stable
 
 ## 1. Overview
 
-`weave store` lets an AI client or operator write a Markdown knowledge document directly into the
-persistent Weave index when no source document exists. The caller supplies structured OKF fields and
-a Markdown body; Weave assigns or accepts a logical concept ID, stores the document inline in
+`kumonosu store` lets an AI client or operator write a Markdown knowledge document directly into the
+persistent Kumonosu index when no source document exists. The caller supplies structured OKF fields and
+a Markdown body; Kumonosu assigns or accepts a logical concept ID, stores the document inline in
 SQLite, keeps graph, link, search and keyword indexes current, and can later export it as an
 ordinary OKF bundle.
 
 ```sh
-weave store ~/notes \
+kumonosu store ~/notes \
   --type note --keyword oauth --keyword rotation \
   --title "OAuth token rotation" \
   --content "Rotate signing keys every 30 days." \
-  --db ~/.weave/index.db --json
+  --db ~/.kumonosu/index.db --json
 ```
 
 An inline document has `origin = 'inline'`; every existing file, blob and synthetic document has
@@ -51,23 +51,23 @@ multi-source servers remain read-only.
   bundle directory exists.
 - Update graph, link resolution, full-text search and keyword indexes in the same transaction.
 - Export inline documents in the existing raw and encrypted OKF bundle formats.
-- Expose writes through `weave_store` by default on single-bundle SQLite MCP servers, with `--read-only` as the explicit opt-out.
+- Expose writes through `kumonosu_store` by default on single-bundle SQLite MCP servers, with `--read-only` as the explicit opt-out.
 
 ### Non-Goals
 
 First slice:
 
-- Delete, move or rename of inline documents; `weave mv` refuses inline documents.
-- Workspace, git or multi-source store targets; `weave store` rejects `--workspace` and `--source`,
+- Delete, move or rename of inline documents; `kumonosu mv` refuses inline documents.
+- Workspace, git or multi-source store targets; `kumonosu store` rejects `--workspace` and `--source`,
   and MCP workspace/multi-source servers remain read-only.
 - Arbitrary binary inline blobs; inline documents are always `content_kind = 'document'` and
   `media_type = 'text/markdown'`.
-- Rewriting, creating or deleting files in the source bundle root; only `weave export` writes
+- Rewriting, creating or deleting files in the source bundle root; only `kumonosu export` writes
   materialized files, into its separate `--out` target.
 - Running extensions, enrichers, embedders, tokenizers, project analyzers or per-type frontmatter
-  schemas from `.weave/types` during `store`. Store validates the base OKF profile only.
+  schemas from `.kumonosu/types` during `store`. Store validates the base OKF profile only.
 - Encryption or tokenization at rest for inline bodies; they are stored plaintext in SQLite and only
-  encrypted when exported with `weave export --format encrypted`.
+  encrypted when exported with `kumonosu export --format encrypted`.
 - New MCP resources or changes to existing read tools, resources or default security.
 
 Future extension points: explicit delete, workspace and multi-source write routing, binary inline
@@ -79,7 +79,7 @@ materializing inline documents into a bundle root as a separate explicit operati
 ### 3.1 CLI surface
 
 ```sh
-weave store <bundle-root> \
+kumonosu store <bundle-root> \
   --type <type> --keyword <keyword> [--keyword <keyword> ...] \
   --content <markdown> \
   [--id <id>] [--title <title>] [--description <text>] \
@@ -87,7 +87,7 @@ weave store <bundle-root> \
   [--frontmatter <json>] [--db <file>] [--json]
 ```
 
-- `<bundle-root>` is required and is normalized like `weave ingest` (expanded and cleaned absolute
+- `<bundle-root>` is required and is normalized like `kumonosu ingest` (expanded and cleaned absolute
   path). The directory does not need to exist. If the path exists and is not a directory, the
   command fails with `INVALID_ROOT`, exit `2`.
 - `--type` is required exactly once and must be a non-empty string. Repeating `--type` is
@@ -100,10 +100,10 @@ weave store <bundle-root> \
   each; repeating one is `INVALID_REQUEST`, exit `2`.
 - `--tag` is repeatable and optional; values form the `tags` array in CLI order.
 - `--frontmatter` is a JSON object string for extra frontmatter fields, following §3.4.
-- `--db` selects the persistent database, defaulting to `~/.weave/index.db` under the existing
+- `--db` selects the persistent database, defaulting to `~/.kumonosu/index.db` under the existing
   database and config resolution rules. Store requires persistent SQLite storage: `--no-db` is
   `INVALID_REQUEST`, exit `2`. `--workspace` and `--source` are `INVALID_REQUEST`, exit `2`.
-- `--json` emits one standard `weave.contract/v1` / `weave.cli/v1` envelope whose `result` is a
+- `--json` emits one standard `kumonosu.contract/v1` / `kumonosu.cli/v1` envelope whose `result` is a
   `StoreResult`. Human output prints exactly `stored <id> (created)` or `stored <id> (updated)`.
 - Success exits `0`; errors use the codes and exits in §6.
 
@@ -134,17 +134,17 @@ weave store <bundle-root> \
   - free of backslash and control characters;
   - not ending in `.md` (case-insensitive);
   - not the root ID `index` (which would map to the reserved root `index.md`);
-  - not starting with a reserved first segment: `.weave`, `.git`, `node_modules`, `_code`,
+  - not starting with a reserved first segment: `.kumonosu`, `.git`, `node_modules`, `_code`,
     `_extensions` or `_repo`.
 - Invalid IDs are `INVALID_REQUEST`, exit `2`.
-- When `id` is omitted, Weave generates `knowledge-<slug>-<hash12>` deterministically:
+- When `id` is omitted, Kumonosu generates `knowledge-<slug>-<hash12>` deterministically:
   - **Slug source:** the supplied `title` when it is non-empty after trimming; otherwise `type`.
     Lowercase ASCII `A-Z` to `a-z`, replace every run of characters outside `[a-z0-9]` with one
     `-`, trim leading and trailing `-`, truncate to 48 characters, and trim trailing `-` again.
     If the result is empty, use `note`.
   - **Hash:** encode each field as its decimal UTF-8 byte length, a `:`, then its bytes. The hash is
     the lowercase hex SHA-256 of the UTF-8 bytes of
-    `"weave-store-v1\n" + enc(type) + enc(title) + enc(content)`, where `title` is the supplied
+    `"kumonosu-store-v1\n" + enc(type) + enc(title) + enc(content)`, where `title` is the supplied
     `title` or the empty string when omitted. `hash12` is the first 12 hex characters.
   - The hash uses only `type`, `title` and `content`. Two submissions that differ only in keywords,
     tags, status or extra frontmatter produce the same generated ID and the second updates the
@@ -182,7 +182,7 @@ weave store <bundle-root> \
   existing parser link scanner relative to `<id>.md`, and `related` entries are resolved from
   frontmatter using the existing graph rules.
 - Store validates the base OKF profile only in this slice. Per-type schema files under
-  `.weave/types` are not loaded or evaluated.
+  `.kumonosu/types` are not loaded or evaluated.
 
 ### 3.5 Operation and result contract
 
@@ -209,7 +209,7 @@ type StoreResult struct {
 ```json
 {
   "bundle": "/home/user/notes",
-  "db": "/home/user/.weave/index.db",
+  "db": "/home/user/.kumonosu/index.db",
   "id": "knowledge-oauth-token-rotation-ca25c2e0d6a0",
   "path": "knowledge-oauth-token-rotation-ca25c2e0d6a0.md",
   "origin": "inline",
@@ -226,33 +226,33 @@ type StoreResult struct {
     for inline documents and omitted for file-backed documents so existing goldens stay unchanged;
   - new error code `DOCUMENT_ID_CONFLICT`;
   - `documents.origin` in SQLite schema version 12;
-  - `--read-only` and deprecated `--allow-write` for `weave mcp`, and the `weave_store` MCP tool.
+  - `--read-only` and deprecated `--allow-write` for `kumonosu mcp`, and the `kumonosu_store` MCP tool.
 
 ### 3.6 MCP surface
 
 ```sh
-weave mcp --bundle <path> --db <file> [--read-only] [--stdio | --listen <addr>] [--token <t>]
+kumonosu mcp --bundle <path> --db <file> [--read-only] [--stdio | --listen <addr>] [--token <t>]
 ```
 
-- Bundle MCP startup requires persistent SQLite (`--db`, configured `db` or `WEAVE_DB`), as
+- Bundle MCP startup requires persistent SQLite (`--db`, configured `db` or `KUMONOSU_DB`), as
   specified by [Mandatory SQLite Interface Migration](mandatory-sqlite-interface-migration.md).
   `--workspace` and `--source` multi-source servers remain read-only. The bundle does not need to be
-  indexed at startup; the first `weave_store` call may create its metadata row.
-- Single-bundle servers expose `weave_store` in `tools/list` by default. `--read-only` removes it
-  from `tools/list`; calling `tools/call` with `weave_store` then returns the standard unknown-tool
+  indexed at startup; the first `kumonosu_store` call may create its metadata row.
+- Single-bundle servers expose `kumonosu_store` in `tools/list` by default. `--read-only` removes it
+  from `tools/list`; calling `tools/call` with `kumonosu_store` then returns the standard unknown-tool
   error (`INVALID_REQUEST`, `isError: true`), exactly like any other unknown tool. Workspace and
   multi-source servers also omit the tool.
 - `--allow-write` is accepted as a deprecated compatibility no-op during the transition; it does not
   change default behavior. `--read-only` wins if both flags are supplied.
 - `--read-only` and `--allow-write` are independent of `--allow-sensitive`; none implies another.
-- Write-enabled `tools/list` includes `weave_store` with an object schema for `content`, `type`,
+- Write-enabled `tools/list` includes `kumonosu_store` with an object schema for `content`, `type`,
   `keywords`, `id`, `title`, `description`, `tags`, `status` and `frontmatter` matching §3.2.
   Required properties are `content`, `type` and `keywords`; `keywords` has `minItems: 1`; `status`
   is an enum of `draft`, `stable`, `deprecated`; unknown properties are rejected.
-- `weave_store` never accepts `source`, `path` or `db` arguments. Passing one is `INVALID_REQUEST`.
+- `kumonosu_store` never accepts `source`, `path` or `db` arguments. Passing one is `INVALID_REQUEST`.
 - A successful call returns the same `StoreResult` payload as the CLI envelope's `result`, and
   failures use the same stable error codes in the standard MCP error shape.
-- Concurrent `weave_store` calls are serialized by the SQLite transaction; different IDs both commit
+- Concurrent `kumonosu_store` calls are serialized by the SQLite transaction; different IDs both commit
   and the last committed write for the same inline ID wins, with no partial state visible.
 
 ### 3.7 Storage schema (origin added in version 12)
@@ -275,9 +275,9 @@ ALTER TABLE documents ADD COLUMN origin TEXT NOT NULL DEFAULT 'file';
   to the current `PRAGMA user_version = 15` (origin was added in v12; v13 drops
   `search_vocabulary`, adds partial indexes and delta-varint postings; v14 adds the derived-index
   marker and v15 adds bundle generation for read-cache coherence); a database with a newer version
-  is refused with  `INVALID_REQUEST`, exit `2`. `weave store` creates the database and `~/.weave` (mode `0700`) when
+  is refused with  `INVALID_REQUEST`, exit `2`. `kumonosu store` creates the database and `~/.kumonosu` (mode `0700`) when
   missing.
-- On first store for a bundle absent from `bundles`, Weave creates the bundle metadata row with mode
+- On first store for a bundle absent from `bundles`, Kumonosu creates the bundle metadata row with mode
   `strict`, empty root index `[]`, empty asset filter, empty tokenizer identity, and validation for
   the inline concept. It does not create the bundle root directory.
 - On later stores the existing bundle row keeps its stored mode, asset filter, tokenizer identity
@@ -290,10 +290,10 @@ ALTER TABLE documents ADD COLUMN origin TEXT NOT NULL DEFAULT 'file';
 
 ### 3.8 Export contract
 
-- `weave export <bundle-root> --out <dir> --format raw|encrypted` includes inline documents in the
+- `kumonosu export <bundle-root> --out <dir> --format raw|encrypted` includes inline documents in the
   source bundle loaded from SQLite. It does not require the bundle root directory to exist.
 - Raw export materializes each inline document at `<out>/<id>.md` with its merged frontmatter,
-  `keywords`, link targets untouched, and the exact stored `content` body. `weave-export.json` keeps
+  `keywords`, link targets untouched, and the exact stored `content` body. `kumonosu-export.json` keeps
   its existing shape and `documents` counts inline documents with all other written documents.
 - Re-ingesting a raw export reproduces the inline concepts as ordinary file-backed documents with
   the same IDs, types, keywords, metadata, bodies, links and graph edges.
@@ -342,7 +342,7 @@ or validation change from that attempt remains visible. The source bundle root i
   documents never report missing frontmatter, type or keywords.
 - Reads always use SQLite; every MCP server requires a database. Inline documents are therefore
   visible to all successful reads and resources on the same database.
-- `weave mv` targets a file-backed path. Moving an inline document fails with `INVALID_REQUEST`,
+- `kumonosu mv` targets a file-backed path. Moving an inline document fails with `INVALID_REQUEST`,
   exit `2`, and changes neither files nor the database.
 
 ### 4.3 Sync, ingest and rebuild
@@ -369,7 +369,7 @@ or validation change from that attempt remains visible. The source bundle root i
 
 ### 4.4 Export flow
 
-1. `weave export` loads the bundle from SQLite, including inline documents.
+1. `kumonosu export` loads the bundle from SQLite, including inline documents.
 2. Raw export decrypts any encrypted file-backed bodies as today and writes inline documents as
    plaintext OKF Markdown at `<id>.md`.
 3. Encrypted export seals inline bodies with the export key and writes the `privacy` directive.
@@ -379,7 +379,7 @@ or validation change from that attempt remains visible. The source bundle root i
 ## 5. Data Flow
 
 ```text
-CLI `weave store` / MCP `weave_store` (default on single --bundle + --db; --read-only opt-out)
+CLI `kumonosu store` / MCP `kumonosu_store` (default on single --bundle + --db; --read-only opt-out)
   -> operations store: field, ID, OKF profile and frontmatter validation
   -> SQLite transaction (schema v15)
        bundles row ensure (no directory creation)
@@ -389,7 +389,7 @@ CLI `weave store` / MCP `weave_store` (default on single --bundle + --db; --read
        validation metadata
   -> StoreResult (CLI envelope result or MCP structuredContent)
        ├── persistent reads: parse, list, show, search, graph, backlinks, relate, explain, audit
-       └── weave export --format raw|encrypted -> <out>/<id>.md
+       └── kumonosu export --format raw|encrypted -> <out>/<id>.md
 ```
 
 ## 6. Validation and Errors
@@ -399,7 +399,7 @@ CLI `weave store` / MCP `weave_store` (default on single --bundle + --db; --read
 | Missing/empty `type` or `keywords`; invalid field types, status, tag, ID, flags or frontmatter JSON | `INVALID_REQUEST` | Exit `2`; no write |
 | Reserved frontmatter key or non-object `frontmatter` | `INVALID_REQUEST` | Exit `2`; no write |
 | Content over 1 MiB or extra frontmatter over 64 KiB | `INVALID_REQUEST` | Exit `2`; no write |
-| `--no-db`, `--workspace` or `--source` on `weave store` | `INVALID_REQUEST` | Exit `2`; no write |
+| `--no-db`, `--workspace` or `--source` on `kumonosu store` | `INVALID_REQUEST` | Exit `2`; no write |
 | Explicit or generated ID collides with a file-backed document or an existing `<root>/<id>.md` file | `DOCUMENT_ID_CONFLICT` | Exit `1`; no write, source content untouched |
 | Source file collides with an inline ID during sync, ingest or rebuild | `DOCUMENT_ID_CONFLICT` | Exit `1`; transaction rolled back |
 | `<bundle-root>` exists and is not a directory | `INVALID_ROOT` | Exit `2`; no write |
@@ -407,9 +407,9 @@ CLI `weave store` / MCP `weave_store` (default on single --bundle + --db; --read
 | Database, bundle file or target permission failure | `PERMISSION_DENIED` | Exit `3`; no partial write |
 | SQLite, encode or index write failure | `INTERNAL` | Exit `1`; transaction rolled back |
 | MCP bundle server without persistent `--db` | startup error | Exit `2`; server does not start |
-| MCP `weave_store` called with `--read-only` or on workspace/multi-source servers | `INVALID_REQUEST` | Unknown-tool error with `isError: true` |
+| MCP `kumonosu_store` called with `--read-only` or on workspace/multi-source servers | `INVALID_REQUEST` | Unknown-tool error with `isError: true` |
 | Unknown MCP input property or `source`/`path`/`db` argument | `INVALID_REQUEST` | Tool error, no write |
-| `weave mv` on an inline document | `INVALID_REQUEST` | Exit `2`; no change |
+| `kumonosu mv` on an inline document | `INVALID_REQUEST` | Exit `2`; no change |
 
 Conflict errors include the conflicting `id` and path, and whether the existing row is inline or
 file-backed with its `content_kind`, without changing the existing document.
@@ -446,10 +446,10 @@ file-backed with its `content_kind`, without changing the existing document.
 - Raw export includes inline documents at `<id>.md`, re-ingests to equivalent concepts and links,
   and leaves the bundle root untouched; encrypted export seals inline bodies, keeps frontmatter
   plaintext, and decrypts with the saved key; export works when the source root is missing.
-- `weave mv` refuses inline documents with `INVALID_REQUEST` and changes nothing.
-- Default bundle `tools/list` includes `weave_store`, returns the same result as the CLI, maps
+- `kumonosu mv` refuses inline documents with `INVALID_REQUEST` and changes nothing.
+- Default bundle `tools/list` includes `kumonosu_store`, returns the same result as the CLI, maps
   conflicts to `DOCUMENT_ID_CONFLICT`, and existing read tools/resources are unchanged.
-- `--read-only` omits `weave_store` and `tools/call` returns unknown tool; workspace and
+- `--read-only` omits `kumonosu_store` and `tools/call` returns unknown tool; workspace and
   multi-source servers also omit it; `--allow-write` remains accepted as a deprecated no-op.
 - Bundle MCP startup rejects a missing database; a bundle that is not yet indexed can receive its
   first store.
@@ -457,7 +457,7 @@ file-backed with its `content_kind`, without changing the existing document.
 
 ## 8. Acceptance Criteria
 
-1. `weave store` stores a validated Markdown document from structured fields without a source file
+1. `kumonosu store` stores a validated Markdown document from structured fields without a source file
    or bundle directory and returns its `id` plus created/updated state.
 2. Generated IDs are deterministic under the exact slug and hash rules; explicit IDs upsert inline
    documents in place; source-backed collisions fail with `DOCUMENT_ID_CONFLICT` and never overwrite
@@ -468,7 +468,7 @@ file-backed with its `content_kind`, without changing the existing document.
    indexes, and a failed store rolls back completely.
 5. Raw export materializes inline documents at their logical `<id>.md` paths as re-ingestable OKF;
    encrypted export seals their bodies; store and export never write the source bundle root.
-6. `weave_store` is exposed by default on single-bundle SQLite servers, removed by `--read-only`,
+6. `kumonosu_store` is exposed by default on single-bundle SQLite servers, removed by `--read-only`,
    and unavailable on workspace/multi-source servers; writes stay inline SQLite only and existing
    read tools, resources and security are unchanged.
 7. The full verification gate stays green.

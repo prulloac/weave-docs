@@ -1,6 +1,6 @@
 ---
 type: specification
-title: "Weave Audit Specification"
+title: "Kumonosu Audit Specification"
 description: "CLI command for auditing bundle conformance, graph quality, keyword coverage, index consistency and dangling links."
 tags:
   - "specification"
@@ -14,15 +14,15 @@ generated:
 status: stable
 ---
 
-# Specification: Weave Audit
+# Specification: Kumonosu Audit
 
 ## 1. Overview
 
-`weave audit` evaluates a bundle as a knowledge base, not just as a parser input. It reports
+`kumonosu audit` evaluates a bundle as a knowledge base, not just as a parser input. It reports
 conformance failures and graph-quality issues so the bundle can be fixed in CI or locally.
 
 ```sh
-weave audit <path> [--fail-on error|warning|none] [--verify-keys] [--json] [--no-cache]
+kumonosu audit <path> [--fail-on error|warning|none] [--verify-keys] [--json] [--no-cache]
 ```
 
 ## 2. Goals and Non-Goals
@@ -44,7 +44,7 @@ weave audit <path> [--fail-on error|warning|none] [--verify-keys] [--json] [--no
 ## 3. Command Contract
 
 ```text
-weave audit <path> [--fail-on error|warning|none] [--verify-keys] [--json] [--no-cache]
+kumonosu audit <path> [--fail-on error|warning|none] [--verify-keys] [--json] [--no-cache]
 ```
 
 - `--fail-on` defaults to `error`.
@@ -53,7 +53,7 @@ weave audit <path> [--fail-on error|warning|none] [--verify-keys] [--json] [--no
 - `--permissive` (0.7 ingestion mode) downgrades missing frontmatter/keywords from errors to
   warnings so dirty Markdown trees can be audited without failing. It is delivered with
   [Permissive Ingestion](permissive-ingestion.md), not by the initial audit implementation.
-- `--json` emits one `weave.cli/v1` envelope.
+- `--json` emits one `kumonosu.cli/v1` envelope.
 - Exit codes:
   - `0` — audit completed and no finding met the failure threshold.
   - `1` — findings met the failure threshold.
@@ -158,7 +158,7 @@ No new parser behavior is required.
 ## 6. Human Output
 
 ```text
-weave audit: /notes
+kumonosu audit: /notes
   5 concepts · 5 edges · 1 orphan
   1 missing keywords · 1 broken link
 
@@ -191,7 +191,7 @@ Exit lines:
 
 ## 9. Acceptance Criteria
 
-- `weave audit` reports every finding code above on the relevant fixture.
+- `kumonosu audit` reports every finding code above on the relevant fixture.
 - `--fail-on` changes only the exit code, not the report.
 - JSON reports are stable and schema-validated.
 - No writes occur inside the bundle.

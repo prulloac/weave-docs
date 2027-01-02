@@ -1,7 +1,7 @@
 ---
 type: Concept
 title: "OKF Bundle"
-description: "Portable collection of OKF-compliant Markdown and YAML flat files that serves as the input format for Weave."
+description: "Portable collection of OKF-compliant Markdown and YAML flat files that serves as the input format for Kumonosu."
 tags:
   - "format"
   - "okf"
@@ -20,7 +20,7 @@ status: stable
 
 ## Summary
 
-A portable bundle of OKF-compliant Markdown and YAML flat files. Weave's primary input: the latent structure inside these bundles is what Weave exposes as a traversable graph.
+A portable bundle of OKF-compliant Markdown and YAML flat files. Kumonosu's primary input: the latent structure inside these bundles is what Kumonosu exposes as a traversable graph.
 
 ## Details & Contracts
 
@@ -30,11 +30,11 @@ A portable bundle of OKF-compliant Markdown and YAML flat files. Weave's primary
 | Compliance | Documents follow Open Knowledge Format v0.2 |
 | Graph edges | Expressed via bundle-relative Markdown links (e.g. `[User Table](/tables/users.md)`) |
 | Portability | Static, versionable, transferable without a server |
-| Requirement | OKF: non-empty `type`. Weave profile: additionally a non-empty `keywords` list. Concept id is the file path minus `.md` |
+| Requirement | OKF: non-empty `type`. Kumonosu profile: additionally a non-empty `keywords` list. Concept id is the file path minus `.md` |
 
 ## Related Concepts
 
 - Feeds [Node Graph Engine](node-graph-engine.md)
 - Consumed by [Search Index](search-index.md)
 - Loaded by the Go CLI (the mount concept is retired)
-- Enables [Weave Vision](weave-vision.md)
+- Enables [Kumonosu Vision](kumonosu-vision.md)

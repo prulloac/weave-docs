@@ -18,16 +18,16 @@ status: stable
 ## 1. Overview
 
 Privacy directives let an author declare that specific content must be encrypted, tokenized or
-hashed before it reaches the persistent index. Weave never guesses: there are no regex detectors,
+hashed before it reaches the persistent index. Kumonosu never guesses: there are no regex detectors,
 classifiers or heuristics. If a document declares no directive it is stored as-is.
 
 Scope of this slice:
 
 - Directive syntax in frontmatter and inline HTML comments.
-- Key resolution from the environment and `.weave/security.yaml`.
+- Key resolution from the environment and `.kumonosu/security.yaml`.
 - Built-in `aes-256-gcm` and `hmac-sha256` providers.
 - Storage, FTS indexing and query behavior for each policy.
-- `weave show --decrypt`, `weave audit --verify-keys` and MCP redaction defaults.
+- `kumonosu show --decrypt`, `kumonosu audit --verify-keys` and MCP redaction defaults.
 
 Non-goals:
 
@@ -59,24 +59,24 @@ Inline block directives:
 ```markdown
 The staging bastion is `bastion.internal`.
 
-<!-- weave:encrypt provider="aes-256-gcm" key_id="staging-secrets" -->
+<!-- kumonosu:encrypt provider="aes-256-gcm" key_id="staging-secrets" -->
 Root deployment token: sec_live_994821a8f9
-<!-- /weave:encrypt -->
+<!-- /kumonosu:encrypt -->
 
-<!-- weave:tokenize key_id="tenant-salt" -->
+<!-- kumonosu:tokenize key_id="tenant-salt" -->
 Account ID: internal-client-alpha
-<!-- /weave:tokenize -->
+<!-- /kumonosu:tokenize -->
 
-<!-- weave:hash key_id="audit-digest" -->
+<!-- kumonosu:hash key_id="audit-digest" -->
 Case reference: CR-2026-0042
-<!-- /weave:hash -->
+<!-- /kumonosu:hash -->
 ```
 
 Rules:
 
 - Inline directives use only HTML comments; no other syntax is recognized.
-- Directive names are `weave:encrypt`, `weave:tokenize` and `weave:hash`; closing tags are
-  `<!-- /weave:<name> -->`.
+- Directive names are `kumonosu:encrypt`, `kumonosu:tokenize` and `kumonosu:hash`; closing tags are
+  `<!-- /kumonosu:<name> -->`.
 - Attributes are `provider` and `key_id`, both optional; unquoted attributes are invalid.
 - Directives are recognized only in Markdown prose. They are ignored inside fenced code blocks and
   inside inline code spans.
@@ -90,7 +90,7 @@ Rules:
   encrypted again. Any other combination is `PRIVACY_DIRECTIVE_INVALID`. This flag ships with
   [Bundle Export](bundle-export.md).
 - `ai.send: true` allows an AI extension to receive the unredacted body. Without it, enrichers
-  receive `[redacted]` for protected documents. See [Weave AI Extension](weave-ai-plugin.md).
+  receive `[redacted]` for protected documents. See [Kumonosu AI Extension](kumonosu-ai-plugin.md).
 
 ### 2.2 Contract types
 
@@ -125,7 +125,7 @@ type PrivacyState struct {
 Contract changes:
 
 - `OkfConcept` gains `Privacy *PrivacyDirective json:"privacy,omitempty"`. It records the declared
-  file-level policy; `weave parse` never transforms content.
+  file-level policy; `kumonosu parse` never transforms content.
 - `ShowResult` gains `Privacy *PrivacyState json:"privacy,omitempty"`.
 - New error codes:
 
@@ -156,9 +156,9 @@ const (
   is used when it yields exactly 32 bytes; any other value is hashed with SHA-256. The result is a
   32-byte key.
 - Key resolution order for key id `K`:
-  1. Environment variable `WEAVE_KEY_<NORMALIZED_K>`, where normalization upper-cases and maps every
+  1. Environment variable `KUMONOSU_KEY_<NORMALIZED_K>`, where normalization upper-cases and maps every
      character outside `[A-Z0-9]` to `_`.
-  2. `keys.<K>` in `<bundle-root>/.weave/security.yaml`.
+  2. `keys.<K>` in `<bundle-root>/.kumonosu/security.yaml`.
   3. `keys.<NORMALIZED_K>` in the same file.
   4. Otherwise the key is unavailable.
 - `security.yaml` is parsed with `yaml.v3`; unknown fields are ignored; key values may be scalars or
@@ -238,17 +238,17 @@ privacy_spans_json TEXT DEFAULT '[]'
 
 ### 3.4 Explain
 
-`weave explain` follows the same rules: encrypted documents are absent, tokenized content
+`kumonosu explain` follows the same rules: encrypted documents are absent, tokenized content
 contributes through aliases, and hashed content only matches on an exact digest term.
 
 ### 3.5 CLI
 
 ```sh
-weave ingest <path> [--db <file>] [--strict|--permissive] --json
-weave rebuild <path> [--db <file>] [--strict|--permissive] --json
-weave sync <path> [--db <file>] [--strict|--permissive] --json
-weave show <path> <id|file> [--decrypt] --json
-weave audit <path> [--verify-keys] --json
+kumonosu ingest <path> [--db <file>] [--strict|--permissive] --json
+kumonosu rebuild <path> [--db <file>] [--strict|--permissive] --json
+kumonosu sync <path> [--db <file>] [--strict|--permissive] --json
+kumonosu show <path> <id|file> [--decrypt] --json
+kumonosu audit <path> [--verify-keys] --json
 ```
 
 - Ingest, rebuild and sync apply directives with no extra flag.
@@ -261,12 +261,12 @@ weave audit <path> [--verify-keys] --json
   `privacy.decrypted = false`.
 - `audit --verify-keys` resolves every referenced key and emits one `KEY_UNAVAILABLE` warning per
   `(key_id, concept)` pair. Without the flag the audit reports no key findings.
-- `weave parse` exposes `privacy` declarations and remains plaintext; it never transforms or redacts.
+- `kumonosu parse` exposes `privacy` declarations and remains plaintext; it never transforms or redacts.
 
 ### 3.6 MCP
 
-- MCP `weave_show` returns the same redacted payload as the CLI by default.
-- `weave mcp --allow-sensitive` permits `weave_show` to decrypt encrypted bodies when keys are
+- MCP `kumonosu_show` returns the same redacted payload as the CLI by default.
+- `kumonosu mcp --allow-sensitive` permits `kumonosu_show` to decrypt encrypted bodies when keys are
   available; tokenized and hashed content stays transformed because it is one-way.
 - MCP search and explain exclude encrypted documents exactly like the CLI.
 - Tool results never include key material. `--allow-sensitive` never changes which documents are
@@ -282,7 +282,7 @@ source Markdown
   -> storage/sqlite      documents.privacy_*, FTS rows per policy
   -> engine/search       alias expansion, exclusion rules
   -> engine/operations   show/audit flags
-  -> cmd/weave          ingest, rebuild, sync, show --decrypt, audit --verify-keys
+  -> cmd/kumonosu          ingest, rebuild, sync, show --decrypt, audit --verify-keys
   -> mcp                 redacted show by default, --allow-sensitive opt-in
 ```
 
@@ -323,7 +323,7 @@ Unit and conformance:
 - AES-GCM round-trip, tamper detection and nonce uniqueness.
 - HMAC tokenize/hash determinism for the same key id.
 - Inline transform preserves surrounding prose and paragraph order.
-- `privacy` declarations appear in `weave parse` without transformation.
+- `privacy` declarations appear in `kumonosu parse` without transformation.
 
 Storage and search:
 
@@ -339,7 +339,7 @@ CLI and MCP:
 
 - `show` redacts by default; `--decrypt` restores the body; both emit the documented JSON.
 - `audit --verify-keys` emits one `KEY_UNAVAILABLE` per missing `(key_id, concept)`.
-- `weave mcp --allow-sensitive` decrypts only for `weave_show`.
+- `kumonosu mcp --allow-sensitive` decrypts only for `kumonosu_show`.
 - Exit codes `2`, `1` and `3` for the documented cases.
 - No plaintext leaks in fixtures or test logs.
 
@@ -351,13 +351,13 @@ encrypted documents are excluded before scoring.
 
 - Authors can declare `encrypt`, `tokenize` or `hash` in frontmatter or inline HTML comments, and
   invalid directives produce stable warnings instead of silent transformation.
-- Keys resolve from `WEAVE_KEY_*` and `.weave/security.yaml`; key material never reaches storage,
+- Keys resolve from `KUMONOSU_KEY_*` and `.kumonosu/security.yaml`; key material never reaches storage,
   JSON output or logs.
 - Encrypted bodies are stored as AES-256-GCM ciphertext and never expose plaintext through storage,
   FTS, CLI or MCP without `--decrypt` or `--allow-sensitive`.
 - Tokenized content remains searchable through deterministic aliases; hashed content matches only
   exact digests; neither matches fuzzily.
-- `weave show --decrypt` and `weave audit --verify-keys` behave as specified with exit code `3` on
+- `kumonosu show --decrypt` and `kumonosu audit --verify-keys` behave as specified with exit code `3` on
   key or decryption failure.
 - Rebuild and sync are deterministic, and removing a directive restores plaintext storage.
 - The full verification gate stays green.
@@ -369,7 +369,7 @@ encrypted documents are excluded before scoring.
 - [Storage & Sync](storage-and-sync.md)
 - [Keyword + Fuzzy Search](keyword-fuzzy-search.md)
 - [BM25 Ranking](bm25-ranking.md)
-- [Weave Explain](weave-explain.md)
-- [Weave Audit](weave-audit.md)
+- [Kumonosu Explain](kumonosu-explain.md)
+- [Kumonosu Audit](kumonosu-audit.md)
 - [MCP Server](mcp-server.md)
 - [ROADMAP](../ROADMAP.md)

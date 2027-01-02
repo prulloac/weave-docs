@@ -25,7 +25,7 @@ Accepted on 2026-11-06. It builds on
 
 ## Context
 
-The MCP server is currently bundle-bound: `weave mcp --bundle <path>` snapshots its sources at
+The MCP server is currently bundle-bound: `kumonosu mcp --bundle <path>` snapshots its sources at
 startup and never changes them. Adding a bundle means restarting the process (or changing the
 OpenCode configuration that launches it). `--watch` keeps the index current but only watches the
 primary bundle root, and additional `--source` roots are not watched at all.
@@ -43,8 +43,8 @@ a server can serve and re-reconcile without restarting.
 | ID | Decision |
 | --- | --- |
 | D1 | A **workspace** is the durable unit: a manifest of named sources plus an index database |
-| D2 | `weave.workspace.yaml` is the declarative source of truth; the SQLite index holds a derived source registry |
-| D3 | `weave mcp --workspace` becomes the primary MCP mode; the server is a read-only view |
+| D2 | `kumonosu.workspace.yaml` is the declarative source of truth; the SQLite index holds a derived source registry |
+| D3 | `kumonosu mcp --workspace` becomes the primary MCP mode; the server is a read-only view |
 | D4 | Registry membership is mutated only by the CLI or by manifest edits; the MCP watch reconciler updates derived index/status state |
 | D5 | The server re-reconciles sources at runtime when the manifest changes, without a restart |
 | D6 | Sources have a lifecycle status; only `active` sources are served |
@@ -58,13 +58,13 @@ a server can serve and re-reconcile without restarting.
 ### Decision
 
 Introduce a workspace as a named set of sources and one index database. It is represented by a
-manifest file, `weave.workspace.yaml`, at the workspace root:
+manifest file, `kumonosu.workspace.yaml`, at the workspace root:
 
 ```yaml
 version: 1
-index: ~/.weave/workspaces/project.db
+index: ~/.kumonosu/workspaces/project.db
 sources:
-  docs: ../weave-docs
+  docs: ../kumonosu-docs
   notes: ~/notes
 ```
 
@@ -86,11 +86,11 @@ content hash — survives restarts and is visible to every transport.
 Declarative files are reviewable and versionable; the persisted registry gives processes a stable,
 concurrent view without re-parsing the manifest on every call.
 
-## D3 — `weave mcp --workspace` is the primary mode
+## D3 — `kumonosu mcp --workspace` is the primary mode
 
 ### Decision
 
-`weave mcp --workspace <dir|file>` reads the manifest and the index, serves all active sources, and
+`kumonosu mcp --workspace <dir|file>` reads the manifest and the index, serves all active sources, and
 remains read-only. `--bundle`/`--source` are retained for one-off or embedded use but are no longer
 the default server shape.
 
@@ -103,7 +103,7 @@ concern and dynamic loading follows from re-reconciliation rather than a special
 
 ### Decision
 
-Registry membership changes only through `weave source add|remove|list`, `weave workspace init|show`,
+Registry membership changes only through `kumonosu source add|remove|list`, `kumonosu workspace init|show`,
 or a manual manifest edit. MCP exposes no tool that adds, removes or rewrites sources. When
 `--watch` is enabled the reconciler persists derived source/index status while applying the
 declarative manifest; it never accepts a client-supplied path.
@@ -153,7 +153,7 @@ wants. `degraded` preserves availability with a clear signal.
 ### Decision
 
 An index database has a single writer at a time, enforced by an advisory lock next to the database
-plus SQLite WAL. `weave mcp --workspace --watch` acquires the writer role at startup; if another
+plus SQLite WAL. `kumonosu mcp --workspace --watch` acquires the writer role at startup; if another
 writer holds the lock it exits `1` with `INDEX_LOCKED` rather than silently degrading. Non-watch MCP
 servers are readers and are not blocked by the writer lock.
 
@@ -178,7 +178,7 @@ Preserves today's one-shot usage and keeps goldens and existing tests valid.
 
 ### Decision
 
-Aliases match `[a-z0-9][a-z0-9-]*`; `contract`, `weave` and `workspace` are reserved. Relative paths
+Aliases match `[a-z0-9][a-z0-9-]*`; `contract`, `kumonosu` and `workspace` are reserved. Relative paths
 resolve against the manifest directory; `~` expands; roots normalize to absolute paths. Duplicate
 aliases or the same path under two aliases are invalid.
 
@@ -190,8 +190,8 @@ Reuses the vocabulary and rules already established in the Multi Bundle Sources 
 
 ### Decision
 
-MCP tool `source` arguments and `weave://source/<alias>/...` resources resolve against persisted
-aliases. A `weave://workspace/sources` resource exposes the registry. Removed sources disappear from
+MCP tool `source` arguments and `kumonosu://source/<alias>/...` resources resolve against persisted
+aliases. A `kumonosu://workspace/sources` resource exposes the registry. Removed sources disappear from
 resource listings immediately.
 
 ### Rationale
@@ -203,8 +203,8 @@ CLI, MCP and resources consistent.
 
 - A workspace manifest and a `sources` table (schema v8) are added; existing databases migrate
   without data loss.
-- `weave workspace` and `weave source` commands are added.
-- `weave mcp` gains `--workspace` and runtime re-reconciliation; `--bundle`/`--source` remain.
+- `kumonosu workspace` and `kumonosu source` commands are added.
+- `kumonosu mcp` gains `--workspace` and runtime re-reconciliation; `--bundle`/`--source` remain.
 - Watch must cover every active source, not only the primary root.
 - Multiple MCP clients can share one workspace and index; writer election prevents corruption.
 - The Multi Bundle Sources, MCP Server, Watch Mode and Storage & Sync specifications, the roadmap and

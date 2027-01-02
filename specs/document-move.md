@@ -13,7 +13,7 @@ status: stable
 
 ## 1. Overview
 
-`weave mv` moves or renames one document inside a bundle and repairs the references that name its old
+`kumonosu mv` moves or renames one document inside a bundle and repairs the references that name its old
 path, so a rename does not leave broken links or dangling graph edges. It is the only command that
 writes bundle content besides ingest-adjacent metadata. The decision is
 [ADR 0019](../architecture/adr/0019-document-move-with-link-rewriting.md).
@@ -23,7 +23,7 @@ writes bundle content besides ingest-adjacent metadata. The decision is
 ### 2.1 Syntax
 
 ```sh
-weave mv <bundle> <old-path> <new-path> [--dry-run] [--json]
+kumonosu mv <bundle> <old-path> <new-path> [--dry-run] [--json]
 ```
 
 - Both paths are bundle-relative POSIX paths and must end in `.md`.

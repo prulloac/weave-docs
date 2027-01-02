@@ -19,7 +19,7 @@ status: stable
 ## 1. Overview
 
 Privacy directives already control storage and search: encrypted documents are excluded from ranking,
-tokenized and hashed content is irreversible, and `weave_show --decrypt` restores encrypted bodies.
+tokenized and hashed content is irreversible, and `kumonosu_show --decrypt` restores encrypted bodies.
 This slice defines the MCP boundary for that content.
 
 MCP servers are usually long-lived and shared by an agent runtime, so sensitive access is a
@@ -27,8 +27,8 @@ MCP servers are usually long-lived and shared by an agent runtime, so sensitive 
 startup.
 
 ```sh
-weave mcp --bundle ~/notes --db ~/.weave/index.db                 # redacted default
-weave mcp --bundle ~/notes --db ~/.weave/index.db --allow-sensitive
+kumonosu mcp --bundle ~/notes --db ~/.kumonosu/index.db                 # redacted default
+kumonosu mcp --bundle ~/notes --db ~/.kumonosu/index.db --allow-sensitive
 ```
 
 Non-goals:
@@ -43,14 +43,14 @@ Non-goals:
 
 ### 2.1 Policy states
 
-| State | Flag | `weave_show` body | Concept resources | Search inclusion |
+| State | Flag | `kumonosu_show` body | Concept resources | Search inclusion |
 | --- | --- | --- | --- | --- |
 | `redact` (default) | none | `body: ""`, `privacy.redacted: true` for encrypted | same as show | encrypted documents absent |
 | `allow` | `--allow-sensitive` | decrypted when keys resolve | same as show | unchanged; encrypted still absent |
 
 - `--allow-sensitive` is parsed once at startup and applies to every tool call and resource read.
 - There is no tool argument to enable or disable sensitive access.
-- `weave://contract` (and legacy `weave_contract` alias) and non-data tools are unaffected.
+- `kumonosu://contract` (and legacy `kumonosu_contract` alias) and non-data tools are unaffected.
 
 ### 2.2 Per-content behavior
 
@@ -70,8 +70,8 @@ Non-goals:
 
 ### 2.3 Tools
 
-- `weave_show` and `weave_graph` keep their shapes; `weave_show` gains the policy behavior above.
-- `weave_audit` gains an optional `verify_keys` boolean:
+- `kumonosu_show` and `kumonosu_graph` keep their shapes; `kumonosu_show` gains the policy behavior above.
+- `kumonosu_audit` gains an optional `verify_keys` boolean:
   - `false` (default): no key findings.
   - `true`: resolves every directive key and reports `KEY_UNAVAILABLE` warnings with concept and
     key id. Key material is never returned.
@@ -80,13 +80,13 @@ Non-goals:
   - `PRIVACY_KEY_UNAVAILABLE` when decryption is requested but the key is missing.
   - `PRIVACY_DECRYPT_FAILED` when the ciphertext fails authentication.
 - A failed decryption is an error result (`isError: true`); it never returns partial plaintext.
-- `--allow-sensitive` does not change `weave_search`, `weave_explain`, `weave_list` or
-  `weave_graph` payloads beyond `source` fields.
+- `--allow-sensitive` does not change `kumonosu_search`, `kumonosu_explain`, `kumonosu_list` or
+  `kumonosu_graph` payloads beyond `source` fields.
 
 ### 2.4 Resources
 
-- `weave://concept/{id}` and `weave://source/{source}/concept/{id}` honor the server policy exactly
-  like `weave_show`.
+- `kumonosu://concept/{id}` and `kumonosu://source/{source}/concept/{id}` honor the server policy exactly
+  like `kumonosu_show`.
 - Bundle index/stats resources never include bodies and are unaffected.
 - Graph-neighborhood resources carry metadata and edges, never bodies.
 - Unknown or unavailable keys produce a resource read error; no partial content.
@@ -145,7 +145,7 @@ MCP client
 - Search and explain still exclude encrypted documents in allow mode.
 - Missing key and tampered ciphertext produce stable error codes; no partial plaintext.
 - Tokenized/hashed bodies remain aliases in both modes and never leak plaintext into snippets.
-- `weave_audit` `verify_keys` toggles `KEY_UNAVAILABLE` findings.
+- `kumonosu_audit` `verify_keys` toggles `KEY_UNAVAILABLE` findings.
 - Metadata (`list`, `backlinks`, `relate`, `graph`) unchanged.
 - Multi-source: policy applies to every source and source-scoped resources.
 - No key material or bodies in logs or error messages.
@@ -165,5 +165,5 @@ MCP client
 - [MCP Server](mcp-server.md)
 - [Privacy Directives](privacy-directives.md)
 - [Multiple Bundle Sources](multi-bundle.md)
-- [Weave Audit](weave-audit.md)
+- [Kumonosu Audit](kumonosu-audit.md)
 - [ROADMAP](../ROADMAP.md)

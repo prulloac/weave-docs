@@ -27,13 +27,13 @@ index, and changing it requires a rebuild. The decision and its rationale are in
 ### 2.1 Selection
 
 ```sh
-weave ingest  <path> --db <db> --tokenizer <name> --json
-weave rebuild <path> --db <db> --tokenizer <name> --json
-weave sync    <path> --db <db> --tokenizer <name> --json
-weave search  <path> "<query>" --tokenizer <name> --json
+kumonosu ingest  <path> --db <db> --tokenizer <name> --json
+kumonosu rebuild <path> --db <db> --tokenizer <name> --json
+kumonosu sync    <path> --db <db> --tokenizer <name> --json
+kumonosu search  <path> "<query>" --tokenizer <name> --json
 ```
 
-- `--tokenizer` names one `weave-<name>` extension whose manifest declares the `tokenizer` role.
+- `--tokenizer` names one `kumonosu-<name>` extension whose manifest declares the `tokenizer` role.
 - Without `--tokenizer`, the built-in tokenizer runs and output is byte-identical to today.
 - A tokenizer is never selected implicitly from a bundle or manifest.
 - A search must use the tokenizer identity recorded in the index; there is no transient/no-DB search.
@@ -42,7 +42,7 @@ weave search  <path> "<query>" --tokenizer <name> --json
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "type": "tokenizer_request",
   "text": "Tokenization normalizes text",
   "language": "en",
@@ -62,7 +62,7 @@ weave search  <path> "<query>" --tokenizer <name> --json
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "type": "tokenizer_response",
   "terms": ["token", "normal", "text"],
   "expansions": {"token": ["tokenize", "tokenization"]}
@@ -78,7 +78,7 @@ weave search  <path> "<query>" --tokenizer <name> --json
 
 The index metadata records `tokenizer_name`, `tokenizer_version` and, when the manifest supplies it,
 `tokenizer_cache_key`. Opening an index with a different identity is `TOKENIZER_CHANGED`, exit `1`,
-with a hint naming `weave rebuild <path> --tokenizer <name>`.
+with a hint naming `kumonosu rebuild <path> --tokenizer <name>`.
 
 - A persistent search uses the recorded tokenizer regardless of the flag.
 - Passing `--tokenizer` with a different name is `TOKENIZER_CHANGED`.

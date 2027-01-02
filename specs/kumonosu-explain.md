@@ -1,6 +1,6 @@
 ---
 type: specification
-title: "Weave Explain Specification"
+title: "Kumonosu Explain Specification"
 description: "CLI command that explains why a document matched and ranked in a keyword, fuzzy or hybrid search."
 tags:
   - "specification"
@@ -13,11 +13,11 @@ generated:
 status: stable
 ---
 
-# Specification: Weave Explain
+# Specification: Kumonosu Explain
 
 ## 1. Overview
 
-`weave explain` exposes the scoring behind a search result. It answers:
+`kumonosu explain` exposes the scoring behind a search result. It answers:
 
 - Which keywords matched?
 - Which fields matched, and how strongly?
@@ -25,7 +25,7 @@ status: stable
 - Why did this document rank where it did?
 
 ```sh
-weave explain <path> <query> [--id <id>] [--mode hybrid|keyword|fuzzy|bm25] [--top-k <n>] [--json]
+kumonosu explain <path> <query> [--id <id>] [--mode hybrid|keyword|fuzzy|bm25] [--top-k <n>] [--json]
 ```
 
 ## 2. Goals and Non-Goals
@@ -47,7 +47,7 @@ weave explain <path> <query> [--id <id>] [--mode hybrid|keyword|fuzzy|bm25] [--t
 ## 3. Command Contract
 
 ```text
-weave explain <path> <query> [--id <id>] [--mode hybrid|keyword|fuzzy|bm25] [--top-k <n>] [--json] [--no-cache]
+kumonosu explain <path> <query> [--id <id>] [--mode hybrid|keyword|fuzzy|bm25] [--top-k <n>] [--json] [--no-cache]
 ```
 
 - `--id` selects the concept to explain.
@@ -56,7 +56,7 @@ weave explain <path> <query> [--id <id>] [--mode hybrid|keyword|fuzzy|bm25] [--t
 - `--top-k` defaults to 10; valid `1..100`.
 - Every mode reads persistent SQLite storage; there is no transient/no-DB fallback.
 - Default/omitted mode and explicit `hybrid` explain the keyword + normalized BM25 + fuzzy score
-  with the same weights as `weave search`.
+  with the same weights as `kumonosu search`.
 - Exit codes:
   - `0` — explanation produced.
   - `1` — no result to explain (`--id` not found and no matches, or empty query).
@@ -131,13 +131,13 @@ weave explain <path> <query> [--id <id>] [--mode hybrid|keyword|fuzzy|bm25] [--t
 
 - `rank` is 1-based in the selected mode’s top-K; `0` when the document is outside the top-K.
 - `found` is true when the id exists in the bundle, even if it has no match.
-- Component scores use the same rounding as `weave search`.
+- Component scores use the same rounding as `kumonosu search`.
 - `matched_keywords` are original keyword values.
 - `tokens` lists per-query-token evidence.
 - `fields` lists per-field fuzzy scores and weighted contributions.
 - `snippet` is present only when the body contributes a match.
 - `lexical` is present for `--mode bm25` and persistent `--mode hybrid`.
-- `lexical.raw_score` and `lexical.score` match `weave search --mode bm25`.
+- `lexical.raw_score` and `lexical.score` match `kumonosu search --mode bm25`.
 - `lexical.tokens` reports each positive query term and whether it matched.
 - `matched_fields` lists the FTS fields that matched.
 - `hybrid.keyword_weight` is `0.20`, `lexical_weight` is `0.40` and `fuzzy_weight` is `0.40` for
@@ -204,7 +204,7 @@ lexical  3.420  normalized 1.000
 
 ## 9. Acceptance Criteria
 
-- Explanation values match `weave search` scores exactly.
+- Explanation values match `kumonosu search` scores exactly.
 - Every score component is traceable to matched tokens/fields.
 - Unknown ids produce `CONCEPT_NOT_FOUND`.
 - `rank: 0` is used for known ids outside top-K.
@@ -213,7 +213,7 @@ lexical  3.420  normalized 1.000
 ## Related Documents
 
 - [Keyword + Fuzzy Search spec](keyword-fuzzy-search.md)
-- [Weave Relate spec](weave-relate.md)
+- [Kumonosu Relate spec](kumonosu-relate.md)
 - [CLI layer](../architecture/layers/cli-go.md)
 - [Integration contracts](../architecture/integration/contracts.md)
 - [ROADMAP](../ROADMAP.md)

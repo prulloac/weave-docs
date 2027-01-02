@@ -16,7 +16,7 @@ status: draft
 ## 1. Overview
 
 The MCP server previously exposed ten read-only tools plus opt-in
-`weave_store`. Several tools overlapped or exposed catalog data that is already
+`kumonosu_store`. Several tools overlapped or exposed catalog data that is already
 available through MCP resources. This contract defines the smaller
 task-oriented tool surface now advertised by the server: task verbs stay as
 tools, static/catalog data moves to resources, graph questions consolidate into
@@ -58,37 +58,37 @@ The target bundle/workspace MCP surface is:
 
 | Tool | Role | Replaces / notes |
 | --- | --- | --- |
-| `weave_search` | Search the persisted snapshot; default hybrid; filters/top-K/source | Stays; `explain` remains a separate debug tool or an optional search evidence mode (H2) |
-| `weave_explain` | Explain ranking evidence for a search result | Stays as explicit debugging tool; description must say “use only to inspect ranking”, not primary search |
-| `weave_show` | Read one concept/blob including links, backlinks, privacy metadata and blob URI | Stays; covers backlinks data already returned by show |
-| `weave_list` | Browse/filter metadata without a query | Stays |
-| `weave_graph` | Graph navigation with `operation`: `neighbors` (relate), `path` (shortest path) or `backlinks` | Consolidates `weave_relate`, `weave_path`, `weave_backlinks` |
-| `weave_audit` | Conformance, link, schema and quality findings | Stays |
-| `weave_store` | Inline knowledge write; default per ADR 0023 | Stays |
+| `kumonosu_search` | Search the persisted snapshot; default hybrid; filters/top-K/source | Stays; `explain` remains a separate debug tool or an optional search evidence mode (H2) |
+| `kumonosu_explain` | Explain ranking evidence for a search result | Stays as explicit debugging tool; description must say “use only to inspect ranking”, not primary search |
+| `kumonosu_show` | Read one concept/blob including links, backlinks, privacy metadata and blob URI | Stays; covers backlinks data already returned by show |
+| `kumonosu_list` | Browse/filter metadata without a query | Stays |
+| `kumonosu_graph` | Graph navigation with `operation`: `neighbors` (relate), `path` (shortest path) or `backlinks` | Consolidates `kumonosu_relate`, `kumonosu_path`, `kumonosu_backlinks` |
+| `kumonosu_audit` | Conformance, link, schema and quality findings | Stays |
+| `kumonosu_store` | Inline knowledge write; default per ADR 0023 | Stays |
 
 Target read count: **six tools** (`search`, `explain`, `show`, `list`, `graph`,
-`audit`) plus the default `weave_store` write tool. `weave_explain` may be folded
-into `weave_search` as an optional evidence mode after evaluation (open question
+`audit`) plus the default `kumonosu_store` write tool. `kumonosu_explain` may be folded
+into `kumonosu_search` as an optional evidence mode after evaluation (open question
 H2); if folded, the read count becomes five.
 
 ### 3.2 Resources replace catalog tools
 
-- `weave_sources` is removed from `tools/list`; agents use the
-  `weave://workspace/sources` resource and bundle/workspace stats resources.
-  `weave://workspace/sources` is available in bundle, multi-source and workspace
+- `kumonosu_sources` is removed from `tools/list`; agents use the
+  `kumonosu://workspace/sources` resource and bundle/workspace stats resources.
+  `kumonosu://workspace/sources` is available in bundle, multi-source and workspace
   modes; a plain single-bundle server returns `[]`, while `--source`
   multi-source servers return their source entries.
-- `weave_contract` is removed from `tools/list`; the read-only
-  `weave://contract` resource returns `ContractInfo` in bundle and workspace
+- `kumonosu_contract` is removed from `tools/list`; the read-only
+  `kumonosu://contract` resource returns `ContractInfo` in bundle and workspace
   modes, and bundle/workspace index/stats resources remain.
-- Existing resources remain: `weave://bundle/{index,stats}`,
-  `weave://workspace/{sources,concepts,stats}`, `weave://concept/{id}`,
-  `weave://blob/{id}`, `weave://graph/neighborhood/{id}`,
-  `weave://extension/{name}/{key}`, and source-scoped templates.
+- Existing resources remain: `kumonosu://bundle/{index,stats}`,
+  `kumonosu://workspace/{sources,concepts,stats}`, `kumonosu://concept/{id}`,
+  `kumonosu://blob/{id}`, `kumonosu://graph/neighborhood/{id}`,
+  `kumonosu://extension/{name}/{key}`, and source-scoped templates.
 
-### 3.3 `weave_graph` contract
+### 3.3 `kumonosu_graph` contract
 
-`weave_graph` accepts:
+`kumonosu_graph` accepts:
 
 - `operation`: `neighbors` (default), `path` or `backlinks` (required enum);
 - `id` for `neighbors`/`backlinks`; `from` and `to` for `path`;
@@ -105,9 +105,9 @@ with a targeted message.
 ### 3.4 Compatibility and migration
 
 - During transition, legacy tools remain callable as deprecated aliases but are
-  not advertised in `tools/list` (`weave_relate`/`weave_path`/`weave_backlinks`
-  → `weave_graph`; `weave_sources` → `weave://workspace/sources`;
-  `weave_contract` → `weave://contract`). Docs name the replacements.
+  not advertised in `tools/list` (`kumonosu_relate`/`kumonosu_path`/`kumonosu_backlinks`
+  → `kumonosu_graph`; `kumonosu_sources` → `kumonosu://workspace/sources`;
+  `kumonosu_contract` → `kumonosu://contract`). Docs name the replacements.
 - New tools/resources land first; legacy removal happens only after the
   evaluation criteria in §3.5 pass and a release note announces removal.
 - Tool descriptions include “use when / do not use / returns / example” and the
@@ -136,18 +136,18 @@ tool-selection evaluation remains pending before complete alias removal.
 
 ## Ownership
 
-Product paths are relative to the `weave` repository; documentation changes in
-`weave-docs` are controller-owned.
+Product paths are relative to the `kumonosu` repository; documentation changes in
+`kumonosu-docs` are controller-owned.
 
 | Slice | Paths | Symbols | Notes |
 | --- | --- | --- | --- |
-| `mcp-graph-tool` | `mcp/**` | `weave_graph` descriptor/dispatch, resource `weave://contract` | `serialized: after ADR 0023 default-write slice` |
+| `mcp-graph-tool` | `mcp/**` | `kumonosu_graph` descriptor/dispatch, resource `kumonosu://contract` | `serialized: after ADR 0023 default-write slice` |
 | `mcp-aliases` | `mcp/**` | legacy tool descriptions/aliases, removal tests | `serialized: after evaluation` |
-| `eval-tools` | `docs/**`, `cmd/bench/**` | agent tool-selection eval scenarios and reports | `serialized: evaluation artifacts; controller owns weave-docs` |
+| `eval-tools` | `docs/**`, `cmd/bench/**` | agent tool-selection eval scenarios and reports | `serialized: evaluation artifacts; controller owns kumonosu-docs` |
 
 ## Design
 
-- Keep the operations layer unchanged: `weave_graph` dispatches to the existing
+- Keep the operations layer unchanged: `kumonosu_graph` dispatches to the existing
   `relate`, `path` and `backlinks` operations; resources read the same persisted
   SQLite snapshot as tools.
 - Prefer task verbs over resource-specific verbs. Catalog/static data belongs in
@@ -162,9 +162,9 @@ Product paths are relative to the `weave` repository; documentation changes in
 
 ## Testing
 
-- `weave_graph` covers neighbors, path and backlinks with existing payload
+- `kumonosu_graph` covers neighbors, path and backlinks with existing payload
   parity and targeted invalid-combination errors.
-- Resources `weave://contract` and workspace sources/stats return the same data
+- Resources `kumonosu://contract` and workspace sources/stats return the same data
   as the removed tools; single-bundle behavior is defined and tested.
 - Legacy aliases remain callable and produce identical results during the
   transition; removal tests run only after evaluation.
@@ -175,12 +175,12 @@ Product paths are relative to the `weave` repository; documentation changes in
 
 ## Acceptance Criteria
 
-1. Target surface exposes `weave_search`, `weave_explain` (unless folded by H2),
-   `weave_show`, `weave_list`, `weave_graph`, `weave_audit` and default
-   `weave_store`.
-2. `weave_sources` and `weave_contract` catalog data is available through
+1. Target surface exposes `kumonosu_search`, `kumonosu_explain` (unless folded by H2),
+   `kumonosu_show`, `kumonosu_list`, `kumonosu_graph`, `kumonosu_audit` and default
+   `kumonosu_store`.
+2. `kumonosu_sources` and `kumonosu_contract` catalog data is available through
    resources, and legacy tools remain as documented aliases until evaluated.
-3. `weave_graph` consolidates relate/path/backlinks with equivalent payloads
+3. `kumonosu_graph` consolidates relate/path/backlinks with equivalent payloads
    and clear validation.
 4. Tool descriptions and skills clearly guide agents to the correct tool.
 5. Evaluation evidence shows no regression in task success and improvement or
@@ -191,9 +191,9 @@ Product paths are relative to the `weave` repository; documentation changes in
 
 - **H1 — graph payload shape:** preserve existing `RelateResult`, `PathResult`
   and `BacklinksResult` payloads as-is; no wrapper or discriminator was added.
-- **H2 — explain folding:** `weave_explain` remains a separate debugging tool
+- **H2 — explain folding:** `kumonosu_explain` remains a separate debugging tool
   with explicit “use only to inspect ranking” guidance.
-- **H3 — non-workspace sources resource:** `weave://workspace/sources` serves
+- **H3 — non-workspace sources resource:** `kumonosu://workspace/sources` serves
   bundle, multi-source and workspace views (`[]` for a plain bundle).
 - **H4 — deprecation window:** legacy aliases remain callable but hidden from
   discovery through the transition; removal waits for agent tool-selection

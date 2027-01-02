@@ -1,7 +1,7 @@
 ---
 type: specification
-title: "Weave MCP Server Specification"
-description: "Roadmap and contract for exposing Weave's search, relate, explain and audit operations as an MCP server over TCP."
+title: "Kumonosu MCP Server Specification"
+description: "Roadmap and contract for exposing Kumonosu's search, relate, explain and audit operations as an MCP server over TCP."
 tags:
   - "specification"
   - "mcp"
@@ -14,17 +14,17 @@ generated:
 status: stable
 ---
 
-# Specification: Weave MCP Server
+# Specification: Kumonosu MCP Server
 
 ## 1. Overview
 
-The MCP server exposes Weave to agents through the Model Context Protocol. It wraps the existing
+The MCP server exposes Kumonosu to agents through the Model Context Protocol. It wraps the existing
 transport-neutral operations layer; it does not reimplement parsing, graph or search.
 
 ```text
 engine/operations
-   ├── cmd/weave     (CLI)
-   └── weave mcp     (stdio/TCP)
+   ├── cmd/kumonosu     (CLI)
+   └── kumonosu mcp     (stdio/TCP)
 ```
 
 The server supports **stdio** for local clients and **TCP** for explicit operator-started service.
@@ -47,7 +47,7 @@ persistent SQLite store; there is no in-memory server mode.
 
 - Remote multi-tenant hosting.
 - Markdown file writes or workspace/multi-source write routing; single-bundle servers expose
-  inline SQLite writes (`weave_store`) by default, with `--read-only` as the opt-out (see
+  inline SQLite writes (`kumonosu_store`) by default, with `--read-only` as the opt-out (see
   [Stored Knowledge](stored-knowledge.md) and [MCP Default Write Access](mcp-default-write.md)).
 - Arbitrary filesystem access per request.
 - An HTTP REST API.
@@ -57,8 +57,8 @@ persistent SQLite store; there is no in-memory server mode.
 ## 3. Process Model
 
 ```sh
-weave mcp --bundle <path> [--source <alias=path> ...] [--db <file>] [--watch] [--listen 127.0.0.1:7331] [--token <token>] [--top-k-default 10] [--allow-sensitive] [--read-only]
-weave mcp --workspace <dir|file> [--db <file>] [--watch] [--listen 127.0.0.1:7331] [--token <token>] [--top-k-default 10] [--allow-sensitive]
+kumonosu mcp --bundle <path> [--source <alias=path> ...] [--db <file>] [--watch] [--listen 127.0.0.1:7331] [--token <token>] [--top-k-default 10] [--allow-sensitive] [--read-only]
+kumonosu mcp --workspace <dir|file> [--db <file>] [--watch] [--listen 127.0.0.1:7331] [--token <token>] [--top-k-default 10] [--allow-sensitive]
 ```
 
 - `--bundle` is required unless `--workspace` is used; it is the primary source.
@@ -66,13 +66,13 @@ weave mcp --workspace <dir|file> [--db <file>] [--watch] [--listen 127.0.0.1:733
 - `--listen` defaults to `127.0.0.1:7331`.
 - `--token` is required for non-loopback binding. For loopback, a token is optional but recommended.
 - `--db` selects the persistent SQLite database. Bundle mode requires `--db`, configured `db` or
-  `WEAVE_DB` (the built-in default does not implicitly enable MCP persistence); workspace mode uses
+  `KUMONOSU_DB` (the built-in default does not implicitly enable MCP persistence); workspace mode uses
   the manifest index unless `--db` overrides it. There is no in-memory mode.
 - `--watch` requires `--db` in bundle mode; it starts the polling watcher and keeps the database
   current.
-- `--allow-sensitive` enables server-wide decryption for `weave_show`, concept resources and
-  `weave_audit --verify-keys` findings; see [MCP Sensitive Access](mcp-sensitive.md).
-- Single-bundle servers expose `weave_store` by default. `--read-only` omits it from `tools/list`
+- `--allow-sensitive` enables server-wide decryption for `kumonosu_show`, concept resources and
+  `kumonosu_audit --verify-keys` findings; see [MCP Sensitive Access](mcp-sensitive.md).
+- Single-bundle servers expose `kumonosu_store` by default. `--read-only` omits it from `tools/list`
   and rejects calls as unknown tools; workspace and multi-source servers are always read-only.
   `--allow-write` is accepted as a deprecated compatibility no-op. See
   [Stored Knowledge](stored-knowledge.md) and [MCP Default Write Access](mcp-default-write.md).
@@ -92,7 +92,7 @@ type Options struct {
     DB           string // required persistent SQLite database
     TopKDefault  int
     AllowSensitive bool
-    ReadOnly     bool // omit weave_store and reject store calls
+    ReadOnly     bool // omit kumonosu_store and reject store calls
     AllowWrite   bool // deprecated compatibility no-op
 }
 
@@ -118,8 +118,8 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 ```
 
 - Unknown tools, missing required arguments and wrong argument types return `INVALID_REQUEST`.
-- `weave_audit` is successful even when the report contains findings.
-- `weave://contract` (and the legacy callable `weave_contract` alias) returns the operations
+- `kumonosu_audit` is successful even when the report contains findings.
+- `kumonosu://contract` (and the legacy callable `kumonosu_contract` alias) returns the operations
   contract.
 - M1 has no sockets, tokens, resources or watch mode.
 
@@ -129,24 +129,24 @@ The advertised target surface is:
 
 | Tool | Input | Result |
 | --- | --- | --- |
-| `weave_search` | `query`, `mode?`, `top_k?` | `SearchResponse` |
-| `weave_explain` | `query`, `id?`, `mode?`, `top_k?` | `ExplainResult` |
-| `weave_show` | `id` | `ShowResult` |
-| `weave_list` | `types?`, `tags?`, `status?`, `limit?` | `{"items": ListResult[]}` |
-| `weave_graph` | `operation?` (`neighbors` default, `path`, `backlinks`), operation fields | `RelateResult`, `PathResult` or `BacklinksResult` |
-| `weave_audit` | `fail_on?`, `verify_keys?` | `AuditReport` |
-| `weave_store` | `content`, `type`, `keywords`, optional metadata | `StoreResult` (write-enabled single-bundle servers only) |
+| `kumonosu_search` | `query`, `mode?`, `top_k?` | `SearchResponse` |
+| `kumonosu_explain` | `query`, `id?`, `mode?`, `top_k?` | `ExplainResult` |
+| `kumonosu_show` | `id` | `ShowResult` |
+| `kumonosu_list` | `types?`, `tags?`, `status?`, `limit?` | `{"items": ListResult[]}` |
+| `kumonosu_graph` | `operation?` (`neighbors` default, `path`, `backlinks`), operation fields | `RelateResult`, `PathResult` or `BacklinksResult` |
+| `kumonosu_audit` | `fail_on?`, `verify_keys?` | `AuditReport` |
+| `kumonosu_store` | `content`, `type`, `keywords`, optional metadata | `StoreResult` (write-enabled single-bundle servers only) |
 
-Legacy tools `weave_relate`, `weave_path`, `weave_backlinks`, `weave_sources` and
-`weave_contract` are no longer advertised in `tools/list` but remain callable aliases during the
-transition; catalog data is served by `weave://workspace/sources` and `weave://contract`. See
+Legacy tools `kumonosu_relate`, `kumonosu_path`, `kumonosu_backlinks`, `kumonosu_sources` and
+`kumonosu_contract` are no longer advertised in `tools/list` but remain callable aliases during the
+transition; catalog data is served by `kumonosu://workspace/sources` and `kumonosu://contract`. See
 [MCP Tool Surface Consolidation](mcp-tool-surface.md).
 
 Rules:
 
 - Inputs use the same names and semantics as the operations contract.
 - `relations` accepts the same kinds as the CLI `--relation` flag; omitted means the default set.
-  The `weave_graph` schema advertises the core and first-party relation kinds
+  The `kumonosu_graph` schema advertises the core and first-party relation kinds
   (`link`, `related`, `imports`, `declares`, `references`, `calls`, `inherits`, `implements`,
   `contains`, `depends_on` and `parent_of`). A custom extension-declared kind is accepted by the
   handler when supplied, though the static schema cannot enumerate dynamic extension kinds.
@@ -155,13 +155,13 @@ Rules:
 - Results are the same payloads as the CLI JSON envelope `result`.
 - Errors map to MCP tool errors with `INVALID_REQUEST`, `CONCEPT_NOT_FOUND`, `PATH_NOT_FOUND`,
   `INTERNAL`, etc.
-- Single-bundle servers expose `weave_store` by default. `--read-only` removes it from
+- Single-bundle servers expose `kumonosu_store` by default. `--read-only` removes it from
   `tools/list` and treats calls as unknown tools; workspace and multi-source servers are always
-  read-only. `weave_store` writes inline SQLite documents only and never edits Markdown files. See
+  read-only. `kumonosu_store` writes inline SQLite documents only and never edits Markdown files. See
   [Stored Knowledge](stored-knowledge.md) and [MCP Default Write Access](mcp-default-write.md).
-- `weave_show` returns metadata plus the blob resource URI for blob documents; it never embeds
+- `kumonosu_show` returns metadata plus the blob resource URI for blob documents; it never embeds
   bytes.
-- `weave_audit` returning findings is a successful tool call; the report contains its own `ok`.
+- `kumonosu_audit` returning findings is a successful tool call; the report contains its own `ok`.
 - `top_k` defaults to the process default and is capped at 100.
 
 ## 6. Resources
@@ -172,28 +172,28 @@ Resources are read-only and use the same initialize/auth gate as tools.
 
 | URI | Payload |
 | --- | --- |
-| `weave://bundle/index` | `IndexEntry[]`; `[]` when the bundle has no root index |
-| `weave://bundle/stats` | bundle counts and validation summary |
-| `weave://workspace/sources` | source registry with status and counts; `[]` on a plain single-bundle server, source entries for `--source`/workspace |
-| `weave://workspace/concepts` | `ListResult[]` across active sources |
-| `weave://workspace/stats` | aggregate and per-source counts |
-| `weave://contract` | operations contract (`ContractInfo`) in bundle and workspace modes |
+| `kumonosu://bundle/index` | `IndexEntry[]`; `[]` when the bundle has no root index |
+| `kumonosu://bundle/stats` | bundle counts and validation summary |
+| `kumonosu://workspace/sources` | source registry with status and counts; `[]` on a plain single-bundle server, source entries for `--source`/workspace |
+| `kumonosu://workspace/concepts` | `ListResult[]` across active sources |
+| `kumonosu://workspace/stats` | aggregate and per-source counts |
+| `kumonosu://contract` | operations contract (`ContractInfo`) in bundle and workspace modes |
 
-In workspace mode the `weave://bundle/...` resources are not valid and return `RESOURCE_NOT_FOUND`;
-use the workspace or `weave://source/<alias>/...` form.
+In workspace mode the `kumonosu://bundle/...` resources are not valid and return `RESOURCE_NOT_FOUND`;
+use the workspace or `kumonosu://source/<alias>/...` form.
 
 ### 6.2 Resource templates
 
 | URI template | Payload |
 | --- | --- |
-| `weave://concept/{id}` | `ShowResult` |
-| `weave://blob/{id}` | MCP `blob` content with the stored `media_type` |
-| `weave://graph/neighborhood/{id}` | `RelateResult` |
-| `weave://source/{source}/bundle/index` | `IndexEntry[]` from one source |
-| `weave://source/{source}/bundle/stats` | counts from one source |
-| `weave://source/{source}/concept/{id}` | `ShowResult` from one source |
-| `weave://source/{source}/blob/{id}` | MCP `blob` content from one source |
-| `weave://source/{source}/graph/neighborhood/{id}` | `RelateResult` from one source |
+| `kumonosu://concept/{id}` | `ShowResult` |
+| `kumonosu://blob/{id}` | MCP `blob` content with the stored `media_type` |
+| `kumonosu://graph/neighborhood/{id}` | `RelateResult` |
+| `kumonosu://source/{source}/bundle/index` | `IndexEntry[]` from one source |
+| `kumonosu://source/{source}/bundle/stats` | counts from one source |
+| `kumonosu://source/{source}/concept/{id}` | `ShowResult` from one source |
+| `kumonosu://source/{source}/blob/{id}` | MCP `blob` content from one source |
+| `kumonosu://source/{source}/graph/neighborhood/{id}` | `RelateResult` from one source |
 
 - URIs without a source segment target the primary `--bundle`; in workspace mode they resolve
   across active sources and fail when the target is ambiguous.
@@ -252,7 +252,7 @@ ping
 {
   "protocolVersion": "2025-06-18",
   "capabilities": {"tools": {}, "resources": {}},
-  "serverInfo": {"name": "weave", "version": "dev"}
+  "serverInfo": {"name": "kumonosu", "version": "dev"}
 }
 ```
 
@@ -287,11 +287,11 @@ ping
 ### 7.4 CLI
 
 ```sh
-weave mcp --bundle <path> [--db <file>] [--top-k-default 10] [--allow-sensitive] [--read-only]
-weave mcp --workspace <dir|file> --db <file> [--watch] [--stdio|--listen <addr>]
-weave mcp --bundle <path> [--source <alias=path> ...] --stdio
-weave mcp --bundle <path> --listen 127.0.0.1:7331 [--token <token>]
-weave mcp --bundle <path> --db <file> --watch
+kumonosu mcp --bundle <path> [--db <file>] [--top-k-default 10] [--allow-sensitive] [--read-only]
+kumonosu mcp --workspace <dir|file> --db <file> [--watch] [--stdio|--listen <addr>]
+kumonosu mcp --bundle <path> [--source <alias=path> ...] --stdio
+kumonosu mcp --bundle <path> --listen 127.0.0.1:7331 [--token <token>]
+kumonosu mcp --bundle <path> --db <file> --watch
 ```
 
 - `--stdio` and `--listen` are mutually exclusive.
@@ -304,7 +304,7 @@ weave mcp --bundle <path> --db <file> --watch
 - Bind to `127.0.0.1` by default.
 - Require a bearer token for any non-loopback bind.
 - Constant-time token comparison.
-- No arbitrary paths or shell commands. Inline SQLite writes are available through `weave_store`
+- No arbitrary paths or shell commands. Inline SQLite writes are available through `kumonosu_store`
   on single-bundle servers by default and can be disabled with `--read-only`; Markdown files are
   never modified (see [Stored Knowledge](stored-knowledge.md)).
 - Limit tool output size; `top_k` and `relate` depth are bounded.
@@ -316,7 +316,7 @@ weave mcp --bundle <path> --db <file> --watch
 
 ### M0 — Operations stabilization
 
-- Implement `weave audit`, `weave relate` and `weave explain`.
+- Implement `kumonosu audit`, `kumonosu relate` and `kumonosu explain`.
 - Add contract types, operations, CLI and tests.
 - Freeze the operation schemas used by MCP.
 
@@ -329,13 +329,13 @@ weave mcp --bundle <path> --db <file> --watch
 
 ### M2 — Local stdio (implemented)
 
-- `weave mcp --stdio` for local single-client use.
+- `kumonosu mcp --stdio` for local single-client use.
 - Reuse the same tool descriptors and error mapping.
 - Useful for early agent integrations before TCP.
 
 ### M3 — TCP MCP server (implemented)
 
-- `weave mcp --bundle <path> --listen 127.0.0.1:7331 --token <token>`.
+- `kumonosu mcp --bundle <path> --listen 127.0.0.1:7331 --token <token>`.
 - Optional `--db` binding to persistent storage.
 - Token auth, lifecycle, concurrency and reconnect tests.
 - MCP client integration tests.
@@ -364,7 +364,7 @@ weave mcp --bundle <path> --db <file> --watch
 - Unknown tools and invalid inputs return structured MCP errors.
 - A non-loopback bind without a token is refused.
 - The server serves one bundle or workspace from persistent SQLite; single-bundle servers expose
-  `weave_store` by default with `--read-only` opt-out, while workspace and multi-source servers
+  `kumonosu_store` by default with `--read-only` opt-out, while workspace and multi-source servers
   remain read-only.
 - Conformance and race tests pass.
 
@@ -375,7 +375,7 @@ weave mcp --bundle <path> --db <file> --watch
 - [Keyword + Fuzzy Search spec](keyword-fuzzy-search.md)
 - [Storage & Sync](storage-and-sync.md)
 - [Privacy & Extensions](../architecture/privacy-and-extensions.md)
-- [Weave Audit spec](weave-audit.md)
-- [Weave Relate spec](weave-relate.md)
-- [Weave Explain spec](weave-explain.md)
+- [Kumonosu Audit spec](kumonosu-audit.md)
+- [Kumonosu Relate spec](kumonosu-relate.md)
+- [Kumonosu Explain spec](kumonosu-explain.md)
 - [ROADMAP](../ROADMAP.md)

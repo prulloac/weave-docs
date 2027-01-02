@@ -28,8 +28,8 @@ boundary, and it grows with every role.
 ## Decision
 
 1. **One descriptor per role.** Each role is described once in `engine/extensions`. A descriptor
-   names the manifest role key, the transport (a JSON protocol identifier, `weave.cli/v1` or
-   `weave.source/v1`, or raw bytes for codec extensions named `weave-codec-<name>`), the request and
+   names the manifest role key, the transport (a JSON protocol identifier, `kumonosu.cli/v1` or
+   `kumonosu.source/v1`, or raw bytes for codec extensions named `kumonosu-codec-<name>`), the request and
    response types, the default timeout, the response and request size bounds, the failure policy
    (fallback to core results, failure of the operation, or refusal before invocation for unsatisfied
    requirements, as ADR 0014 requires) and the CLI flag that selects it.
@@ -76,12 +76,12 @@ Scope clarification for the compiled role registry:
 - `Failure`, `CLI`, `RequestType` and `ResponseType` are review metadata: callers own context-specific
   fallback or failure handling for their operation, while the registry documents the intended policy.
 - Codec and crypto providers remain outside the role registry. Codecs use the raw-byte
-  `weave-codec-<name>` protocol and crypto uses the separate `weave-crypto-<name>` capability
+  `kumonosu-codec-<name>` protocol and crypto uses the separate `kumonosu-crypto-<name>` capability
   contract, both sharing the same trust and requirement gates.
 
 ## Related Documents
 
 - [Extension Subprocess IPC specification](../../specs/extension-ipc.md)
-- [ADR 0003: Extension protocol ownership](0003-extension-protocol-ownership-and-weave-ai-extraction.md)
+- [ADR 0003: Extension protocol ownership](0003-extension-protocol-ownership-and-kumonosu-ai-extraction.md)
 - [ADR 0012: Extension-owned synthetic documents and opaque provider options](0012-extension-owned-documents-and-opaque-options.md)
 - [Privacy and extension architecture](../privacy-and-extensions.md)

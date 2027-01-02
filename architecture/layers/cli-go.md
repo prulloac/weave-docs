@@ -18,7 +18,7 @@ status: draft
 
 ## Purpose
 
-`cmd/weave` is the primary integration surface. It adapts argv/stdin/stdout to
+`cmd/kumonosu` is the primary integration surface. It adapts argv/stdin/stdout to
 [operations](operations.md) and owns:
 
 - argument parsing,
@@ -33,32 +33,32 @@ are gone or deferred.
 ## Command Surface
 
 ```sh
-weave contract [--json]
-weave parse <path> [--source <alias=path>] [--json] [--no-cache]
-weave graph <path> [--source <alias=path>] [--relation <kind,...>] [--json] [--no-cache]
-weave search <path> <query> [--mode hybrid|keyword|fuzzy|bm25|semantic] [--top-k <n>] [--embedder <name>] [--rerank <name>] [--scorer <name>] [--scorer-weight <0..1>] [--candidate-k <n>] [--json] [--no-cache]
-weave list <path> [--type <t>] [--tag <t>] [--status <s>] [--limit <n>] [--json]
-weave show <path> <id|file> [--out <file>] [--decrypt] [--provider <name>] [--json]
-weave backlinks <path> <id|file> [--json]
-weave path <path> <id|file> <id|file> [--relation <kind,...>] [--json]
-weave audit <path> [--fail-on error|warning|none] [--verify-keys] [--provider <name>] [--json]
-weave relate <path> <id|file> [--depth <n>] [--direction out|in|both] [--relation <kind,...>] [--json]
-weave explain <path> <query> [--id <id>] [--mode hybrid|keyword|fuzzy|bm25] [--top-k <n>] [--scorer <name>] [--scorer-weight <0..1>] [--candidate-k <n>] [--json]
-weave ingest <path>|--workspace <dir> [--db <file>] [--strict|--permissive] [--codec zstd|none|<name>] [--assets|--no-assets] [--asset-types <mime,...>] [--with-enricher <name>] [--with-embedder <name>] [--dry-run] [--json]
-weave rebuild <path>|--workspace <dir> [--db <file>] [--strict|--permissive] [--codec zstd|none|<name>] [--assets|--no-assets] [--asset-types <mime,...>] [--json]
-weave sync <path>|--workspace <dir> [--db <file>] [--strict|--permissive] [--codec zstd|none|<name>] [--watch [--events]] [--json]
-weave embeddings list|rebuild|drop <path> [--model <model>] [--dim <n>] [--keep-source] [--json]
-weave codecs list [<path>] [--json]
-weave export <path> --out <dir> --format raw|encrypted [--key-id <id>] [--yes] [--force] [--json]
-weave workspace init|show|path [--workspace <dir>] [--json]
-weave source add|remove|list|show [--workspace <dir>] [--prune] [--json]
-weave extensions list [<path>] [--short] [--json]
-weave extensions data list|get|gc <path> [--extension <name>] [--doc <id>] [--out <file>] [--force] [--dry-run] [--json]
-weave config show|get|paths|path|init [--json]
-weave completion bash|zsh|fish
-weave mcp --bundle <path>|--workspace <dir> [--source <alias=path>] [--db <file>] [--stdio | --listen <addr>] [--token <token>] [--top-k-default <n>] [--allow-sensitive]
-weave version [--json]
-weave --version | --help
+kumonosu contract [--json]
+kumonosu parse <path> [--source <alias=path>] [--json] [--no-cache]
+kumonosu graph <path> [--source <alias=path>] [--relation <kind,...>] [--json] [--no-cache]
+kumonosu search <path> <query> [--mode hybrid|keyword|fuzzy|bm25|semantic] [--top-k <n>] [--embedder <name>] [--rerank <name>] [--scorer <name>] [--scorer-weight <0..1>] [--candidate-k <n>] [--json] [--no-cache]
+kumonosu list <path> [--type <t>] [--tag <t>] [--status <s>] [--limit <n>] [--json]
+kumonosu show <path> <id|file> [--out <file>] [--decrypt] [--provider <name>] [--json]
+kumonosu backlinks <path> <id|file> [--json]
+kumonosu path <path> <id|file> <id|file> [--relation <kind,...>] [--json]
+kumonosu audit <path> [--fail-on error|warning|none] [--verify-keys] [--provider <name>] [--json]
+kumonosu relate <path> <id|file> [--depth <n>] [--direction out|in|both] [--relation <kind,...>] [--json]
+kumonosu explain <path> <query> [--id <id>] [--mode hybrid|keyword|fuzzy|bm25] [--top-k <n>] [--scorer <name>] [--scorer-weight <0..1>] [--candidate-k <n>] [--json]
+kumonosu ingest <path>|--workspace <dir> [--db <file>] [--strict|--permissive] [--codec zstd|none|<name>] [--assets|--no-assets] [--asset-types <mime,...>] [--with-enricher <name>] [--with-embedder <name>] [--dry-run] [--json]
+kumonosu rebuild <path>|--workspace <dir> [--db <file>] [--strict|--permissive] [--codec zstd|none|<name>] [--assets|--no-assets] [--asset-types <mime,...>] [--json]
+kumonosu sync <path>|--workspace <dir> [--db <file>] [--strict|--permissive] [--codec zstd|none|<name>] [--watch [--events]] [--json]
+kumonosu embeddings list|rebuild|drop <path> [--model <model>] [--dim <n>] [--keep-source] [--json]
+kumonosu codecs list [<path>] [--json]
+kumonosu export <path> --out <dir> --format raw|encrypted [--key-id <id>] [--yes] [--force] [--json]
+kumonosu workspace init|show|path [--workspace <dir>] [--json]
+kumonosu source add|remove|list|show [--workspace <dir>] [--prune] [--json]
+kumonosu extensions list [<path>] [--short] [--json]
+kumonosu extensions data list|get|gc <path> [--extension <name>] [--doc <id>] [--out <file>] [--force] [--dry-run] [--json]
+kumonosu config show|get|paths|path|init [--json]
+kumonosu completion bash|zsh|fish
+kumonosu mcp --bundle <path>|--workspace <dir> [--source <alias=path>] [--db <file>] [--stdio | --listen <addr>] [--token <token>] [--top-k-default <n>] [--allow-sensitive]
+kumonosu version [--json]
+kumonosu --version | --help
 ```
 
 [`ROADMAP.md` §4](../../ROADMAP.md) owns the canonical CLI surface; keep this list and the roadmap
@@ -66,12 +66,12 @@ in sync when a command is added or removed.
 
 ## Machine Mode
 
-`--json` emits exactly one `weave.cli/v1` envelope:
+`--json` emits exactly one `kumonosu.cli/v1` envelope:
 
 ```json
 {
-  "contract": "weave.contract/v1",
-  "cli": "weave.cli/v1",
+  "contract": "kumonosu.contract/v1",
+  "cli": "kumonosu.cli/v1",
   "ok": true,
   "result": {}
 }
@@ -97,7 +97,7 @@ Rules:
 ## Search Output
 
 ```sh
-weave search <path> <query> --mode hybrid --top-k 10
+kumonosu search <path> <query> --mode hybrid --top-k 10
 ```
 
 - Mode defaults to `hybrid`; `--top-k` defaults to 10 and accepts 1..100.
@@ -107,18 +107,18 @@ weave search <path> <query> --mode hybrid --top-k 10
   - hybrid: `<total_score> <title> [<path>]`
   - keyword: `<score> <title> [<matched keywords>]`
   - fuzzy: `<score> <title> [<matched fields>]`
-- Empty selected list exits 1 with `weave: no matches` on stderr, but still emits a valid
+- Empty selected list exits 1 with `kumonosu: no matches` on stderr, but still emits a valid
   success envelope in JSON mode.
 - Invalid mode/top-K exits 2 with `INVALID_REQUEST`.
 
 ## Version Discovery
 
-`weave contract --json` returns versions, operations and error codes. Hosts call it once per
+`kumonosu contract --json` returns versions, operations and error codes. Hosts call it once per
 binary and fail fast on an unsupported contract major.
 
 ## Deferred Modes
 
-`weave engine --stdio` and any legacy output format remain outside 0.7. They are not part of the
+`kumonosu engine --stdio` and any legacy output format remain outside 0.7. They are not part of the
 current contract.
 
 ## Testing

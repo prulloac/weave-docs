@@ -1,7 +1,7 @@
 ---
 type: specification
 title: "Performance and Maintainability Optimization Specification"
-description: "Continuous optimization program for Weave time, space, startup, maintainability and user experience with benchmarks, budgets and regression gates."
+description: "Continuous optimization program for Kumonosu time, space, startup, maintainability and user experience with benchmarks, budgets and regression gates."
 tags:
   - "specification"
   - "performance"
@@ -70,7 +70,7 @@ Measured on the standard CI runner with the 10,000-document corpus unless noted:
 
 | Dimension | Budget |
 | --- | --- |
-| Cold `weave version` | < 50 ms |
+| Cold `kumonosu version` | < 50 ms |
 | Parse 1,000 documents | < 2 s |
 | Ingest 10,000 documents | < 30 s |
 | Incremental sync, 1% changed | < 2 s |
@@ -95,23 +95,23 @@ Measured on the standard CI runner with the 10,000-document corpus unless noted:
   lines.
 - Completed hotspot splits: `storage/sqlite` (`store`, `schema`, `write`, `sync`, `read`, `fts`,
   `enrichment`), `engine/operations` (`execute`, `read`, `write`, `search`, `extensions`, `multi`,
-  `multi_read`, `multi_target`, `multi_write`, `export`, `helpers`) and `cmd/weave` (`main`,
+  `multi_read`, `multi_target`, `multi_write`, `export`, `helpers`) and `cmd/kumonosu` (`main`,
   `flags`, `output`, `request`, `sources`, `config`, `help`). `Executor.Execute` is table-driven.
 - One shared CLI test harness for envelope decoding, temp bundles and DB inspection replaces
   duplicated per-feature helpers.
 - Error mapping lives in one table per boundary (operations, CLI, MCP) instead of scattered switches.
-- Dependency direction stays `contract -> okf/graph -> search/nav -> operations -> cmd/weave`;
+- Dependency direction stays `contract -> okf/graph -> search/nav -> operations -> cmd/kumonosu`;
   `storage/sqlite` may import engine packages but never `cmd` or `mcp`.
 - New packages require a package comment and at least one table-driven test.
 
 ### 2.5 User experience targets
 
-- Recurring flags must be configurable once: global config file plus `WEAVE_*` environment variables
+- Recurring flags must be configurable once: global config file plus `KUMONOSU_*` environment variables
   (see [Configuration](configuration.md)).
 - Setting up a bundle for daily use takes at most two commands after configuration: `ingest` then
   `search`.
 - Every non-zero exit prints an actionable next step, not only the failure.
-- `--help` lists global config keys and points to `weave config show`.
+- `--help` lists global config keys and points to `kumonosu config show`.
 - Errors name the offending flag, environment variable or file path.
 - No UX change may make JSON output or exit codes less deterministic.
 
@@ -126,7 +126,7 @@ Ordered first so later measurement and UX work land on a tractable codebase.
 - Consolidate CLI test helpers and error-code assertions into one harness.
 - Add CI static analysis (golangci-lint/staticcheck), vulnerability scanning and a coverage trend.
 - Add an executable dependency-direction check (forbidden imports between packages).
-- Consolidate error-code mapping per boundary and keep `weave contract --json` in sync.
+- Consolidate error-code mapping per boundary and keep `kumonosu contract --json` in sync.
 - Keep `go vet`, gofmt across every package, docs-lint and markdownlint in the required gate.
 - Details and exit criteria: [Proposal: maintainability](../architecture/optimization/proposal-maintainability.md).
 
@@ -142,7 +142,7 @@ table plus one CLI error-policy table covering all 17 codes.
 Global configuration is shipped; the remaining UX work precedes benchmarks because it changes the
 commands and output the benchmarks exercise.
 
-- Rewrite top-level and per-command help; add `weave help <cmd>` and help topics; accept
+- Rewrite top-level and per-command help; add `kumonosu help <cmd>` and help topics; accept
   `--opt=value` and global flags before or after the command.
 - Unify the error/exit contract: stable code, exit status, message and remediation hint in human and
   JSON modes; make empty-result exits consistent.
@@ -268,7 +268,7 @@ Delivered through Wave 5: all criteria below are met and the spec is stable.
 - Benchmarks, baseline and budgets are published and reproducible.
 - Every shipped optimization slice reports before/after measurements and moves at least one budget
   or removes a listed hotspot.
-- `storage/sqlite/store.go`, `engine/operations/operations.go` and `cmd/weave/main.go` are split
+- `storage/sqlite/store.go`, `engine/operations/operations.go` and `cmd/kumonosu/main.go` are split
   below the line limit with no behavior change.
 - The CLI test harness is shared across feature suites.
 - Global configuration and environment variables replace recurring flags, with visible precedence and

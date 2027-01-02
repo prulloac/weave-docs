@@ -1,7 +1,7 @@
 ---
 type: research
 title: "Maintainability of Go CLI and Data Systems"
-description: "Evidence and practice for maintaining Go CLI/data systems, applied to Weave."
+description: "Evidence and practice for maintaining Go CLI/data systems, applied to Kumonosu."
 tags:
   - "research"
   - "maintainability"
@@ -17,9 +17,9 @@ status: draft
 
 ## Executive summary
 
-Weave already defines its maintainability policy in the
+Kumonosu already defines its maintainability policy in the
 [optimization spec](../../specs/optimization.md): a 1,200-line cap, package comments, one error
-table per boundary, a shared CLI harness and a dependency-direction check. Enforcement is missing. `storage/sqlite/store.go` is 1,641 lines, `cmd/weave/main.go` 1,308
+table per boundary, a shared CLI harness and a dependency-direction check. Enforcement is missing. `storage/sqlite/store.go` is 1,641 lines, `cmd/kumonosu/main.go` 1,308
 and `engine/operations/operations.go` 1,136; 9 of 21 packages lack a package comment; CI runs only
 race tests, `go vet`, gofmt and docs-lint, with no static analysis beyond vet. At 14,271 non-test
 LOC (10,607 test LOC), the fixes are days-scale. Practice points to enforced gates and size-driven splits.
@@ -52,22 +52,22 @@ LOC (10,607 test LOC), the fixes are days-scale. Practice points to enforced gat
 3. **One file owns six storage concerns.** `store.go` mixes schema/migrations, ingest and sync
    transactions, scans, FTS query construction, BM25 search/explain and enrichment merging.
 4. **The CLI harness is duplicated.** Four invokers and seven per-suite envelope decoders span 21
-   `cmd/weave` test files, plus raw-DB helpers (`extensionRaw`, `compressionRaw`).
+   `cmd/kumonosu` test files, plus raw-DB helpers (`extensionRaw`, `compressionRaw`).
 5. **Dependency direction is prose.** Go forbids cycles only; the `contract -> okf/graph -> search
-   -> operations -> cmd/weave` rule is unenforced.
+   -> operations -> cmd/kumonosu` rule is unenforced.
 6. **Coverage is unmeasured** although 43% of Go lines are tests; refactors are validated by
    goldens, not executed paths.
-7. **Foundations are strong:** versioned `weave.cli/v1` envelopes, deterministic JSON, exit codes
+7. **Foundations are strong:** versioned `kumonosu.cli/v1` envelopes, deterministic JSON, exit codes
    0/1/2/3, a 17-code error enum and documented config precedence (flag > env > file > default).
 
-## Applicability to Weave
+## Applicability to Kumonosu
 
 - **Split by responsibility, not line count.** `store.go` becomes `schema.go` (create/migrate),
   `write.go` (ingest/sync/insert), `read.go` (LoadBundle/scanConcept), `fts.go` (query building,
   SearchBM25/ExplainBM25) and `enrichment.go`. `main.go` becomes `flags.go`, `request.go`,
   `output.go`. `operations.go` becomes an operation table plus `search.go`/`explain.go`.
 - **Turn `Execute` into a table.** `map[OperationName]func(ctx, request) any` with validation
-  middleware removes the branch chain and lets `weave contract` descriptors derive from it.
+  middleware removes the branch chain and lets `kumonosu contract` descriptors derive from it.
 - **Collapse the test harness.** One `clicase` helper exposing `Invoke`, `Envelope` and `OpenDB`
   replaces duplicated invokers and decoders.
 - **Make the dependency rule a test.** `go list -deps` (no new dependency) or depguard, plus the
@@ -91,7 +91,7 @@ LOC (10,607 test LOC), the fixes are days-scale. Practice points to enforced gat
 **Optional**
 
 - `funlen`/`gocognit` advisory output; `go fix` modernizers and `-shuffle=on`; `testscript`/`txtar`
-  and `T.ArtifactDir`; `-v` slog levels and a `weave doctor` command.
+  and `T.ArtifactDir`; `-v` slog levels and a `kumonosu doctor` command.
 
 ## Anti-patterns to avoid
 
@@ -141,6 +141,6 @@ fail builds.
 2. **Split `storage/sqlite/store.go`** into schema/write/read/fts/enrichment.
 3. **Unify the CLI test harness** before touching `main.go`.
 4. **Convert `Executor.Execute` to an operation table.**
-5. **Split `cmd/weave/main.go`** with byte-identical goldens.
+5. **Split `cmd/kumonosu/main.go`** with byte-identical goldens.
 6. **Dependency-direction test** with the spec's failing fixture.
 7. **Coverage trend job**, non-blocking, plus an ADR for the gate.

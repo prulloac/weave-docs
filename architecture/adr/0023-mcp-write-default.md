@@ -15,8 +15,8 @@ status: accepted
 
 ## Context
 
-Weave MCP currently exposes ten read-only tools by default. The only write tool,
-`weave_store`, appears only when the server starts with `--allow-write`, and it
+Kumonosu MCP currently exposes ten read-only tools by default. The only write tool,
+`kumonosu_store`, appears only when the server starts with `--allow-write`, and it
 requires an explicit persistent `--db` and one bundle target. The owner has
 decided that writing inline knowledge is a core agent workflow, not an opt-in
 exception, and that MCP should expose the write tool by default.
@@ -30,9 +30,9 @@ problem.
 ## Decision
 
 1. **Write is on by default for a bundle MCP server.** A SQLite-backed
-   `weave mcp --bundle <path>` exposes `weave_store` in `tools/list` and accepts
+   `kumonosu mcp --bundle <path>` exposes `kumonosu_store` in `tools/list` and accepts
    calls to it without requiring `--allow-write`.
-2. **The stored-knowledge contract is unchanged.** `weave_store` still requires
+2. **The stored-knowledge contract is unchanged.** `kumonosu_store` still requires
    `content`, `type` and at least one `keyword`; optional fields, ID generation,
    collision rules, base-profile validation, inline SQLite storage and generation
    updates remain as specified in
@@ -43,7 +43,7 @@ problem.
    single-bundle server must use persistent SQLite as already required by
    [ADR 0021](0021-sqlite-sole-persistence-layer.md).
 4. **Provide an explicit read-only opt-out.** A server flag (proposed
-   `--read-only`) removes `weave_store` from `tools/list` and returns the
+   `--read-only`) removes `kumonosu_store` from `tools/list` and returns the
    unknown-tool error when called. `--allow-write` is retained as a deprecated
    compatibility flag during the transition; its absence no longer disables
    writes.
@@ -79,7 +79,7 @@ problem.
 
 - Any connected agent can write inline documents by default; local transport
   and token security become more important.
-- Existing clients/tests that expect `weave_store` to be absent unless
+- Existing clients/tests that expect `kumonosu_store` to be absent unless
   `--allow-write` is set must change.
 - Workspace and multi-source writes remain a visible gap until their target
   contract is designed.

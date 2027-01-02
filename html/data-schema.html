@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Data model and SQLite schema · Weave Documentation</title>
+  <title>Data model and SQLite schema · Kumonosu Documentation</title>
   <meta name="description" content="How OKF documents become concepts, links, searchable indexes and durable SQLite rows — with every table, index, JSON shape and migration from schema v1 to v13.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
@@ -11,7 +11,7 @@
     (function () {
       document.documentElement.classList.add("js");
       try {
-        var stored = localStorage.getItem("weave-docs-theme");
+        var stored = localStorage.getItem("kumonosu-docs-theme");
         var theme = stored === "light" || stored === "dark" ? stored :
           (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
         document.documentElement.dataset.theme = theme;
@@ -26,7 +26,7 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="site-shell">
   <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
-    <a class="brand" href="index.html" aria-label="Weave documentation home">
+    <a class="brand" href="index.html" aria-label="Kumonosu documentation home">
       <span class="brand-mark"><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
   <g fill="none" stroke-linecap="round" stroke-width="4.6">
     <path d="M15 18c8 5 10 23 4 30" stroke="#6ac7b6"/>
@@ -37,7 +37,7 @@
   </g>
 </svg></span>
       <span class="brand-text">
-        <span class="brand-name">Weave</span>
+        <span class="brand-name">Kumonosu</span>
         <span class="brand-sub">Documentation</span>
       </span>
     </a>
@@ -46,7 +46,7 @@
     </nav>
     <div class="sidebar-footer">
       <p><strong>Local-first by design.</strong> Offline docs with no telemetry, external fonts or CDN assets.</p>
-      <p>Snapshot: <code>weave dd51591 · docs 4760e21</code><br>Updated 19 December 2026</p>
+      <p>Snapshot: <code>kumonosu dd51591 · docs 4760e21</code><br>Updated 19 December 2026</p>
     </div>
   </aside>
   <div class="page-shell">
@@ -74,7 +74,7 @@
         <h1>Data model and SQLite schema</h1>
         <p class="lede">How OKF documents become concepts, links, searchable indexes and durable SQLite rows — with every table, index, JSON shape and migration from schema v1 to v13.</p>
         <div class="page-meta">
-          <span class="meta-pill">weave dd51591 · docs 4760e21</span>
+          <span class="meta-pill">kumonosu dd51591 · docs 4760e21</span>
           <span class="meta-pill">Updated 19 December 2026</span>
           <span class="meta-pill">Static · accessible · offline</span>
         </div>
@@ -84,13 +84,13 @@
 <section id="okf-model">
   <h2 id="okf-model-heading">The OKF bundle and concept model<a class="anchor" href="#okf-model-heading" aria-label="Permalink to The OKF bundle and concept model">#</a></h2>
   <p class="lead-in">How OKF documents become concepts, links, searchable indexes and durable SQLite rows — with every table, index, JSON shape and migration from schema v1 to v15.</p>
-  <p>A Weave <strong>bundle</strong> is an ordinary directory of Markdown files using the <strong>OKF</strong> (Open Knowledge Format) v0.2 profile. Markdown is the source of truth for file-origin documents; SQLite is the mandatory bundle-scoped database for every knowledge read and write, and the sole store for inline documents. Parsing (<code>engine/okf</code>) produces a <code>contractv1.Bundle</code> of <code>OkfConcept</code> values, resolved links and validation. Go types live in <code>weave/contract/v1/types.go</code>; the authoritative JSON schema is <code>weave/contract/v1/schema/defs.schema.json</code>.</p>
+  <p>A Kumonosu <strong>bundle</strong> is an ordinary directory of Markdown files using the <strong>OKF</strong> (Open Knowledge Format) v0.2 profile. Markdown is the source of truth for file-origin documents; SQLite is the mandatory bundle-scoped database for every knowledge read and write, and the sole store for inline documents. Parsing (<code>engine/okf</code>) produces a <code>contractv1.Bundle</code> of <code>OkfConcept</code> values, resolved links and validation. Go types live in <code>kumonosu/contract/v1/types.go</code>; the authoritative JSON schema is <code>kumonosu/contract/v1/schema/defs.schema.json</code>.</p>
 
   <h3 id="okf-layout">Directory layout and walk rules<a class="anchor" href="#okf-layout" aria-label="Permalink to Directory layout and walk rules">#</a></h3>
   <ul>
     <li><code>&lt;root&gt;/index.md</code> is the optional bundle index (only root counts; nested <code>index.md</code> is skipped). Frontmatter <code>okf_version</code>/<code>okfVersion</code> accepts only <code>0.2</code> (others warn). List items become <code>IndexEntry{title,target,description?}</code> via a list-item pattern, else extracted links. <code>log.md</code> is skipped.</li>
     <li>Every other <code>.md</code> file is a concept; files parse in parallel (default 32 workers) and concepts sort by <code>id</code>. Traversal skips <code>.git</code>/<code>node_modules</code> and follows directory symlinks one level with a realpath cycle guard.</li>
-    <li>Invalid UTF-8/unreadable files become invalid <code>ConceptValidation</code> entries (<code>has_frontmatter/has_type/has_keywords=false</code>, parse warning); parsing continues. Non-Markdown files enter only via blob scanning (<code>--assets</code>/<code>--asset-types</code>). <code>.weave/types/</code> holds optional type schemas.</li>
+    <li>Invalid UTF-8/unreadable files become invalid <code>ConceptValidation</code> entries (<code>has_frontmatter/has_type/has_keywords=false</code>, parse warning); parsing continues. Non-Markdown files enter only via blob scanning (<code>--assets</code>/<code>--asset-types</code>). <code>.kumonosu/types/</code> holds optional type schemas.</li>
   </ul>
 
   <h3 id="okf-frontmatter">Frontmatter profile<a class="anchor" href="#okf-frontmatter" aria-label="Permalink to Frontmatter profile">#</a></h3>
@@ -143,34 +143,34 @@
   ],
   "warnings": []
 }</code></pre>
-  <p>Stored in <code>bundles.validation_json</code> and returned by <code>weave parse</code>. <code>valid</code> requires every concept to have frontmatter, type and keywords. <code>permissive</code> is omitted when false and re-derived from <code>bundles.mode</code>. Warnings cover missing optional fields, broken links and privacy diagnostics; audit findings derive separately.</p>
+  <p>Stored in <code>bundles.validation_json</code> and returned by <code>kumonosu parse</code>. <code>valid</code> requires every concept to have frontmatter, type and keywords. <code>permissive</code> is omitted when false and re-derived from <code>bundles.mode</code>. Warnings cover missing optional fields, broken links and privacy diagnostics; audit findings derive separately.</p>
 
-  <h3 id="okf-type-schemas">Per-type frontmatter schemas (<code>.weave/types</code>)<a class="anchor" href="#okf-type-schemas" aria-label="Permalink to Per-type frontmatter schemas ( .weave/types )">#</a></h3>
+  <h3 id="okf-type-schemas">Per-type frontmatter schemas (<code>.kumonosu/types</code>)<a class="anchor" href="#okf-type-schemas" aria-label="Permalink to Per-type frontmatter schemas ( .kumonosu/types )">#</a></h3>
   <ul>
-    <li><code>&lt;bundle&gt;/.weave/types/&lt;type&gt;.schema.json</code>; type matches <code>^[a-z0-9][a-z0-9._-]*$</code>. Only <code>*.schema.json</code> loads; types without files use the base profile.</li>
-    <li>JSON Schema 2020-12 via <code>jsonschema/v6</code>. Relative <code>$ref</code> under <code>.weave/types</code> works; absolute/remote refs (<code>http(s):</code>, <code>file:</code>, <code>//host</code>) fail <code>TYPE_SCHEMA_UNSUPPORTED</code>; no network.</li>
+    <li><code>&lt;bundle&gt;/.kumonosu/types/&lt;type&gt;.schema.json</code>; type matches <code>^[a-z0-9][a-z0-9._-]*$</code>. Only <code>*.schema.json</code> loads; types without files use the base profile.</li>
+    <li>JSON Schema 2020-12 via <code>jsonschema/v6</code>. Relative <code>$ref</code> under <code>.kumonosu/types</code> works; absolute/remote refs (<code>http(s):</code>, <code>file:</code>, <code>//host</code>) fail <code>TYPE_SCHEMA_UNSUPPORTED</code>; no network.</li>
     <li>Validates the frontmatter map only; base <code>type</code>/<code>keywords</code> remain. Unknown properties pass unless <code>additionalProperties:false</code>.</li>
-    <li><code>ingest</code>/<code>sync</code>/<code>rebuild</code> (including <code>--dry-run</code>) validate before writing. Schema load failure aborts before any document even with <code>--permissive</code> (<code>TYPE_SCHEMA_INVALID</code>, exit 1). Strict violations fail <code>TYPE_SCHEMA_INVALID</code>; permissive warns and indexes. <code>audit</code> emits severity <code>error</code>; <code>parse</code>/<code>search</code> reads serve the committed snapshot and <code>weave store</code> skips type schemas.</li>
+    <li><code>ingest</code>/<code>sync</code>/<code>rebuild</code> (including <code>--dry-run</code>) validate before writing. Schema load failure aborts before any document even with <code>--permissive</code> (<code>TYPE_SCHEMA_INVALID</code>, exit 1). Strict violations fail <code>TYPE_SCHEMA_INVALID</code>; permissive warns and indexes. <code>audit</code> emits severity <code>error</code>; <code>parse</code>/<code>search</code> reads serve the committed snapshot and <code>kumonosu store</code> skips type schemas.</li>
   </ul>
 
   <h3 id="okf-privacy-directives">Privacy directives and spans<a class="anchor" href="#okf-privacy-directives" aria-label="Permalink to Privacy directives and spans">#</a></h3>
-  <p>File directives live in frontmatter (<code>privacy.policy</code>, optional <code>provider/key_id</code>, <code>encoded:true</code> for an existing <code>enc:v1:</code> envelope). Inline directives are HTML comments in prose, e.g. <code>&lt;!-- weave:tokenize key_id="tenant-salt" --&gt;…&lt;!-- /weave:tokenize --&gt;</code>; code is ignored. Invalid nesting/tags/attributes emit <code>PRIVACY_DIRECTIVE_INVALID</code>; frontmatter plus inline emits <code>PRIVACY_DIRECTIVE_CONFLICT</code> and frontmatter wins. Parse stays plaintext; transformation happens on write. Spans serialize as <code>[{"policy":"tokenize","provider":"hmac-sha256","key_id":"...","start":0,"end":0}]</code>.</p>
+  <p>File directives live in frontmatter (<code>privacy.policy</code>, optional <code>provider/key_id</code>, <code>encoded:true</code> for an existing <code>enc:v1:</code> envelope). Inline directives are HTML comments in prose, e.g. <code>&lt;!-- kumonosu:tokenize key_id="tenant-salt" --&gt;…&lt;!-- /kumonosu:tokenize --&gt;</code>; code is ignored. Invalid nesting/tags/attributes emit <code>PRIVACY_DIRECTIVE_INVALID</code>; frontmatter plus inline emits <code>PRIVACY_DIRECTIVE_CONFLICT</code> and frontmatter wins. Parse stays plaintext; transformation happens on write. Spans serialize as <code>[{"policy":"tokenize","provider":"hmac-sha256","key_id":"...","start":0,"end":0}]</code>.</p>
 </section>
 
 <section id="contract-model">
   <h2 id="contract-model-heading">Contract and JSON model<a class="anchor" href="#contract-model-heading" aria-label="Permalink to Contract and JSON model">#</a></h2>
-  <p>Machine output uses <code>weave.contract/v1</code> (domain types) and <code>weave.cli/v1</code> (CLI/subprocess envelopes). Changes are additive inside v1: no field removal, no type change, new fields optional. <code>weave contract --json</code> lists operations and errors; full field lists are in the <a href="reference.html">CLI and API reference</a>.</p>
+  <p>Machine output uses <code>kumonosu.contract/v1</code> (domain types) and <code>kumonosu.cli/v1</code> (CLI/subprocess envelopes). Changes are additive inside v1: no field removal, no type change, new fields optional. <code>kumonosu contract --json</code> lists operations and errors; full field lists are in the <a href="reference.html">CLI and API reference</a>.</p>
 
   <h3 id="contract-envelopes">Envelope shapes<a class="anchor" href="#contract-envelopes" aria-label="Permalink to Envelope shapes">#</a></h3>
   <div class="table-wrap" role="region" tabindex="0" aria-label="Envelope shapes # table">
     <table class="table-compact">
       <th scope="col"ead><tr><th scope="col">Shape</th><th scope="col">Fields</th><th scope="col">Rules</th></tr></thead>
       <tbody>
-        <tr><td><code>SuccessEnvelope</code></td><td><code>id?</code>, <code>contract</code>, <code>cli</code>, <code>ok</code>, <code>result</code></td><td><code>contract="weave.contract/v1"</code>, <code>cli="weave.cli/v1"</code>, <code>ok=true</code>; one JSON envelope on stdout, diagnostics on stderr; schema forbids extra properties.</td></tr>
+        <tr><td><code>SuccessEnvelope</code></td><td><code>id?</code>, <code>contract</code>, <code>cli</code>, <code>ok</code>, <code>result</code></td><td><code>contract="kumonosu.contract/v1"</code>, <code>cli="kumonosu.cli/v1"</code>, <code>ok=true</code>; one JSON envelope on stdout, diagnostics on stderr; schema forbids extra properties.</td></tr>
         <tr><td><code>FailureEnvelope</code></td><td><code>id?</code>, <code>contract</code>, <code>cli</code>, <code>ok</code>, <code>error</code></td><td><code>ok=false</code>; <code>error</code> is <code>OperationError</code>.</td></tr>
         <tr><td><code>OperationError</code></td><td><code>code</code>, <code>message</code>, <code>details?</code></td><td><code>code</code> is one of 42 <code>ErrorCode</code> values; <code>details</code> is an arbitrary object (e.g. conflict <code>id</code>, <code>path</code>, <code>origin</code>, <code>content_kind</code>).</td></tr>
-        <tr><td>Watch JSONL</td><td><code>WatchEvent</code> lines</td><td><code>weave sync --watch --events --json</code> prints one initial success envelope, then lines <code>{event:"sync", at, added, updated, removed, errors}</code> with RFC 3339 UTC <code>at</code>.</td></tr>
-        <tr><td>Extension IPC</td><td><code>weave.cli/v1</code>, <code>weave.source/v1</code></td><td>Versioned role envelopes (<code>enrichment_request</code>, <code>embedding_request</code>, <code>tokenizer_request</code>, project/source requests); codec extensions use raw byte pipes.</td></tr>
+        <tr><td>Watch JSONL</td><td><code>WatchEvent</code> lines</td><td><code>kumonosu sync --watch --events --json</code> prints one initial success envelope, then lines <code>{event:"sync", at, added, updated, removed, errors}</code> with RFC 3339 UTC <code>at</code>.</td></tr>
+        <tr><td>Extension IPC</td><td><code>kumonosu.cli/v1</code>, <code>kumonosu.source/v1</code></td><td>Versioned role envelopes (<code>enrichment_request</code>, <code>embedding_request</code>, <code>tokenizer_request</code>, project/source requests); codec extensions use raw byte pipes.</td></tr>
       </tbody>
     </table>
   </div>
@@ -208,8 +208,8 @@
   <p>Some CLI/workspace boundaries also document <code>WORKSPACE_NOT_FOUND</code>, <code>WORKSPACE_INVALID</code>, <code>INDEX_LOCKED</code>, <code>SOURCE_DEGRADED</code>; <code>OUTPUT_REQUIRED</code>/<code>OUTPUT_EXISTS</code> are stable messages on <code>INVALID_REQUEST</code>.</p>
 
   <h3 id="contract-mcp">MCP schemas and resources<a class="anchor" href="#contract-mcp" aria-label="Permalink to MCP schemas and resources">#</a></h3>
-  <p>MCP wraps the same operations and payloads. Tool input schemas are objects with <code>additionalProperties:false</code>, explicit required fields, fixed bundle/db, no <code>path</code>/<code>db</code> arguments. Advertised tools: <code>weave_search</code> (<code>query</code>; <code>mode?</code> keyword/fuzzy/hybrid/bm25; <code>top_k?</code> 1–100; <code>source?</code>), <code>weave_explain</code> (<code>query</code>, <code>id?</code>, <code>mode?</code>, <code>top_k?</code>), <code>weave_show</code> (<code>id</code>), <code>weave_list</code> (<code>types?</code>, <code>tags?</code>, <code>status?</code>, <code>limit?</code>), <code>weave_graph</code> (<code>operation?</code> neighbors/path/backlinks; <code>id</code>, <code>from</code>/<code>to</code>, <code>depth?</code> 0–5, <code>direction?</code>, <code>relations?</code>), <code>weave_audit</code> (<code>fail_on?</code>, <code>verify_keys?</code>), plus <code>weave_store</code> by default on single-bundle servers: required <code>content,type,keywords</code>; optional <code>id,title,description,tags,status,frontmatter</code>. <code>--read-only</code> or workspace/multi-source mode omits <code>weave_store</code>; legacy tool aliases remain callable but unadvertised, and catalog data is served by <code>weave://workspace/sources</code> and <code>weave://contract</code>.</p>
-  <p>Resources: <code>weave://bundle/index|stats</code>, <code>weave://workspace/sources|concepts|stats</code>, per-item <code>weave://extension/&lt;name&gt;/&lt;key&gt;</code>; templates <code>weave://concept/{id}</code>, <code>weave://blob/{id}</code>, <code>weave://graph/neighborhood/{id}</code>, <code>weave://extension/{name}/{key}</code> and <code>weave://source/{source}/…</code> variants. Errors use <code>{code,message}</code> with stable codes; tool errors set <code>isError:true</code>. See <a href="mcp.html">MCP server</a>.</p>
+  <p>MCP wraps the same operations and payloads. Tool input schemas are objects with <code>additionalProperties:false</code>, explicit required fields, fixed bundle/db, no <code>path</code>/<code>db</code> arguments. Advertised tools: <code>kumonosu_search</code> (<code>query</code>; <code>mode?</code> keyword/fuzzy/hybrid/bm25; <code>top_k?</code> 1–100; <code>source?</code>), <code>kumonosu_explain</code> (<code>query</code>, <code>id?</code>, <code>mode?</code>, <code>top_k?</code>), <code>kumonosu_show</code> (<code>id</code>), <code>kumonosu_list</code> (<code>types?</code>, <code>tags?</code>, <code>status?</code>, <code>limit?</code>), <code>kumonosu_graph</code> (<code>operation?</code> neighbors/path/backlinks; <code>id</code>, <code>from</code>/<code>to</code>, <code>depth?</code> 0–5, <code>direction?</code>, <code>relations?</code>), <code>kumonosu_audit</code> (<code>fail_on?</code>, <code>verify_keys?</code>), plus <code>kumonosu_store</code> by default on single-bundle servers: required <code>content,type,keywords</code>; optional <code>id,title,description,tags,status,frontmatter</code>. <code>--read-only</code> or workspace/multi-source mode omits <code>kumonosu_store</code>; legacy tool aliases remain callable but unadvertised, and catalog data is served by <code>kumonosu://workspace/sources</code> and <code>kumonosu://contract</code>.</p>
+  <p>Resources: <code>kumonosu://bundle/index|stats</code>, <code>kumonosu://workspace/sources|concepts|stats</code>, per-item <code>kumonosu://extension/&lt;name&gt;/&lt;key&gt;</code>; templates <code>kumonosu://concept/{id}</code>, <code>kumonosu://blob/{id}</code>, <code>kumonosu://graph/neighborhood/{id}</code>, <code>kumonosu://extension/{name}/{key}</code> and <code>kumonosu://source/{source}/…</code> variants. Errors use <code>{code,message}</code> with stable codes; tool errors set <code>isError:true</code>. See <a href="mcp.html">MCP server</a>.</p>
 
   <h3 id="contract-determinism">Determinism rules<a class="anchor" href="#contract-determinism" aria-label="Permalink to Determinism rules">#</a></h3>
   <ul>
@@ -246,7 +246,7 @@
 
   <h3 id="memory-cache">Bundle parse cache<a class="anchor" href="#memory-cache" aria-label="Permalink to Bundle parse cache">#</a></h3>
   <ul>
-    <li>Opt-in via <code>Options.Cache</code>; CLI enables it unless <code>--no-cache</code> (permissive parsing disables caching). Directory is <code>Options.CacheDir</code>, then <code>WEAVE_CACHE_DIR</code>, else <code>os.UserCacheDir()/weave/okf</code> (XDG/OS cache rules).</li>
+    <li>Opt-in via <code>Options.Cache</code>; CLI enables it unless <code>--no-cache</code> (permissive parsing disables caching). Directory is <code>Options.CacheDir</code>, then <code>KUMONOSU_CACHE_DIR</code>, else <code>os.UserCacheDir()/kumonosu/okf</code> (XDG/OS cache rules).</li>
     <li>One JSON manifest per root: <code>&lt;cache-dir&gt;/&lt;first 24 hex of SHA-256(absRoot)&gt;.json</code>, <code>version:1</code>, <code>files[absPath] = {mtime_ns,size,outcome}</code> storing concept/validation, index entries, version.</li>
     <li>Hit requires exact <code>mtime_ns</code> and <code>size</code>; mismatched version/malformed JSON discards the manifest. Only successful non-skipped outcomes without index errors are stored; deleted files are pruned. Saves use temp file + rename, best-effort; cache failures never fail a parse.</li>
   </ul>
@@ -254,7 +254,7 @@
 
 <section id="sqlite-schema">
   <h2 id="sqlite-schema-heading">SQLite schema v15 overview<a class="anchor" href="#sqlite-schema-heading" aria-label="Permalink to SQLite schema v15 overview">#</a></h2>
-  <p>SQLite is mandatory for every knowledge read and write. The default database is <code>~/.weave/index.db</code> (<code>--db</code>, <code>WEAVE_DB</code>, config override). One database stores many bundles keyed by absolute normalized <code>bundle_root</code>; every bundle-scoped table is filtered by that key. Opening creates <code>~/.weave</code> mode <code>0700</code> if needed and uses one connection slot with <code>PRAGMA journal_mode=WAL</code>, <code>PRAGMA foreign_keys=ON</code>, <code>PRAGMA busy_timeout=5000</code>, DSN <code>_txlock=immediate</code> and bounded <code>SQLITE_BUSY</code> retry. Schema version lives in <code>PRAGMA user_version</code> = <strong>15</strong>.</p>
+  <p>SQLite is mandatory for every knowledge read and write. The default database is <code>~/.kumonosu/index.db</code> (<code>--db</code>, <code>KUMONOSU_DB</code>, config override). One database stores many bundles keyed by absolute normalized <code>bundle_root</code>; every bundle-scoped table is filtered by that key. Opening creates <code>~/.kumonosu</code> mode <code>0700</code> if needed and uses one connection slot with <code>PRAGMA journal_mode=WAL</code>, <code>PRAGMA foreign_keys=ON</code>, <code>PRAGMA busy_timeout=5000</code>, DSN <code>_txlock=immediate</code> and bounded <code>SQLITE_BUSY</code> retry. Schema version lives in <code>PRAGMA user_version</code> = <strong>15</strong>.</p>
   <div class="stat-grid">
     <div class="stat"><p class="stat-label">Schema</p><p class="stat-value">v15</p><p class="stat-hint"><code>PRAGMA user_version</code></p></div>
     <div class="stat"><p class="stat-label">Declared tables</p><p class="stat-value">13</p><p class="stat-hint">2 are FTS5 virtual tables</p></div>
@@ -264,7 +264,7 @@
   <p>Declared tables: <code>bundles</code>, <code>documents</code>, <code>edges</code>, <code>fts_documents</code>, <code>fts_trigrams</code>, <code>search_tokens</code>, <code>extension_data</code>, <code>enrichments</code>, <code>document_embeddings</code>, <code>embedding_indexes</code>, <code>sources</code>, <code>extension_artifacts</code>, <code>extension_relations</code>, plus SQLite shadow tables for FTS5 and dynamic <code>vec_embeddings_*</code> virtual tables. <code>search_vocabulary</code> existed in v5–v12 and was dropped in v13. DDL is core-owned; extensions never create tables or run migrations.</p>
   <div class="callout note">
     <p class="callout-title">Sidecars beside SQLite</p>
-    <p>Extension-data bytes live under <code>&lt;db-dir&gt;/weave-extension-data/&lt;sha256(root)[:16]&gt;/&lt;sha256&gt;</code> (files <code>0600</code>, dirs <code>0700</code>); the parse cache lives in the OS cache directory. Deleting the DB leaves the sidecar.</p>
+    <p>Extension-data bytes live under <code>&lt;db-dir&gt;/kumonosu-extension-data/&lt;sha256(root)[:16]&gt;/&lt;sha256&gt;</code> (files <code>0600</code>, dirs <code>0700</code>); the parse cache lives in the OS cache directory. Deleting the DB leaves the sidecar.</p>
   </div>
 </section>
 
@@ -390,7 +390,7 @@
 
 <section id="table-reference">
   <h2 id="table-reference-heading">Table-by-table reference<a class="anchor" href="#table-reference-heading" aria-label="Permalink to Table-by-table reference">#</a></h2>
-  <p>Definitions follow <code>weave/storage/sqlite/schema.go</code>. Boolean flags are <code>INTEGER</code> 0/1; types are SQLite affinities (no STRICT tables); unmarked columns are nullable.</p>
+  <p>Definitions follow <code>kumonosu/storage/sqlite/schema.go</code>. Boolean flags are <code>INTEGER</code> 0/1; types are SQLite affinities (no STRICT tables); unmarked columns are nullable.</p>
 
   <p>Relational rules: primary keys are composite except <code>bundles</code>, <code>sources</code>; <code>bundles</code> cascades to <code>documents</code>; <code>documents</code> cascades to <code>edges</code> (via source only), <code>enrichments</code> and <code>document_embeddings</code>. <code>extension_data</code>, <code>extension_artifacts</code>, <code>extension_relations</code>, <code>search_tokens</code>, FTS tables and <code>sources</code> declare no foreign keys. Details per table follow.</p>
   <h3 id="table-bundles"><code>bundles</code><a class="anchor" href="#table-bundles" aria-label="Permalink to bundles">#</a></h3>
@@ -403,8 +403,8 @@
         <tr><td><code>okf_version</code></td><td>TEXT</td><td><code>'0.2'</code> or NULL</td></tr>
         <tr><td><code>index_json</code>, <code>validation_json</code></td><td>TEXT NOT NULL</td><td><code>[]IndexEntry</code>; <code>Validation</code> (inline merged)</td></tr>
         <tr><td><code>asset_types_json</code></td><td>TEXT NOT NULL <code>'[]'</code></td><td>Blob filter; <code>[]</code> = Markdown-only</td></tr>
-        <tr><td><code>tokenizer_name</code>, <code>tokenizer_version</code>, <code>tokenizer_cache_key</code>, <code>tokenizer_id</code></td><td>TEXT NOT NULL <code>''</code></td><td>Tokenizer identity; built-in ingest writes <code>builtin</code>, <code>weave.contract/v1</code>, <code>''</code>, <code>''</code>; store rows leave empty</td></tr>
-        <tr><td><code>derived_index_version</code></td><td>INTEGER NOT NULL <code>0</code> (v14)</td><td>Current derived-index marker (<code>1</code>); every bundle write sets it. Migrated pre-v14 rows stay <code>0</code> and fail reads with <code>INVALID_REQUEST</code> and a <code>weave rebuild &lt;path&gt;</code> hint until rebuilt.</td></tr>
+        <tr><td><code>tokenizer_name</code>, <code>tokenizer_version</code>, <code>tokenizer_cache_key</code>, <code>tokenizer_id</code></td><td>TEXT NOT NULL <code>''</code></td><td>Tokenizer identity; built-in ingest writes <code>builtin</code>, <code>kumonosu.contract/v1</code>, <code>''</code>, <code>''</code>; store rows leave empty</td></tr>
+        <tr><td><code>derived_index_version</code></td><td>INTEGER NOT NULL <code>0</code> (v14)</td><td>Current derived-index marker (<code>1</code>); every bundle write sets it. Migrated pre-v14 rows stay <code>0</code> and fail reads with <code>INVALID_REQUEST</code> and a <code>kumonosu rebuild &lt;path&gt;</code> hint until rebuilt.</td></tr>
         <tr><td><code>generation</code></td><td>INTEGER NOT NULL <code>1</code> (v15)</td><td>Committed bundle generation for read-cache coherence; incremented inside write transactions on each committed bundle change (no-op sync does not bump). Distinct from <code>sources.generation</code>.</td></tr>
         <tr><td><code>updated_at</code></td><td>INTEGER NOT NULL</td><td>Unix seconds</td></tr>
       </tbody>
@@ -517,7 +517,7 @@
     <table class="table-compact">
       <th scope="col"ead><tr><th scope="col">Column</th><th scope="col">Type / constraint / default</th><th scope="col">Meaning</th></tr></thead>
       <tbody>
-        <tr><td><code>alias</code></td><td>TEXT PK NOT NULL</td><td>Stable alias (<code>[a-z0-9][a-z0-9-]*</code>; reserved <code>contract,weave,workspace</code>).</td></tr>
+        <tr><td><code>alias</code></td><td>TEXT PK NOT NULL</td><td>Stable alias (<code>[a-z0-9][a-z0-9-]*</code>; reserved <code>contract,kumonosu,workspace</code>).</td></tr>
         <tr><td><code>path</code></td><td>TEXT NOT NULL UNIQUE</td><td>Absolute normalized root or provider snapshot path.</td></tr>
         <tr><td><code>status</code>, <code>generation</code>, <code>last_synced</code></td><td>TEXT <code>'indexing'</code>; INTEGER <code>0</code>; INTEGER <code>0</code></td><td><code>indexing|active|degraded|removed</code>; manifest generation (distinct from <code>bundles.generation</code>); last sync Unix seconds.</td></tr>
         <tr><td><code>content_hash</code>, <code>provider</code>, <code>metadata_json</code></td><td>TEXT <code>''</code>; TEXT <code>'path'</code>; TEXT <code>'{}'</code></td><td>Manifest/commit hash; <code>path|git|…</code> (v9); git metadata carries <code>uri,ref_name,commit_sha,host,owner,name,worktree</code> (v9).</td></tr>
@@ -568,7 +568,7 @@
       <th scope="col"ead><tr><th scope="col">Content</th><th scope="col">Columns</th><th scope="col">Rules</th></tr></thead>
       <tbody>
         <tr><td>Text-readable (all documents, inline and symbol rows, text blobs)</td><td><code>body_raw</code>; <code>body_compressed</code>/<code>body_codec</code> NULL; <code>size=stored_size</code></td><td>Text-like MIME with valid UTF-8/no NUL, or generic valid-UTF-8/no-NUL/printable heuristic. A <code>--codec</code> on text is ignored with a warning.</td></tr>
-        <tr><td>Binary blob</td><td><code>body_compressed</code> + <code>body_codec</code>; <code>body_raw</code> NULL</td><td>Default <code>zstd</code>, always applied even if output grows. Built-ins <code>zstd</code> and <code>none</code> (<code>none</code> stores raw bytes in the compressed column). <code>lz4</code>/others need <code>weave-codec-&lt;name&gt;</code>; missing requested codec fails before write with <code>CODEC_NOT_FOUND</code>.</td></tr>
+        <tr><td>Binary blob</td><td><code>body_compressed</code> + <code>body_codec</code>; <code>body_raw</code> NULL</td><td>Default <code>zstd</code>, always applied even if output grows. Built-ins <code>zstd</code> and <code>none</code> (<code>none</code> stores raw bytes in the compressed column). <code>lz4</code>/others need <code>kumonosu-codec-&lt;name&gt;</code>; missing requested codec fails before write with <code>CODEC_NOT_FOUND</code>.</td></tr>
         <tr><td>Encrypted / tokenized / hashed / mixed text</td><td><code>body_raw</code>; <code>body_codec</code> NULL</td><td>Ciphertext is never compressed; transformed text is text-readable.</td></tr>
       </tbody>
     </table>
@@ -588,16 +588,16 @@
       </tbody>
     </table>
   </div>
-  <p><code>privacy_provider_name</code>/<code>privacy_key_version</code> record external provider identity/version. Only policy, algorithm, <code>key_id</code>, provider name, version, flags and spans are stored — <strong>no key material ever enters the database</strong>. Keys resolve from <code>WEAVE_KEY_&lt;NORMALIZED_KEY_ID&gt;</code>, then <code>keys.&lt;key_id&gt;</code>/<code>keys.&lt;NORMALIZED_ID&gt;</code> in <code>&lt;root&gt;/.weave/security.yaml</code> (64 hex decoded; exact 32-byte base64 decoded; else SHA-256 to 32 bytes). Missing keys fail strict ingest/sync/show with <code>PRIVACY_KEY_UNAVAILABLE</code>; permissive ingest skips with a warning.</p>
+  <p><code>privacy_provider_name</code>/<code>privacy_key_version</code> record external provider identity/version. Only policy, algorithm, <code>key_id</code>, provider name, version, flags and spans are stored — <strong>no key material ever enters the database</strong>. Keys resolve from <code>KUMONOSU_KEY_&lt;NORMALIZED_KEY_ID&gt;</code>, then <code>keys.&lt;key_id&gt;</code>/<code>keys.&lt;NORMALIZED_ID&gt;</code> in <code>&lt;root&gt;/.kumonosu/security.yaml</code> (64 hex decoded; exact 32-byte base64 decoded; else SHA-256 to 32 bytes). Missing keys fail strict ingest/sync/show with <code>PRIVACY_KEY_UNAVAILABLE</code>; permissive ingest skips with a warning.</p>
   <div class="callout note">
     <p class="callout-title">Privacy-safe persisted search</p>
     <p><code>search_tokens</code> is populated only from committed documents with <code>privacy_policy='none'</code>, in the same sorted ID order used by fuzzy search (<code>idx_documents_search_ids</code>). Encrypted, tokenized, hashed and inline-only/mixed documents are excluded from fuzzy postings and from the fuzzy ID list, so protected spans can never leak plaintext tokens or misalign fuzzy results. There is no in-memory fallback and no old inline-only leak: stored bodies are already transformed when read models load from SQLite. BM25 alias expansion for tokenized/hashed/mixed documents remains unchanged; keyword mode still searches frontmatter keywords only.</p>
   </div>
 
   <h3 id="policy-inline">Stored knowledge: <code>origin='inline'</code> vs <code>'file'</code><a class="anchor" href="#policy-inline" aria-label="Permalink to Stored knowledge: origin=&#x27;inline&#x27; vs &#x27;file&#x27;">#</a></h3>
-  <p><code>origin</code> is <code>'file'</code> for migrated and ingest/sync/rebuild/blob/synthetic rows; only <code>weave store</code>/MCP <code>weave_store</code> writes <code>'inline'</code>. Inline rows are always <code>content_kind='document'</code>, <code>media_type='text/markdown'</code>, <code>content_metadata='{"v":1}'</code>, <code>privacy_policy='none'</code>, <code>body_raw=content</code>, compressed/codec NULL, <code>file_path='&lt;id&gt;.md'</code>, <code>doc_type=type</code>, <code>search_keywords_json=keywords_json</code>; plaintext and never require/create a file.</p>
+  <p><code>origin</code> is <code>'file'</code> for migrated and ingest/sync/rebuild/blob/synthetic rows; only <code>kumonosu store</code>/MCP <code>kumonosu_store</code> writes <code>'inline'</code>. Inline rows are always <code>content_kind='document'</code>, <code>media_type='text/markdown'</code>, <code>content_metadata='{"v":1}'</code>, <code>privacy_policy='none'</code>, <code>body_raw=content</code>, compressed/codec NULL, <code>file_path='&lt;id&gt;.md'</code>, <code>doc_type=type</code>, <code>search_keywords_json=keywords_json</code>; plaintext and never require/create a file.</p>
   <ul>
-    <li><strong>ID rules:</strong> explicit ID 1–255 bytes UTF-8, slash-separated segments matching <code>[A-Za-z0-9][A-Za-z0-9._-]*</code>, no leading/trailing/empty/<code>.</code>/<code>..</code> segments, no backslash/control chars, not ending <code>.md</code>, not <code>index</code>, first segment not <code>.weave|.git|node_modules|_extensions</code>. Omitted ID = <code>knowledge-&lt;slug&gt;-&lt;hash12&gt;</code>: slug from trimmed title else type (lowercase ASCII, non-alnum runs → <code>-</code>, trim, max 48, trim trailing <code>-</code>, fallback <code>note</code>); hash = first 12 hex of SHA-256 of <code>"weave-store-v1\n"+enc(type)+enc(title)+enc(content)</code>, <code>enc(s)=len(bytes)+":"+s</code>, omitted title empty (example in <a href="#data-examples">data examples</a>).</li>
+    <li><strong>ID rules:</strong> explicit ID 1–255 bytes UTF-8, slash-separated segments matching <code>[A-Za-z0-9][A-Za-z0-9._-]*</code>, no leading/trailing/empty/<code>.</code>/<code>..</code> segments, no backslash/control chars, not ending <code>.md</code>, not <code>index</code>, first segment not <code>.kumonosu|.git|node_modules|_extensions</code>. Omitted ID = <code>knowledge-&lt;slug&gt;-&lt;hash12&gt;</code>: slug from trimmed title else type (lowercase ASCII, non-alnum runs → <code>-</code>, trim, max 48, trim trailing <code>-</code>, fallback <code>note</code>); hash = first 12 hex of SHA-256 of <code>"kumonosu-store-v1\n"+enc(type)+enc(title)+enc(content)</code>, <code>enc(s)=len(bytes)+":"+s</code>, omitted title empty (example in <a href="#data-examples">data examples</a>).</li>
     <li><strong>Limits and lifecycle:</strong> content required UTF-8 ≤1 MiB, body-only (never frontmatter); type non-empty; keywords non-empty array; tags optional; status <code>draft|stable|deprecated</code>; <code>frontmatter</code> object ≤64 KiB rejecting <code>type,keywords,title,description,tags,status,id,path,file_path,origin,privacy</code>. Links extract relative to <code>&lt;id&gt;.md</code>; <code>related</code> resolves by graph rules; type schemas are skipped. Reusing an inline ID updates in place; file-backed ID/path or physical <code>&lt;root&gt;/&lt;id&gt;.md</code> collision fails <code>DOCUMENT_ID_CONFLICT</code> (exit 1). Sync/ingest/rebuild touch only file rows, preserve inline rows even when root is missing, reject file collisions, exclude inline rows from sync buckets but count them in <code>documents</code>. Store creates a missing bundle row, rebuilds edges, replaces FTS for the ID, clears stale enrichments/embeddings/vec0 rows and repopulates <code>search_tokens</code> in one transaction.</li>
   </ul>
 
@@ -605,7 +605,7 @@
   <p><code>document_embeddings</code> is durable source per <code>(bundle_root,doc_id,model,dim)</code>; vectors are normalized little-endian float32 (<code>4*dim</code> bytes), rejecting NaN/Inf/zero norm; same model at two dimensions gives two rows/spaces. <code>embedding_indexes</code> maps each tuple to one <code>vec0</code> table created by core on first embedding (<code>INSERT OR IGNORE</code>). Search requires an active cosine float32 space and never creates tables; KNN returns <code>doc_id,content_hash,distance</code>, score = <code>1-distance</code>, metadata joined from <code>documents</code>. Input is title + description + body (or <code>content_metadata.text</code> for binary blobs), newline-joined, truncated to 8 KiB. Subprocess/protocol, non-finite and length failures warn and skip that document's embedding while the write succeeds; a zero-norm vector passes transport validation but fails <code>normalizeVector</code>, returning <code>invalid embedding vector</code> and rolling back the write (<code>INVALID_REQUEST</code>). Hash mismatch → <code>EMBEDDING_STALE</code>; registry/vec0 count mismatch → <code>EMBEDDING_INDEX_MISMATCH</code>. Writes share one transaction; doc deletes cascade source rows while vec0 rows are explicitly deleted. Embeddings are not exported.</p>
 
   <h3 id="policy-extension-data">Extension data sidecar<a class="anchor" href="#policy-extension-data" aria-label="Permalink to Extension data sidecar">#</a></h3>
-  <p>Manifest <code>v:"weave.extension-data/v1"</code> (≤256 items) imports all-or-nothing in the document transaction; invalid manifest/quota keeps the previous set with one warning. Blobs copy atomically to the content-addressed sidecar; identical bytes share one file; no absolute path is stored in SQLite. Document deletion/rebuild/GC removes unreferenced files; metadata queries use the two <code>idx_extension_data_*</code> indexes.</p>
+  <p>Manifest <code>v:"kumonosu.extension-data/v1"</code> (≤256 items) imports all-or-nothing in the document transaction; invalid manifest/quota keeps the previous set with one warning. Blobs copy atomically to the content-addressed sidecar; identical bytes share one file; no absolute path is stored in SQLite. Document deletion/rebuild/GC removes unreferenced files; metadata queries use the two <code>idx_extension_data_*</code> indexes.</p>
 </section>
 
 <section id="search-indexes">
@@ -623,7 +623,7 @@
     <li><strong>Build:</strong> only documents with <code>privacy_policy='none'</code> are selected, ordered by ID; position is the 0-based index in that sorted list, matching <code>searchDocumentIDs</code>. Field texts: title (falls back to ID), description (empty fallback), body (<code>StripMarkdown</code>); <code>Tokenize</code>, dedupe per document, append position to each token's list. Positions are ascending and unique; protected documents contribute no tokens and occupy no positions.</li>
     <li><strong>Encoding:</strong> <code>postings</code> is consecutive differences (<code>value-previous</code>, starting 0) encoded with <code>binary.AppendUvarint(uint64(uint32(delta)))</code>. No header/count; truncated tails stop decoding; empty lists delete the row.</li>
     <li><strong>Maintenance:</strong> ingest/rebuild/store and sync with additions/removals call <code>populateSearchTokens</code> (delete bundle rows, rebuild from committed stored docs). Update-only sync calls <code>updateSearchTokens</code>: load postings, remove changed positions, append new ones, rewrite dirty tokens; empty table triggers repopulate; any changed concept with privacy clears and rebuilds privacy-safe rows.</li>
-    <li><strong>Read:</strong> fuzzy loads IDs (<code>WHERE privacy_policy='none' ORDER BY id</code>), vocabulary (<code>SELECT field,token FROM search_tokens WHERE bundle_root=?</code>, covering PK), scores similarities with weights <code>title 1.00, description 0.60, body 0.30</code> normalized by 1.90, and fetches candidate postings in sorted chunks of 900. An empty vocabulary returns empty fuzzy hits without an error or fallback; an outdated/incomplete derived-index marker returns <code>ErrIndexIncomplete</code> mapped to <code>INVALID_REQUEST</code> with a <code>weave rebuild &lt;path&gt;</code> hint. Keyword search bypasses <code>search_tokens</code>, reading <code>keywords_json</code>/<code>search_keywords_json</code> (optional LIKE prefilter, excludes <code>encrypt</code>) and does not expand privacy aliases.</li>
+    <li><strong>Read:</strong> fuzzy loads IDs (<code>WHERE privacy_policy='none' ORDER BY id</code>), vocabulary (<code>SELECT field,token FROM search_tokens WHERE bundle_root=?</code>, covering PK), scores similarities with weights <code>title 1.00, description 0.60, body 0.30</code> normalized by 1.90, and fetches candidate postings in sorted chunks of 900. An empty vocabulary returns empty fuzzy hits without an error or fallback; an outdated/incomplete derived-index marker returns <code>ErrIndexIncomplete</code> mapped to <code>INVALID_REQUEST</code> with a <code>kumonosu rebuild &lt;path&gt;</code> hint. Keyword search bypasses <code>search_tokens</code>, reading <code>keywords_json</code>/<code>search_keywords_json</code> (optional LIKE prefilter, excludes <code>encrypt</code>) and does not expand privacy aliases.</li>
   </ul>
 
   <h3 id="search-partial-indexes">Partial indexes and query patterns<a class="anchor" href="#search-partial-indexes" aria-label="Permalink to Partial indexes and query patterns">#</a></h3>
@@ -650,8 +650,8 @@
         <tr><td>v10</td><td>Create <code>extension_artifacts</code> and <code>extension_relations</code> keyed by <code>bundle_root</code>.</td></tr>
         <tr><td>v11</td><td>Idempotently add <code>bundles.tokenizer_name/version/cache_key/id</code> (TEXT NOT NULL DEFAULT <code>''</code>) and <code>documents.search_keywords_json TEXT NOT NULL DEFAULT '[]'</code>.</td></tr>
         <tr><td>v12</td><td>Idempotently add <code>documents.origin TEXT NOT NULL DEFAULT 'file'</code>.</td></tr>
-        <tr><td>v13</td><td><code>DROP TABLE IF EXISTS search_vocabulary</code>; create partial indexes <code>idx_documents_search_ids</code> <code>(bundle_root,id) WHERE privacy_policy='none'</code> and <code>idx_documents_privacy_refs</code> <code>(bundle_root,privacy_policy) WHERE privacy_policy IN ('tokenize','hash','mixed')</code>. New postings are delta uvarints; v13 SQL does not rewrite existing <code>search_tokens</code> rows. Only <code>Open</code>-based commands (<code>ingest</code>, <code>rebuild</code>, <code>store</code>, workspace <code>source add</code>) migrate a v12 database; <code>sync</code> and all read commands use <code>OpenExisting</code> and fail <code>INVALID_REQUEST: unsupported database schema version 12</code> until it is migrated. Since v14, migrated legacy bundles carry <code>derived_index_version=0</code> and reads fail until <code>weave rebuild &lt;root&gt;</code> rebuilds their derived rows.</td></tr>
-        <tr><td>v14</td><td>Idempotently add <code>bundles.derived_index_version INTEGER NOT NULL DEFAULT 0</code>. Existing rows receive <code>0</code>, so bundles migrated from v13 or earlier are not served until rebuilt; every bundle write sets the current marker (<code>DerivedIndexVersion = 1</code>). Reads reject a marker that does not match with <code>ErrIndexIncomplete</code> → <code>INVALID_REQUEST</code> (exit 2) and a <code>weave rebuild &lt;path&gt;</code> hint.</td></tr>
+        <tr><td>v13</td><td><code>DROP TABLE IF EXISTS search_vocabulary</code>; create partial indexes <code>idx_documents_search_ids</code> <code>(bundle_root,id) WHERE privacy_policy='none'</code> and <code>idx_documents_privacy_refs</code> <code>(bundle_root,privacy_policy) WHERE privacy_policy IN ('tokenize','hash','mixed')</code>. New postings are delta uvarints; v13 SQL does not rewrite existing <code>search_tokens</code> rows. Only <code>Open</code>-based commands (<code>ingest</code>, <code>rebuild</code>, <code>store</code>, workspace <code>source add</code>) migrate a v12 database; <code>sync</code> and all read commands use <code>OpenExisting</code> and fail <code>INVALID_REQUEST: unsupported database schema version 12</code> until it is migrated. Since v14, migrated legacy bundles carry <code>derived_index_version=0</code> and reads fail until <code>kumonosu rebuild &lt;root&gt;</code> rebuilds their derived rows.</td></tr>
+        <tr><td>v14</td><td>Idempotently add <code>bundles.derived_index_version INTEGER NOT NULL DEFAULT 0</code>. Existing rows receive <code>0</code>, so bundles migrated from v13 or earlier are not served until rebuilt; every bundle write sets the current marker (<code>DerivedIndexVersion = 1</code>). Reads reject a marker that does not match with <code>ErrIndexIncomplete</code> → <code>INVALID_REQUEST</code> (exit 2) and a <code>kumonosu rebuild &lt;path&gt;</code> hint.</td></tr>
         <tr><td>v15</td><td>Idempotently add <code>bundles.generation INTEGER NOT NULL DEFAULT 1</code>. Existing v14 bundles receive <code>1</code>; new bundles start at <code>1</code>; committed bundle writes increment it in the same transaction. The generation is the read-cache coherence token; a no-op sync does not bump it. A v14 database with a current derived marker remains readable after migrating to v15 without a rebuild.</td></tr>
       </tbody>
     </table>
@@ -659,7 +659,7 @@
   <p><code>ensureExtensionTables</code> reasserts the two extension tables with <code>IF NOT EXISTS</code> on existing v15 databases. Newer versions are rejected, older ones migrate, downgrade is unsupported.</p>
   <aside class="callout warn">
     <p class="callout-title">Upgrading a pre-v14 database</p>
-    <p>The v13 migration drops <code>search_vocabulary</code> and adds indexes but does not convert posting blobs written in the older fixed-width format. <code>Open</code>-based commands (<code>ingest</code>, <code>rebuild</code>, <code>store</code>, workspace <code>source add</code>) migrate on open; <code>sync</code> and all read commands use <code>OpenExisting</code> and refuse an older database with <code>INVALID_REQUEST: unsupported database schema version N</code> until it is migrated. Migrating through v14 leaves existing bundles with <code>derived_index_version=0</code>; run <code>weave rebuild &lt;bundle-root&gt; --json</code> (with the same database) before serving reads. The outdated marker prevents old postings from being silently misdecoded, and there is no in-memory fallback.</p>
+    <p>The v13 migration drops <code>search_vocabulary</code> and adds indexes but does not convert posting blobs written in the older fixed-width format. <code>Open</code>-based commands (<code>ingest</code>, <code>rebuild</code>, <code>store</code>, workspace <code>source add</code>) migrate on open; <code>sync</code> and all read commands use <code>OpenExisting</code> and refuse an older database with <code>INVALID_REQUEST: unsupported database schema version N</code> until it is migrated. Migrating through v14 leaves existing bundles with <code>derived_index_version=0</code>; run <code>kumonosu rebuild &lt;bundle-root&gt; --json</code> (with the same database) before serving reads. The outdated marker prevents old postings from being silently misdecoded, and there is no in-memory fallback.</p>
   </aside>
 </section>
 
@@ -716,7 +716,7 @@ Rotate signing keys every 30 days. See [Token storage](token-storage.md).
   <h3 id="examples-stored">Stored result, span row and export manifest<a class="anchor" href="#examples-stored" aria-label="Permalink to Stored result, span row and export manifest">#</a></h3>
   <pre data-lang="json"><code class="language-json">{
   "bundle": "/home/user/notes",
-  "db": "/home/user/.weave/index.db",
+  "db": "/home/user/.kumonosu/index.db",
   "id": "knowledge-oauth-token-rotation-ca25c2e0d6a0",
   "path": "knowledge-oauth-token-rotation-ca25c2e0d6a0.md",
   "origin": "inline",
@@ -726,8 +726,8 @@ Rotate signing keys every 30 days. See [Token storage](token-storage.md).
 }</code></pre>
   <p>Stored result also puts <code>origin="inline"</code> in DB/reads; metadata, graph and search reflect it immediately. An inline tokenize span stores <code>privacy_policy="mixed"</code>, <code>privacy_key_id="tenant-salt"</code>, <code>redacted=0</code>, <code>privacy_spans_json='[{"policy":"tokenize","provider":"hmac-sha256","key_id":"tenant-salt","start":0,"end":0}]'</code>, with <code>tok…</code> aliases inside the span.</p>
   <pre data-lang="json"><code class="language-json">{
-  "contract": "weave.contract/v1",
-  "cli": "weave.cli/v1",
+  "contract": "kumonosu.contract/v1",
+  "cli": "kumonosu.cli/v1",
   "format": "raw",
   "source": "/home/user/notes",
   "documents": 42,
@@ -750,12 +750,12 @@ Rotate signing keys every 30 days. See [Token storage](token-storage.md).
   "hashed": 0,
   "generated_at": "2026-10-29T12:00:00Z"
 }</code></pre>
-  <p>This is <code>weave-export.json</code>, written last. <code>documents</code> includes blobs for raw format. Raw export copies extension data to <code>_extensions/&lt;extension&gt;/&lt;key&gt;</code> plus <code>_extensions/manifest.json</code> and records <code>extension_data</code>. Encrypted export omits empty <code>blob_documents</code>, skips blobs/extension data with warnings, and writes frontmatter <code>privacy:{policy:encrypt,provider:aes-256-gcm,key_id,encoded:true}</code>. Row examples: artifact <code>("root","_code/symbols.json","application/json","{}")</code>; relation <code>("root","imports",1,"")</code>; extension data <code>(root,"images","notes/oauth","images/diagram.png",sha256,size,"image/png","{}",created_at)</code>.</p>
+  <p>This is <code>kumonosu-export.json</code>, written last. <code>documents</code> includes blobs for raw format. Raw export copies extension data to <code>_extensions/&lt;extension&gt;/&lt;key&gt;</code> plus <code>_extensions/manifest.json</code> and records <code>extension_data</code>. Encrypted export omits empty <code>blob_documents</code>, skips blobs/extension data with warnings, and writes frontmatter <code>privacy:{policy:encrypt,provider:aes-256-gcm,key_id,encoded:true}</code>. Row examples: artifact <code>("root","_code/symbols.json","application/json","{}")</code>; relation <code>("root","imports",1,"")</code>; extension data <code>(root,"images","notes/oauth","images/diagram.png",sha256,size,"image/png","{}",created_at)</code>.</p>
 
   <h3 id="examples-envelopes">Envelope and watch event examples<a class="anchor" href="#examples-envelopes" aria-label="Permalink to Envelope and watch event examples">#</a></h3>
   <pre data-lang="json"><code class="language-json">{
-  "contract": "weave.contract/v1",
-  "cli": "weave.cli/v1",
+  "contract": "kumonosu.contract/v1",
+  "cli": "kumonosu.cli/v1",
   "ok": true,
   "result": {
     "query": "oauth token",
@@ -767,19 +767,19 @@ Rotate signing keys every 30 days. See [Token storage](token-storage.md).
   }
 }</code></pre>
   <pre data-lang="json"><code class="language-json">{
-  "contract": "weave.contract/v1",
-  "cli": "weave.cli/v1",
+  "contract": "kumonosu.contract/v1",
+  "cli": "kumonosu.cli/v1",
   "ok": false,
   "error": {
     "code": "BUNDLE_NOT_INDEXED",
-    "message": "bundle is not indexed; run: weave ingest /home/user/notes",
+    "message": "bundle is not indexed; run: kumonosu ingest /home/user/notes",
     "details": {"path": "/home/user/notes"}
   }
 }</code></pre>
   <pre data-lang="json"><code class="language-json">{"event":"sync","at":"2026-12-19T10:15:04Z","added":1,"updated":0,"removed":0,"errors":0}</code></pre>
 
   <h3 id="examples-sql">SQLite inspection queries<a class="anchor" href="#examples-sql" aria-label="Permalink to SQLite inspection queries">#</a></h3>
-  <pre data-lang="sh"><code class="language-sh">DB=~/.weave/index.db
+  <pre data-lang="sh"><code class="language-sh">DB=~/.kumonosu/index.db
 
 # Version, tables, indexes and bundle markers
 sqlite3 "$DB" "PRAGMA user_version;"
@@ -826,7 +826,7 @@ sqlite3 "$DB" "PRAGMA page_size; PRAGMA page_count; PRAGMA freelist_count;"</cod
 <a class="level-3" href="#okf-identity">IDs, paths and content kinds</a>
 <a class="level-3" href="#okf-links">Links, relations and graph edges</a>
 <a class="level-3" href="#okf-validation">Validation result shape</a>
-<a class="level-3" href="#okf-type-schemas">Per-type frontmatter schemas ( .weave/types )</a>
+<a class="level-3" href="#okf-type-schemas">Per-type frontmatter schemas ( .kumonosu/types )</a>
 <a class="level-3" href="#okf-privacy-directives">Privacy directives and spans</a>
 <a class="level-2" href="#contract-model-heading">Contract and JSON model</a>
 <a class="level-3" href="#contract-envelopes">Envelope shapes</a>
@@ -878,8 +878,8 @@ sqlite3 "$DB" "PRAGMA page_size; PRAGMA page_count; PRAGMA freelist_count;"</cod
         <a class="next" href="search-ranking.html"><span class="dir">Next →</span><span class="title">Search &amp; ranking</span></a>
       </nav>
       <footer class="site-footer">
-        <p><strong>Weave documentation</strong> · Snapshot weave dd51591 · docs 4760e21 · Updated 19 December 2026. This site runs entirely offline.</p>
-        <p>Behavioral contracts live in <a href="https://github.com/prulloac/weave-docs/tree/main/specs">weave-docs/specs</a>; implementation and tests live in <a href="https://github.com/prulloac/weave">prulloac/weave</a>. Report documentation issues in the Weave issue tracker.</p>
+        <p><strong>Kumonosu documentation</strong> · Snapshot kumonosu dd51591 · docs 4760e21 · Updated 19 December 2026. This site runs entirely offline.</p>
+        <p>Behavioral contracts live in <a href="https://github.com/prulloac/kumonosu-docs/tree/main/specs">kumonosu-docs/specs</a>; implementation and tests live in <a href="https://github.com/prulloac/kumonosu">prulloac/kumonosu</a>. Report documentation issues in the Kumonosu issue tracker.</p>
       </footer>
     </main>
   </div>

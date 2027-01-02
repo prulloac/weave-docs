@@ -1,7 +1,7 @@
 ---
 type: Concept
-title: "Weave Vision"
-description: "Core vision of Weave: a local-first related-document database that weaves flat OKF bundles into a searchable, navigable knowledge graph."
+title: "Kumonosu Vision"
+description: "Core vision of Kumonosu: a local-first related-document database that kumonosus flat OKF bundles into a searchable, navigable knowledge graph."
 tags:
   - "vision"
   - "architecture"
@@ -19,13 +19,13 @@ verified:
 status: draft
 ---
 
-# Weave Vision
+# Kumonosu Vision
 
-> "To weave flat files into a living universe of knowledge."
+> "To kumonosu flat files into a living universe of knowledge."
 
 ## Summary
 
-Weave is a local-first related-document database for Open Knowledge Format (OKF) bundles. The core
+Kumonosu is a local-first related-document database for Open Knowledge Format (OKF) bundles. The core
 loads flat Markdown and YAML files into memory, builds concept nodes and link edges, and answers
 keyword and weighted fuzzy searches with top-K results. 0.7 adds optional SQLite persistence, BM25
 ranking, privacy directives, extensions and MCP. It is CLI-first, local, and has no browser UI.
@@ -34,7 +34,7 @@ ranking, privacy directives, extensions and MCP. It is CLI-first, local, and has
 
 ### The Purpose
 
-Weave turns a static bundle into a queryable document store:
+Kumonosu turns a static bundle into a queryable document store:
 
 - Input: OKF bundles of Markdown and YAML flat files.
 - Relationships: Markdown links and `related` entries become graph edges.
@@ -54,7 +54,7 @@ Weave turns a static bundle into a queryable document store:
 | Calibration | Labeled corpus with NDCG@K and MRR@K baselines |
 | Operational mode | Offline, deterministic; in-memory core with optional 0.7 SQLite persistence |
 
-### What Weave Is Not
+### What Kumonosu Is Not
 
 - Not a browser visualization or lens product.
 - Not a mount server or static site generator.

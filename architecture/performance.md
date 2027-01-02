@@ -1,6 +1,6 @@
 ---
 type: report
-title: "Weave Performance Baseline"
+title: "Kumonosu Performance Baseline"
 description: "Deterministic 10k corpus, end-to-end scenarios, microbenchmarks and the initial budget results that drive O4/O5."
 tags:
   - "performance"
@@ -13,12 +13,12 @@ generated:
 status: stable
 ---
 
-# Weave Performance Baseline
+# Kumonosu Performance Baseline
 
 ## Status
 
 B0 (local harness), B1 commitments (baseline) and the `.github/workflows/perf.yml` regression gate
-are delivered; the workflow generates the corpus, runs microbenchmarks, builds `weave`, runs
+are delivered; the workflow generates the corpus, runs microbenchmarks, builds `kumonosu`, runs
 `cmd/bench` against the committed baseline and uploads artifacts even on failure. The job is
 non-blocking as a required check and fails on a >10% blocking regression. Wave 5 closed the remaining
 latency, index-memory and space budgets; the Linux baseline table below remains the regression-gate
@@ -58,23 +58,23 @@ CI refreshes the baseline on the pinned runner with higher sample counts.
 
 | ID | Aggregate | Baseline | Budget | Status |
 | --- | --- | ---: | ---: | --- |
-| `WEAVE-B-OKF-PARSE-10K` | p95 | 0.194 s | 20 s | pass |
-| `WEAVE-B-OKF-PARSE-10K-COLD` | p95 | 0.194 s | 20 s | pass |
-| `WEAVE-B-OKF-PARSE-10K-WARM` | p95 | 0.206 s | — | baseline |
-| `WEAVE-B-STORE-INGEST-10K` | p50 | 7.308 s | 30 s | pass |
-| `WEAVE-B-STORE-LOAD-10K` | p50 | 816.918 ms | — | baseline |
-| `WEAVE-B-STORE-BM25-10K` | p95 | 61.306 ms | — | baseline |
-| `WEAVE-B-STORE-EXPLAIN-10K` | p95 | 161.941 ms | — | baseline |
-| `WEAVE-B-STORE-SYNC-10K-NONE` | p50 | 0.140 s | — | baseline |
-| `WEAVE-B-STORE-SYNC-10K-1PCT` | p50 | 1.255 s | 2 s | **pass** |
-| `WEAVE-B-CLI-VERSION-COLD` | p95 | 4.249 ms | 50 ms | pass |
-| `WEAVE-B-CLI-SEARCH-KEYWORD-10K` | p95 | 62.217 ms | 80 ms | pass |
-| `WEAVE-B-CLI-SEARCH-FUZZY-10K` | p95 | 180.444 ms | 120 ms | **fail** |
-| `WEAVE-B-CLI-SEARCH-BM25-10K` | p95 | 77.682 ms | 150 ms | pass |
-| `WEAVE-B-CLI-SEARCH-HYBRID-10K` | p95 | 101.124 ms | 180 ms | pass |
-| `WEAVE-B-CLI-EXPLAIN-10K` | p95 | 422.175 ms | 150 ms | **fail** |
-| `WEAVE-B-CLI-AUDIT-10K` | p95 | 0.990 s | 5 s | pass |
-| `WEAVE-B-CLI-EXPORT-RAW-10K` | p95 | 1.384 s | 30 s | pass |
+| `KUMONOSU-B-OKF-PARSE-10K` | p95 | 0.194 s | 20 s | pass |
+| `KUMONOSU-B-OKF-PARSE-10K-COLD` | p95 | 0.194 s | 20 s | pass |
+| `KUMONOSU-B-OKF-PARSE-10K-WARM` | p95 | 0.206 s | — | baseline |
+| `KUMONOSU-B-STORE-INGEST-10K` | p50 | 7.308 s | 30 s | pass |
+| `KUMONOSU-B-STORE-LOAD-10K` | p50 | 816.918 ms | — | baseline |
+| `KUMONOSU-B-STORE-BM25-10K` | p95 | 61.306 ms | — | baseline |
+| `KUMONOSU-B-STORE-EXPLAIN-10K` | p95 | 161.941 ms | — | baseline |
+| `KUMONOSU-B-STORE-SYNC-10K-NONE` | p50 | 0.140 s | — | baseline |
+| `KUMONOSU-B-STORE-SYNC-10K-1PCT` | p50 | 1.255 s | 2 s | **pass** |
+| `KUMONOSU-B-CLI-VERSION-COLD` | p95 | 4.249 ms | 50 ms | pass |
+| `KUMONOSU-B-CLI-SEARCH-KEYWORD-10K` | p95 | 62.217 ms | 80 ms | pass |
+| `KUMONOSU-B-CLI-SEARCH-FUZZY-10K` | p95 | 180.444 ms | 120 ms | **fail** |
+| `KUMONOSU-B-CLI-SEARCH-BM25-10K` | p95 | 77.682 ms | 150 ms | pass |
+| `KUMONOSU-B-CLI-SEARCH-HYBRID-10K` | p95 | 101.124 ms | 180 ms | pass |
+| `KUMONOSU-B-CLI-EXPLAIN-10K` | p95 | 422.175 ms | 150 ms | **fail** |
+| `KUMONOSU-B-CLI-AUDIT-10K` | p95 | 0.990 s | 5 s | pass |
+| `KUMONOSU-B-CLI-EXPORT-RAW-10K` | p95 | 1.384 s | 30 s | pass |
 
 ## Wave 5 re-measurement (2026-12-19)
 
@@ -86,28 +86,28 @@ The same 10k corpus (`b1e3aaf4…338fe`) on a developer machine after the Wave 5
 | Go | `go1.27.5` |
 | GOMAXPROCS | default (10) |
 | GOGC | 100 |
-| Command | `go run ./cmd/bench -corpus benchmarks/corpus/10k -scenario all -samples 3 -weave /tmp/weave -baseline=` |
+| Command | `go run ./cmd/bench -corpus benchmarks/corpus/10k -scenario all -samples 3 -kumonosu /tmp/kumonosu -baseline=` |
 | Commit | Wave 5 changes on `main` |
 
 | ID | Value | Budget | Status |
 | --- | ---: | ---: | --- |
-| `WEAVE-B-OKF-PARSE-10K` | 0.186 s | 20 s | pass |
-| `WEAVE-B-OKF-PARSE-10K-COLD` | 0.186 s | 20 s | pass |
-| `WEAVE-B-OKF-PARSE-10K-WARM` | 0.175 s | — | baseline |
-| `WEAVE-B-STORE-INGEST-10K` | 2.747 s | 30 s | pass |
-| `WEAVE-B-STORE-LOAD-10K` | 130.460 ms | — | baseline |
-| `WEAVE-B-STORE-BM25-10K` | 47.645 ms | — | baseline |
-| `WEAVE-B-STORE-EXPLAIN-10K` | 52.596 ms | — | baseline |
-| `WEAVE-B-STORE-SYNC-10K-NONE` | 0.242 s | — | baseline |
-| `WEAVE-B-STORE-SYNC-10K-1PCT` | 1.368 s | 2 s | pass |
-| `WEAVE-B-CLI-VERSION-COLD` | 30.169 ms | 50 ms | pass |
-| `WEAVE-B-CLI-SEARCH-KEYWORD-10K` | 52.112 ms | 80 ms | pass |
-| `WEAVE-B-CLI-SEARCH-FUZZY-10K` | 71.545 ms | 120 ms | pass |
-| `WEAVE-B-CLI-SEARCH-BM25-10K` | 60.575 ms | 150 ms | pass |
-| `WEAVE-B-CLI-SEARCH-HYBRID-10K` | 67.709 ms | 180 ms | pass |
-| `WEAVE-B-CLI-EXPLAIN-10K` | 116.489 ms | 150 ms | pass |
-| `WEAVE-B-CLI-AUDIT-10K` | 0.186 s | 5 s | pass |
-| `WEAVE-B-CLI-EXPORT-RAW-10K` | 1.095 s | 30 s | pass |
+| `KUMONOSU-B-OKF-PARSE-10K` | 0.186 s | 20 s | pass |
+| `KUMONOSU-B-OKF-PARSE-10K-COLD` | 0.186 s | 20 s | pass |
+| `KUMONOSU-B-OKF-PARSE-10K-WARM` | 0.175 s | — | baseline |
+| `KUMONOSU-B-STORE-INGEST-10K` | 2.747 s | 30 s | pass |
+| `KUMONOSU-B-STORE-LOAD-10K` | 130.460 ms | — | baseline |
+| `KUMONOSU-B-STORE-BM25-10K` | 47.645 ms | — | baseline |
+| `KUMONOSU-B-STORE-EXPLAIN-10K` | 52.596 ms | — | baseline |
+| `KUMONOSU-B-STORE-SYNC-10K-NONE` | 0.242 s | — | baseline |
+| `KUMONOSU-B-STORE-SYNC-10K-1PCT` | 1.368 s | 2 s | pass |
+| `KUMONOSU-B-CLI-VERSION-COLD` | 30.169 ms | 50 ms | pass |
+| `KUMONOSU-B-CLI-SEARCH-KEYWORD-10K` | 52.112 ms | 80 ms | pass |
+| `KUMONOSU-B-CLI-SEARCH-FUZZY-10K` | 71.545 ms | 120 ms | pass |
+| `KUMONOSU-B-CLI-SEARCH-BM25-10K` | 60.575 ms | 150 ms | pass |
+| `KUMONOSU-B-CLI-SEARCH-HYBRID-10K` | 67.709 ms | 180 ms | pass |
+| `KUMONOSU-B-CLI-EXPLAIN-10K` | 116.489 ms | 150 ms | pass |
+| `KUMONOSU-B-CLI-AUDIT-10K` | 0.186 s | 5 s | pass |
+| `KUMONOSU-B-CLI-EXPORT-RAW-10K` | 1.095 s | 30 s | pass |
 
 | Space and memory metric | Before Wave 5 (same harness) | After Wave 5 | Budget | Status |
 | --- | ---: | ---: | ---: | --- |
@@ -120,7 +120,7 @@ The same 10k corpus (`b1e3aaf4…338fe`) on a developer machine after the Wave 5
 | Index / body ratio | 3.411× | 0.867× | < 3.0× | pass |
 | Release binary | 17.967 MB | 17.967 MB | < 25 MB | pass |
 
-`WEAVE-B-SPACE-ZSTD-RATIO` reports 0.000 on the pure-Markdown 10k corpus (no binary bodies); blob
+`KUMONOSU-B-SPACE-ZSTD-RATIO` reports 0.000 on the pure-Markdown 10k corpus (no binary bodies); blob
 compression remains covered by the 0.245 baseline fixture in the Space and memory table above.
 
 ## Microbenchmarks
@@ -210,7 +210,7 @@ go test ./engine/operations ./engine/extensions -run '^$' -bench Scorer -benchme
 ```sh
 go run ./benchmarks/corpus/gen -out benchmarks/corpus
 go run ./cmd/bench -corpus benchmarks/corpus/10k -scenario all \
-  -samples 1 -weave /tmp/weave -baseline= -json > benchmarks/baseline/10k.json || true
+  -samples 1 -kumonosu /tmp/kumonosu -baseline= -json > benchmarks/baseline/10k.json || true
 go test -run '^$' -bench 'BenchmarkParseCorpus|BenchmarkSearchCorpus' \
   -benchtime=1x -benchmem ./engine/okf ./engine/search
 ```
@@ -236,5 +236,5 @@ regression. Baselines change only through a `perf:` PR.
 - [Optimization specification](../specs/optimization.md)
 - [Benchmark proposal](optimization/proposal-benchmarks.md)
 - [Time/space proposal](optimization/proposal-time-space.md)
-- [Benchmark registry](https://github.com/prulloac/weave/blob/main/benchmarks/registry.json)
-- [Benchmark queries](https://github.com/prulloac/weave/blob/main/benchmarks/queries.json)
+- [Benchmark registry](https://github.com/prulloac/kumonosu/blob/main/benchmarks/registry.json)
+- [Benchmark queries](https://github.com/prulloac/kumonosu/blob/main/benchmarks/queries.json)

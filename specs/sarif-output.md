@@ -1,7 +1,7 @@
 ---
 type: specification
 title: "SARIF Audit Output Specification"
-description: "Writes weave audit findings as a SARIF 2.1.0 log so code-scanning systems can display documentation gate failures."
+description: "Writes kumonosu audit findings as a SARIF 2.1.0 log so code-scanning systems can display documentation gate failures."
 tags:
   - "specification"
   - "audit"
@@ -13,8 +13,8 @@ status: stable
 
 ## 1. Overview
 
-`weave audit` reports conformance and graph findings with stable codes. CI systems that display
-code-scanning results read SARIF 2.1.0. This specification adds a SARIF output mode to `weave audit`, so
+`kumonosu audit` reports conformance and graph findings with stable codes. CI systems that display
+code-scanning results read SARIF 2.1.0. This specification adds a SARIF output mode to `kumonosu audit`, so
 documentation gate failures can appear next to other findings. The audit findings, codes and gate
 behavior do not change.
 
@@ -22,23 +22,23 @@ Non-goals:
 
 - Changing finding codes, severities or `--fail-on` semantics.
 - Source locations below the document level. Audit findings have no line numbers in the current contract.
-- Uploading results anywhere. Weave writes the log to stdout or a file only.
+- Uploading results anywhere. Kumonosu writes the log to stdout or a file only.
 
 ## 2. Contract
 
 ### 2.1 Syntax
 
 ```sh
-weave audit <path> --format sarif [--out <file>] [--fail-on error|warning|none]
+kumonosu audit <path> --format sarif [--out <file>] [--fail-on error|warning|none]
 ```
 
-- SARIF output is its own format. It is not wrapped in a `weave.cli/v1` envelope.
+- SARIF output is its own format. It is not wrapped in a `kumonosu.cli/v1` envelope.
 - `--format sarif` and `--json` are mutually exclusive: `INVALID_REQUEST`, exit `2`.
 - Without `--out`, the log goes to stdout. With `--out`, the file is written only after the log is complete.
 
 ### 2.2 Mapping
 
-| Weave | SARIF |
+| Kumonosu | SARIF |
 | --- | --- |
 | Finding code | `rules[].id` and `results[].ruleId` |
 | Severity `error` | `level` `error` |
@@ -47,7 +47,7 @@ weave audit <path> --format sarif [--out <file>] [--fail-on error|warning|none]
 | Finding message | `results[].message.text` |
 | Document path, bundle-relative POSIX | `locations[].physicalLocation.artifactLocation.uri` |
 
-- `tool.driver.name` is `weave`. `tool.driver.version` is the running binary version.
+- `tool.driver.name` is `kumonosu`. `tool.driver.version` is the running binary version.
 - The log uses SARIF version `2.1.0` and its published schema URI.
 - Results are sorted by URI, then rule identifier, then message, so output is deterministic.
 
@@ -77,5 +77,5 @@ written before the exit status is set, so a failing gate still produces a comple
 
 ## Related Documents
 
-- [Weave Audit](weave-audit.md)
-- [Machine output](https://github.com/prulloac/weave-docs/blob/main/architecture/adr/0002-config-paths-and-db-location.md)
+- [Kumonosu Audit](kumonosu-audit.md)
+- [Machine output](https://github.com/prulloac/kumonosu-docs/blob/main/architecture/adr/0002-config-paths-and-db-location.md)

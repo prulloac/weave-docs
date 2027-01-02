@@ -1,7 +1,7 @@
 ---
 type: specification
 title: "Body Compression Specification"
-description: "Text-readable bodies stay raw; binary blobs use zstd by default; other codecs are weave-codec-<name> extensions."
+description: "Text-readable bodies stay raw; binary blobs use zstd by default; other codecs are kumonosu-codec-<name> extensions."
 tags:
   - "specification"
   - "compression"
@@ -19,7 +19,7 @@ status: stable
 ## 1. Overview
 
 Body compression is a per-row storage contract. Text-readable content is stored raw; binary blobs
-use zstd by default. Other compression algorithms are provided by `weave-codec-<name>` extensions.
+use zstd by default. Other compression algorithms are provided by `kumonosu-codec-<name>` extensions.
 For compressed bodies, the stored `body_codec` is authoritative; text bodies are read directly from
 `body_raw`.
 
@@ -101,8 +101,8 @@ CHECK ((body_raw IS NOT NULL AND body_codec IS NULL)
 
 - `--codec none` explicitly stores binary bytes in `body_compressed` raw, with `body_codec = none`.
 - `--codec zstd` is the built-in default for binary blobs.
-- `--codec lz4` requires `weave-codec-lz4`.
-- Any other codec requires a matching `weave-codec-<name>` extension.
+- `--codec lz4` requires `kumonosu-codec-lz4`.
+- Any other codec requires a matching `kumonosu-codec-<name>` extension.
 - An explicit missing codec fails before writing with `CODEC_NOT_FOUND`, exit `2`; there is no silent
   fallback.
 - Text-readable content always uses `body_raw`; a `--codec` request adds one warning.
@@ -110,9 +110,9 @@ CHECK ((body_raw IS NOT NULL AND body_codec IS NULL)
 ## 6. Write Path
 
 ```sh
-weave ingest <path> [--codec zstd|none|lz4|<name>] [--strict|--permissive] --json
-weave rebuild <path> [--codec zstd|none|lz4|<name>] [--strict|--permissive] --json
-weave sync <path> [--codec zstd|none|lz4|<name>] [--strict|--permissive] --json
+kumonosu ingest <path> [--codec zstd|none|lz4|<name>] [--strict|--permissive] --json
+kumonosu rebuild <path> [--codec zstd|none|lz4|<name>] [--strict|--permissive] --json
+kumonosu sync <path> [--codec zstd|none|lz4|<name>] [--strict|--permissive] --json
 ```
 
 - `ingest` and `rebuild` write text-readable content to `body_raw` and binary blobs to
@@ -142,7 +142,7 @@ Schema v7 migration:
 1. Decompress existing text-readable rows into `body_raw`; set `body_compressed`/`body_codec` NULL
    and backfill `size`/`stored_size`.
 2. Keep existing zstd binary rows in `body_compressed` with `body_codec = zstd`.
-3. Existing LZ4 text rows require `weave-codec-lz4` to migrate. A missing codec aborts the migration
+3. Existing LZ4 text rows require `kumonosu-codec-lz4` to migrate. A missing codec aborts the migration
    with `CODEC_UNAVAILABLE`, leaves `user_version` at 6 and changes no rows; install the extension
    and reopen. LZ4 binary rows created after v7 remain compressed and require the codec for reads.
 4. New text rows use `body_raw`; new binary rows use `body_compressed` with zstd unless `--codec`
@@ -178,7 +178,7 @@ The migration is core-owned. Extensions never run migrations.
 - Binary PDF/archive fixtures use `body_compressed` with `zstd`; `show --out` round-trips.
 - Text with `--codec zstd` stays `body_raw` and emits a warning.
 - Binary `--codec none` stores raw compressed-column bytes; `--codec zstd` stores zstd.
-- `--codec lz4` fails with `CODEC_NOT_FOUND` without `weave-codec-lz4`; succeeds with it.
+- `--codec lz4` fails with `CODEC_NOT_FOUND` without `kumonosu-codec-lz4`; succeeds with it.
 - Custom codec extension round-trip, failure, timeout, missing codec.
 - Mixed codecs in one bundle; per-row codec is reported by `show --json`.
 - Missing stored codec fails with `CODEC_UNAVAILABLE`.
@@ -187,8 +187,8 @@ The migration is core-owned. Extensions never run migrations.
 - `rebuild --codec` and `sync` preserve/change codecs as specified.
 - Search, explain and calibration are unchanged.
 
-Behavior scenarios: [compression.md](https://github.com/prulloac/weave/blob/main/docs/bdd/compression.md)
-and [codec-extensions.md](https://github.com/prulloac/weave/blob/main/docs/bdd/codec-extensions.md).
+Behavior scenarios: [compression.md](https://github.com/prulloac/kumonosu/blob/main/docs/bdd/compression.md)
+and [codec-extensions.md](https://github.com/prulloac/kumonosu/blob/main/docs/bdd/codec-extensions.md).
 
 ## 12. Acceptance Criteria
 

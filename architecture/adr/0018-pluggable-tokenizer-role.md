@@ -26,7 +26,7 @@ safe: term sets are part of the index, so a change invalidates it.
 
 ## Decision
 
-1. **One `tokenizer` role over `weave.cli/v1`.** A tokenizer is a `weave-<name>` executable selected
+1. **One `tokenizer` role over `kumonosu.cli/v1`.** A tokenizer is a `kumonosu-<name>` executable selected
    with `--tokenizer <name>` on `ingest`, `rebuild`, `sync` and `search`. The role is declared in the
    manifest `roles` list and implemented through the role descriptor registry (ADR 0013).
 2. **Two operations, one stream.** `tokenizer_request` carries `text`, an optional `language` hint,
@@ -37,7 +37,7 @@ safe: term sets are part of the index, so a change invalidates it.
 3. **The index records its tokenizer.** The index metadata stores the tokenizer name, its manifest
    `version`, and an opaque `cache_key` when the manifest provides one (see enrichment caching).
    Opening an index with a different identity fails with `TOKENIZER_CHANGED`, exit `1`, and a hint to
-   run `weave rebuild <path> --tokenizer <name>`.
+   run `kumonosu rebuild <path> --tokenizer <name>`.
 4. **Search must match the index.** A search uses the tokenizer recorded in the index; passing a
    different `--tokenizer`, or none when the index has one, is `TOKENIZER_CHANGED`. `--no-db` searches
    may use `--tokenizer` with no identity check because they build a transient index.
@@ -66,7 +66,7 @@ safe: term sets are part of the index, so a change invalidates it.
 
 ## Consequences
 
-- New spec work: `weave-docs/specs/tokenizer.md` with request/response, errors and BDD scenarios.
+- New spec work: `kumonosu-docs/specs/tokenizer.md` with request/response, errors and BDD scenarios.
 - Index schema gains tokenizer metadata; a rebuild path is required before release.
 - Search error handling gains `TOKENIZER_CHANGED` and `TOKENIZER_PROTOCOL`.
 - The authoring guide gains a tokenizer section; the non-goal in the roadmap is marked reversed.

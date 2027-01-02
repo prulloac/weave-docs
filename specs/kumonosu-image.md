@@ -1,7 +1,7 @@
 ---
 type: specification
-title: "Weave Image Extension Specification"
-description: "First generic blob consumer: image OCR, EXIF, dimensions, weave-ai vision metadata and a user-level installer dependency on weave-ai."
+title: "Kumonosu Image Extension Specification"
+description: "First generic blob consumer: image OCR, EXIF, dimensions, kumonosu-ai vision metadata and a user-level installer dependency on kumonosu-ai."
 tags:
   - "specification"
   - "extension"
@@ -15,15 +15,15 @@ generated:
 status: stable
 ---
 
-# Specification: Weave Image Extension
+# Specification: Kumonosu Image Extension
 
 ## 1. Overview
 
-`weave-image` is the first consumer of Weave’s generic blob assets. It enriches image documents with
+`kumonosu-image` is the first consumer of Kumonosu’s generic blob assets. It enriches image documents with
 OCR text, EXIF, dimensions, title, description and keywords. It treats images as opaque blobs; core
 does not know what an image is.
 
-`weave-image` depends on `weave-ai` for vision and is installed as a standalone `weave-<name>`
+`kumonosu-image` depends on `kumonosu-ai` for vision and is installed as a standalone `kumonosu-<name>`
 extension. It never writes the database and never creates tables.
 
 ## 2. Scope
@@ -35,7 +35,7 @@ In scope:
 - EXIF extraction and dimensions;
 - vision-based title, description, keywords and text fallback;
 - metadata precedence and failure fallback;
-- installer/runtime dependency on `weave-ai >= 0.8.0` and `weave >= 0.8.0`.
+- installer/runtime dependency on `kumonosu-ai >= 0.8.0` and `kumonosu >= 0.8.0`.
 
 Non-goals:
 
@@ -47,23 +47,23 @@ Non-goals:
 
 ## 3. Capability Contract
 
-`weave-image --describe --json` returns:
+`kumonosu-image --describe --json` returns:
 
 ```json
 {
-  "v": "weave.extension/v1",
+  "v": "kumonosu.extension/v1",
   "name": "image",
   "asset_types": ["image/jpeg", "image/png", "image/webp", "image/gif"],
   "requires": [
-    {"name": "weave", "min_version": "0.8.0"}
+    {"name": "kumonosu", "min_version": "0.8.0"}
   ],
   "capabilities": ["vision", "ocr", "exif"]
 }
 ```
 
 - Core uses `asset_types` when `--asset-types` is absent.
-- `requires` declares only the core requirement so selection is not refused when `weave-ai` is
-  missing or old. The `weave-ai >= 0.8.0` dependency is authoritative for the installer and the
+- `requires` declares only the core requirement so selection is not refused when `kumonosu-ai` is
+  missing or old. The `kumonosu-ai >= 0.8.0` dependency is authoritative for the installer and the
   extension's runtime check; failure degrades to local metadata with a warning.
 - The human `--describe` output remains available and includes vision/provider dependency
   information without secrets.
@@ -71,11 +71,11 @@ Non-goals:
 ## 4. Ingest Flow
 
 1. Core discovers a file whose media type matches `asset_types`.
-2. Core stages a blob document and invokes `weave-image` as the enricher.
-3. `weave-image` reads the image from `bundle_root`/`doc_path`.
+2. Core stages a blob document and invokes `kumonosu-image` as the enricher.
+3. `kumonosu-image` reads the image from `bundle_root`/`doc_path`.
 4. It verifies the media type and magic bytes.
 5. It tries local OCR, then extracts EXIF and dimensions.
-6. It calls `weave-ai` with the image, OCR text and EXIF context.
+6. It calls `kumonosu-ai` with the image, OCR text and EXIF context.
 7. It returns `inferred_title`, `inferred_description`, `inferred_text`,
    `inferred_text_source`, `inferred_content_metadata`, `inferred_keywords` and
    `custom_metadata`.
@@ -86,10 +86,10 @@ The extension does not receive or send the blob through core IPC; it reads the s
 ## 5. OCR
 
 - If a local OCR backend is available (Tesseract), it runs first.
-- If local OCR is unavailable or returns no text, `weave-ai` is asked to transcribe.
+- If local OCR is unavailable or returns no text, `kumonosu-ai` is asked to transcribe.
 - Local OCR text takes precedence over AI transcription.
 - `text_source` is `ocr` for local OCR and `vision` for AI transcription.
-- OCR language is configurable with `--ocr-lang <lang>` (or `WEAVE_IMAGE_OCR_LANG`); default `eng`.
+- OCR language is configurable with `--ocr-lang <lang>` (or `KUMONOSU_IMAGE_OCR_LANG`); default `eng`.
 - OCR text is stored in `content_metadata.text` and indexed as the FTS body.
 - If no OCR text exists, the document remains searchable by title, description and keywords.
 - A description is always AI-generated; if AI returns none and OCR text exists, a short OCR excerpt
@@ -101,10 +101,10 @@ The extension does not receive or send the blob through core IPC; it reads the s
   dimensions/OCR/vision metadata.
 - Store the normalized object in `content_metadata.attributes.exif`.
 - Store `width` and `height` in `content_metadata.attributes`.
-- Always send EXIF to `weave-ai` alongside the image, as context for title/description/keywords.
-- EXIF may contain GPS, camera and timestamp data. The provider is selected by `weave-ai` config; no
+- Always send EXIF to `kumonosu-ai` alongside the image, as context for title/description/keywords.
+- EXIF may contain GPS, camera and timestamp data. The provider is selected by `kumonosu-ai` config; no
   separate image consent flag is added.
-- `weave-image --describe` must state that EXIF is sent to the configured AI provider.
+- `kumonosu-image --describe` must state that EXIF is sent to the configured AI provider.
 - Store the original image bytes; do not re-encode for storage. Images are binary blobs, so the bytes
   live in `body_compressed` with `body_codec = zstd` by default; `--codec` can select `none` or an
   extension codec. `body_raw` is NULL. `show --out` decodes using that row's codec.
@@ -114,11 +114,11 @@ The extension does not receive or send the blob through core IPC; it reads the s
 
 ### 7.1 Extension-to-extension request
 
-`weave-image` invokes `weave-ai` with:
+`kumonosu-image` invokes `kumonosu-ai` with:
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "type": "vision_request",
   "media_type": "image/jpeg",
   "image": "<base64>",
@@ -128,11 +128,11 @@ The extension does not receive or send the blob through core IPC; it reads the s
 }
 ```
 
-`weave-ai` returns:
+`kumonosu-ai` returns:
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "title": "Cat on a windowsill",
   "description": "A tabby cat resting in afternoon sun.",
   "text": "Adopt me",
@@ -140,12 +140,12 @@ The extension does not receive or send the blob through core IPC; it reads the s
 }
 ```
 
-- `weave-image` validates the response shape and size.
-- `weave-ai` must use a vision-capable model; `weave-ai --describe` reports `vision: true`.
+- `kumonosu-image` validates the response shape and size.
+- `kumonosu-ai` must use a vision-capable model; `kumonosu-ai --describe` reports `vision: true`.
 - Provider payloads are defined in the AI extension spec.
 - Image size sent to AI is capped at 20 MiB after base64 decoding; larger images (up to the 32 MiB
   blob limit) skip AI with an `IMAGE_TOO_LARGE` warning and keep local OCR/EXIF/dimensions.
-- The runner timeout applies; document `weave ingest --timeout 60s` for slow local vision models.
+- The runner timeout applies; document `kumonosu ingest --timeout 60s` for slow local vision models.
 
 ### 7.2 Precedence
 
@@ -156,18 +156,18 @@ The extension does not receive or send the blob through core IPC; it reads the s
 - EXIF is always stored; AI may use it but cannot replace it.
 - `custom_metadata` stores provider, model, source (`ocr`, `vision`, `mixed`), OCR/vision flags,
   confidence and raw timing (`timing.ocr_ms`, `timing.vision_ms`, `timing.total_ms`); optional
-  provider metadata passes through from `weave-ai` and the object is persisted in
+  provider metadata passes through from `kumonosu-ai` and the object is persisted in
   `enrichments.data_json`.
 
 ### 7.3 Failure fallback
 
 | Condition | Behavior |
 | --- | --- |
-| `weave-ai` missing or too old | `MISSING_DEPENDENCY` warning; image still ingested with OCR/EXIF/dimensions |
+| `kumonosu-ai` missing or too old | `MISSING_DEPENDENCY` warning; image still ingested with OCR/EXIF/dimensions |
 | Image over 20 MiB (<=32 MiB) | `IMAGE_TOO_LARGE` warning; skip AI and keep local OCR/EXIF/dimensions |
 | Provider timeout/non-2xx | Warning; keep OCR/EXIF/dimensions |
 | Malformed AI response | Warning; keep valid local metadata |
-| OCR backend missing | Use `weave-ai` transcription |
+| OCR backend missing | Use `kumonosu-ai` transcription |
 | OCR and AI text empty | Blob remains searchable by metadata |
 | Magic/declared MIME mismatch | Warning (`MEDIA_TYPE_MISMATCH`); use detected type |
 | Unsupported image format | `UNSUPPORTED_IMAGE` rejection; no enrichment applied |
@@ -193,34 +193,34 @@ the local metadata. A non-zero exit keeps the previous document state and counts
 - MIME detection uses the declared `media_type`, extension and magic bytes; magic bytes decide the
   stored format and a mismatch is a warning.
 - OCR and vision text share the 1 MiB `content_metadata.text` bound; longer output is truncated.
-- A mismatch is a warning; `weave-image` rejects unsupported media types with
+- A mismatch is a warning; `kumonosu-image` rejects unsupported media types with
   `UNSUPPORTED_IMAGE`.
 - Animated GIF/WebP are stored as-is; only the first frame is used for vision/OCR.
 - HEIC/AVIF are not supported in the first slice.
 
 ## 9. Dependency and Installation
 
-`weave-image` requires:
+`kumonosu-image` requires:
 
-- `weave >= 0.8.0` for generic blob assets;
-- `weave-ai >= 0.8.0` for vision.
+- `kumonosu >= 0.8.0` for generic blob assets;
+- `kumonosu-ai >= 0.8.0` for vision.
 
 The installer:
 
-- installs `weave-image` to the user-level bin directory;
-- checks for `weave-ai` and installs or upgrades it into the same directory when missing or below the
+- installs `kumonosu-image` to the user-level bin directory;
+- checks for `kumonosu-ai` and installs or upgrades it into the same directory when missing or below the
   minimum;
-- verifies `weave-ai --version` and the minimum version;
+- verifies `kumonosu-ai --version` and the minimum version;
 - supports `--no-ai` to skip automatic installation;
-- prints actionable errors when `weave` is too old or missing.
+- prints actionable errors when `kumonosu` is too old or missing.
 
 At runtime:
 
-- `weave-image` locates `weave-ai` on `PATH` or in the bundle’s `.weave/bin/`;
-- missing or old `weave-ai` yields a `MISSING_DEPENDENCY` warning with the install command; local
+- `kumonosu-image` locates `kumonosu-ai` on `PATH` or in the bundle’s `.kumonosu/bin/`;
+- missing or old `kumonosu-ai` yields a `MISSING_DEPENDENCY` warning with the install command; local
   OCR/EXIF/dimensions still enrich the document (the manifest `requires` list intentionally omits
-  `weave-ai` so core selection does not refuse it);
-- `weave-image --describe` reports the exact requirements.
+  `kumonosu-ai` so core selection does not refuse it);
+- `kumonosu-image --describe` reports the exact requirements.
 
 Homebrew/Scoop dependencies are a later delivery concern; `go install` users install both binaries
 and receive the runtime check.
@@ -229,9 +229,9 @@ and receive the runtime check.
 
 All retrieval is generic core behavior:
 
-- `weave show <id> --out image.ext` writes the original image;
-- `weave show --json` returns metadata, media type, hash, size, EXIF, dimensions and OCR text;
-- MCP returns `weave://blob/<id>` or `weave://source/<alias>/blob/<id>` as a blob;
+- `kumonosu show <id> --out image.ext` writes the original image;
+- `kumonosu show --json` returns metadata, media type, hash, size, EXIF, dimensions and OCR text;
+- MCP returns `kumonosu://blob/<id>` or `kumonosu://source/<alias>/blob/<id>` as a blob;
 - search uses OCR text as FTS body and title/description/keywords from AI;
 - no image-specific search or retrieval in core.
 
@@ -240,31 +240,31 @@ All retrieval is generic core behavior:
 - OCR precedence: local OCR text wins over vision transcription; `--ocr-lang` and env selection.
 - No OCR: vision text is used.
 - No OCR and no vision text: metadata-only search works.
-- EXIF stored (JPEG/PNG/WebP) and sent to `weave-ai`.
+- EXIF stored (JPEG/PNG/WebP) and sent to `kumonosu-ai`.
 - AI fills only empty title/description; declared metadata wins.
 - JPEG, PNG, WebP, GIF fixtures; magic mismatch warning; unsupported format rejection.
 - Images over 20 MiB skip AI with `IMAGE_TOO_LARGE` and keep local metadata.
 - AI missing, timeout, malformed response and missing model fallbacks with warnings.
 - `custom_metadata` carries provider/model/source flags/timing.
-- Installer installs `weave-ai` and enforces the minimum version.
-- `weave-image --describe --json` and human output capability/dependency shape.
+- Installer installs `kumonosu-ai` and enforces the minimum version.
+- `kumonosu-image --describe --json` and human output capability/dependency shape.
 - Full gate, race suite and no network in unit tests.
 
 Core integration behavior is covered by the dedicated suite
-`weave/cmd/weave/weave_image_bdd_test.go` and
-[weave-image.md](https://github.com/prulloac/weave/blob/main/docs/bdd/weave-image.md). The
-`weave-image` repository owns provider, OCR and installer scenarios. Generic blob scenarios stay in
-[blob-assets.md](https://github.com/prulloac/weave/blob/main/docs/bdd/blob-assets.md).
+`kumonosu/cmd/kumonosu/kumonosu_image_bdd_test.go` and
+[kumonosu-image.md](https://github.com/prulloac/kumonosu/blob/main/docs/bdd/kumonosu-image.md). The
+`kumonosu-image` repository owns provider, OCR and installer scenarios. Generic blob scenarios stay in
+[blob-assets.md](https://github.com/prulloac/kumonosu/blob/main/docs/bdd/blob-assets.md).
 
 ## 12. Acceptance Criteria
 
-1. `weave ingest --assets --with-enricher image` ingests supported images into blob documents.
+1. `kumonosu ingest --assets --with-enricher image` ingests supported images into blob documents.
 2. OCR text is stored in `content_metadata.text` and is searchable.
 3. EXIF and dimensions are stored and EXIF is sent to the configured AI provider.
 4. AI fills empty title/description and appends keywords; declared values win.
 5. `show --out` and MCP return the exact image bytes.
-6. `weave-image` never writes the database or creates tables.
-7. The installer installs a vision-capable `weave-ai` and runtime checks the version.
+6. `kumonosu-image` never writes the database or creates tables.
+7. The installer installs a vision-capable `kumonosu-ai` and runtime checks the version.
 8. Failed AI/OCR leaves a usable image document with warnings.
 9. Core has no image-specific branches.
 
@@ -272,7 +272,7 @@ Core integration behavior is covered by the dedicated suite
 
 - [Generic Blob Assets](blob-assets.md)
 - [ADR 0004: Generic Blob Assets and Content Metadata](../architecture/adr/0004-generic-blob-assets-and-content-metadata.md)
-- [Weave AI Extension](weave-ai-plugin.md)
+- [Kumonosu AI Extension](kumonosu-ai-plugin.md)
 - [Extension Subprocess IPC](extension-ipc.md)
 - [Embeddings](embeddings.md)
 - [ROADMAP](../ROADMAP.md)

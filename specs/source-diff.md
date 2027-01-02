@@ -1,7 +1,7 @@
 ---
 type: specification
 title: "Source Snapshot Diff"
-description: "A weave.source/v1 diff operation and weave source diff command that compare two provider-resolved refs and return structured changes with an optional patch."
+description: "A kumonosu.source/v1 diff operation and kumonosu source diff command that compare two provider-resolved refs and return structured changes with an optional patch."
 tags:
   - "source"
   - "git"
@@ -14,7 +14,7 @@ status: stable
 
 ## 1. Overview
 
-`weave source diff` compares two snapshots of one source and reports added, removed, modified and
+`kumonosu source diff` compares two snapshots of one source and reports added, removed, modified and
 renamed documents. The comparison runs in the source provider, which already owns the cache and knows
 how to resolve refs. Core validates and renders the result. The decision is
 [ADR 0017](../architecture/adr/0017-generic-source-diff-operation.md).
@@ -24,17 +24,17 @@ how to resolve refs. Core validates and renders the result. The decision is
 ### 2.1 Capability
 
 A provider advertises `"diff"` in its manifest `capabilities`. A provider without it is
-`SOURCE_UNSUPPORTED`, exit `2`, before any process starts. `weave-git` declares the capability in the
+`SOURCE_UNSUPPORTED`, exit `2`, before any process starts. `kumonosu-git` declares the capability in the
 first implementation.
 
 ### 2.2 CLI
 
 ```sh
-weave source diff <alias> [--workspace <dir>] --from <ref> --to <ref> [--format json|patch] [--path <glob>] [--out <file>] [--json]
+kumonosu source diff <alias> [--workspace <dir>] --from <ref> --to <ref> [--format json|patch] [--path <glob>] [--out <file>] [--json]
 ```
 
-- `<alias>` is a source registered with `weave source add`; `--workspace` defaults to `.`, as for the
-  other `weave source` subcommands.
+- `<alias>` is a source registered with `kumonosu source add`; `--workspace` defaults to `.`, as for the
+  other `kumonosu source` subcommands.
 - The provider, URI, ref and commit come from the registered source record; the source identity is
   derived the same way ingest derives it (`WorkspaceSourceID`).
 - `--from` and `--to` are required and are opaque provider-resolved refs: a commit, tag, branch or a
@@ -48,11 +48,11 @@ weave source diff <alias> [--workspace <dir>] --from <ref> --to <ref> [--format 
 
 ```json
 {
-  "v": "weave.source/v1",
+  "v": "kumonosu.source/v1",
   "type": "source_diff_request",
   "source_id": "w8f3c2a1d4b5e6f7",
-  "uri": "git+https://git.example.com/team/weave.git",
-  "cache_dir": "/home/user/.cache/weave",
+  "uri": "git+https://git.example.com/team/kumonosu.git",
+  "cache_dir": "/home/user/.cache/kumonosu",
   "from": "3f2a1c9",
   "to": "9b7e4d0",
   "options": {
@@ -63,7 +63,7 @@ weave source diff <alias> [--workspace <dir>] --from <ref> --to <ref> [--format 
 }
 ```
 
-- `source_id`, `uri` and `cache_dir` have the meaning defined in [Weave Git §5.1](weave-git.md).
+- `source_id`, `uri` and `cache_dir` have the meaning defined in [Kumonosu Git §5.1](kumonosu-git.md).
   `source_id` is derived from the workspace directory, alias and canonical URI, exactly as ingest
   derives it.
 - `options.format` is `changes` or `patch`; `options.context` bounds unified hunks and defaults to `3`.
@@ -73,7 +73,7 @@ weave source diff <alias> [--workspace <dir>] --from <ref> --to <ref> [--format 
 
 ```json
 {
-  "v": "weave.source/v1",
+  "v": "kumonosu.source/v1",
   "type": "source_diff_response",
   "from": "3f2a1c9",
   "to": "9b7e4d0",
@@ -137,7 +137,7 @@ weave source diff <alias> [--workspace <dir>] --from <ref> --to <ref> [--format 
 - A missing ref, a timeout, a malformed response and an oversized response each map to their code.
 - A path that escapes the snapshot root is refused.
 - The bundle and database are unchanged after a diff.
-- `weave-git` and a non-git fixture provider both pass the same request/response validation.
+- `kumonosu-git` and a non-git fixture provider both pass the same request/response validation.
 
 ## 6. Acceptance Criteria
 
@@ -149,5 +149,5 @@ weave source diff <alias> [--workspace <dir>] --from <ref> --to <ref> [--format 
 ## Related Documents
 
 - [ADR 0017](../architecture/adr/0017-generic-source-diff-operation.md)
-- [Weave Git](weave-git.md)
+- [Kumonosu Git](kumonosu-git.md)
 - [Extension Subprocess IPC](extension-ipc.md)

@@ -22,7 +22,7 @@ status: draft
 
 ## Summary
 
-Weave keeps an in-memory search index beside the graph. Search has two dimensions: mandatory
+Kumonosu keeps an in-memory search index beside the graph. Search has two dimensions: mandatory
 frontmatter keywords and weighted fuzzy matching over title, description and body. Every query
 returns top-K results.
 
@@ -41,7 +41,7 @@ returns top-K results.
 | Operational mode | SQLite-persisted read model with bounded cache, offline, deterministic |
 | Calibration | Labeled corpus with NDCG@K and MRR@K baselines |
 
-Documents missing keywords are invalid for the Weave profile: they remain available for graph
+Documents missing keywords are invalid for the Kumonosu profile: they remain available for graph
 navigation and fuzzy search but never appear in keyword results.
 
 ## Related Concepts
@@ -49,4 +49,4 @@ navigation and fuzzy search but never appear in keyword results.
 - Indexes [OKF Bundle](okf-bundle.md)
 - Built alongside [Node Graph Engine](node-graph-engine.md)
 - Specified by [Keyword + Fuzzy Search](../../specs/keyword-fuzzy-search.md)
-- Implements [Weave Vision](weave-vision.md)
+- Implements [Kumonosu Vision](kumonosu-vision.md)

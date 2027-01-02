@@ -16,11 +16,11 @@ status: accepted
 
 ## Context
 
-Weave currently has two operating models for knowledge:
+Kumonosu currently has two operating models for knowledge:
 
-- a persistent SQLite store at `~/.weave/index.db`, `--db`, `WEAVE_DB`, config `db` or a workspace
+- a persistent SQLite store at `~/.kumonosu/index.db`, `--db`, `KUMONOSU_DB`, config `db` or a workspace
   manifest index; and
-- an in-memory mode selected by `--no-db`, `WEAVE_NO_DB`, config `no_db`, or an MCP server started
+- an in-memory mode selected by `--no-db`, `KUMONOSU_NO_DB`, config `no_db`, or an MCP server started
   without `--db`.
 
 The in-memory path is not merely a cache. It exposes different capabilities: BM25 and semantic
@@ -40,7 +40,7 @@ the persisted index the complete read model.
    and MCP tool/resource reads from and writes to a physical SQLite database. Markdown files remain
    the authoring source of truth for file-origin documents; SQLite is their persisted index and the
    sole source of truth for inline documents.
-2. **Retire the no-database operating mode.** `--no-db`, `WEAVE_NO_DB`, config `no_db` and the
+2. **Retire the no-database operating mode.** `--no-db`, `KUMONOSU_NO_DB`, config `no_db` and the
    operation-layer `NoDB` request field are removed through the breaking interface migration in the
    companion specification. MCP servers must be backed by SQLite; there is no in-memory MCP mode.
    `--no-db` is not silently reinterpreted.

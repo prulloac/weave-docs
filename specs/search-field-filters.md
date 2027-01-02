@@ -1,7 +1,7 @@
 ---
 type: specification
 title: "Search Field Filters Specification"
-description: "Repeatable --where filters on weave search that narrow results by document type, status, tag and keyword without changing ranking."
+description: "Repeatable --where filters on kumonosu search that narrow results by document type, status, tag and keyword without changing ranking."
 tags:
   - "specification"
   - "search"
@@ -13,7 +13,7 @@ status: stable
 
 ## 1. Overview
 
-`weave search` returns ranked hits for a query. Users often need only documents of one type or with one
+`kumonosu search` returns ranked hits for a query. Users often need only documents of one type or with one
 status. This specification adds repeatable `--where field:value` filters that remove non-matching hits.
 Filters narrow the result set; they never change scores or order.
 
@@ -22,14 +22,14 @@ Non-goals:
 - Changing ranking, scoring weights or calibration baselines.
 - Free-text filters, ranges, negation or boolean expressions.
 - MCP tool arguments; the MCP surface follows in a separate change.
-- Filters on `weave explain`.
+- Filters on `kumonosu explain`.
 
 ## 2. Contract
 
 ### 2.1 Syntax
 
 ```sh
-weave search <path> <query> [--where <field>:<value> ...] [--mode ...] [--top-k <n>] --json
+kumonosu search <path> <query> [--where <field>:<value> ...] [--mode ...] [--top-k <n>] --json
 ```
 
 - `--where` repeats. Each occurrence adds one filter.
@@ -87,4 +87,4 @@ Without `--where`, the field is omitted and output is unchanged.
 
 - [Keyword + Fuzzy Search](keyword-fuzzy-search.md)
 - [BM25 Ranking](bm25-ranking.md)
-- [Weave Explain](weave-explain.md)
+- [Kumonosu Explain](kumonosu-explain.md)

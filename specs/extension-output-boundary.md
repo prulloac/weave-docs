@@ -39,7 +39,7 @@ An extension declares its synthetic namespaces and contributed relation kinds in
 
 ```json
 {
-  "v": "weave.extension/v1",
+  "v": "kumonosu.extension/v1",
   "name": "git",
   "source_providers": ["git"],
   "document_namespaces": ["_repo", "_project/", "_package/", "_commit/"],
@@ -176,7 +176,7 @@ core defaults + default relation kinds of active extensions
 ```
 
 Declared defaults are persisted with the bundle when its source is indexed and applied when a read
-does not pass an explicit `--relation` filter. `weave graph`, `weave relate` and `weave path` accept
+does not pass an explicit `--relation` filter. `kumonosu graph`, `kumonosu relate` and `kumonosu path` accept
 any core or active extension relation kind. Degree and orphan calculations continue to use every
 stored edge.
 
@@ -211,15 +211,15 @@ Rules:
 
 ### 8.1 Snapshot revision
 
-`weave.source/v1` snapshots identify an opaque `revision`:
+`kumonosu.source/v1` snapshots identify an opaque `revision`:
 
 ```json
 {
-  "path": "/cache/weave/sources/src-8f3c/worktree",
+  "path": "/cache/kumonosu/sources/src-8f3c/worktree",
   "source_id": "src-8f3c2a1d4b5e6f7",
   "revision": "8f3c2a1d4b5e6f708192a3b4c5d6e7f8091a2b3c",
   "ref": "main",
-  "uri": "https://git.example.com/team/weave.git",
+  "uri": "https://git.example.com/team/kumonosu.git",
   "read_only": true
 }
 ```
@@ -233,16 +233,16 @@ Rules:
 
 ```json
 {
-  "v": "weave.source/v1",
+  "v": "kumonosu.source/v1",
   "type": "source_response",
   "snapshot": {},
   "source_metadata": {
     "provider": "git",
-    "uri": "https://git.example.com/team/weave.git",
+    "uri": "https://git.example.com/team/kumonosu.git",
     "ref": "main",
     "revision": "8f3c2a1d4b5e6f708192a3b4c5d6e7f8091a2b3c",
     "host_kind": "github",
-    "web_url": "https://git.example.com/team/weave"
+    "web_url": "https://git.example.com/team/kumonosu"
   },
   "documents": [],
   "relations": [],
@@ -282,7 +282,7 @@ The request uses opaque provider options:
 
 ## 9. Project Analyzer Changes
 
-`weave.cli/v1` project documents gain the generic descriptor fields:
+`kumonosu.cli/v1` project documents gain the generic descriptor fields:
 
 ```json
 {
@@ -340,34 +340,34 @@ Migration gate:
    plus boundary fixtures.
 3. Core regression tests cover descriptor graphs, search results, exports, provenance and MCP
    responses; compatibility sugar remains only for typed CLI/workspace flags mapping into
-   `provider_options` and accepted legacy option names in `weave-git`.
+   `provider_options` and accepted legacy option names in `kumonosu-git`.
 4. Legacy response wire fields are removed from the contract after the migration window.
 
 ## 11. Compatibility and Migration
 
 1. **Additive release:** protocol fields, manifest declarations and validation were added.
-2. **Producer migration:** `weave-git` emits descriptors, namespaces, artifacts, `source_metadata`
-   and provider options; `weave-code` emits typed project documents, relations and artifacts.
+2. **Producer migration:** `kumonosu-git` emits descriptors, namespaces, artifacts, `source_metadata`
+   and provider options; `kumonosu-code` emits typed project documents, relations and artifacts.
 3. **Core simplification:** `engine/operations` no longer interprets source or analyzer domain
    models; graph defaults, export synthetic detection and MCP provenance are generic
    policy/data. Legacy response fields are ignored.
 4. **Compatibility sugar:** CLI/workspace source flags still map into `provider_options`, and
-   `weave-git` continues accepting legacy typed option names during the migration window.
+   `kumonosu-git` continues accepting legacy typed option names during the migration window.
 5. **Legacy wire removal:** typed source response fields and legacy option names may be removed
    after the compatibility window; core requires descriptor-capable extensions.
 
 Minimum extension line for the 0.11.0 core release line:
 
 ```text
-weave >= 0.11.0
-weave-git >= 0.11.0
-weave-code >= 0.11.0
+kumonosu >= 0.11.0
+kumonosu-git >= 0.11.0
+kumonosu-code >= 0.11.0
 ```
 
-This line is tagged `v0.11.0` locally and awaits publication. The released `weave-git` v0.9.0 and
-`weave-code` v0.8.0 predate descriptors and do not satisfy it; core refuses them at selection, as
+This line is tagged `v0.11.0` locally and awaits publication. The released `kumonosu-git` v0.9.0 and
+`kumonosu-code` v0.8.0 predate descriptors and do not satisfy it; core refuses them at selection, as
 [Extension Subprocess IPC §2.9](extension-ipc.md) defines. Older extension releases must be upgraded
-before use. The protocol version remains `weave.source/v1` and `weave.cli/v1`; the required fields are
+before use. The protocol version remains `kumonosu.source/v1` and `kumonosu.cli/v1`; the required fields are
 now the generic descriptors.
 
 ## 12. Acceptance Criteria
@@ -407,5 +407,5 @@ now the generic descriptors.
 - [Extension Subprocess IPC](extension-ipc.md)
 - [Node Graph Engine](node-graph-engine.md)
 - [Workspace and Source Registry](workspace.md)
-- [Weave Git Source Extension](weave-git.md)
-- [Weave Code Extension](weave-code.md)
+- [Kumonosu Git Source Extension](kumonosu-git.md)
+- [Kumonosu Code Extension](kumonosu-code.md)

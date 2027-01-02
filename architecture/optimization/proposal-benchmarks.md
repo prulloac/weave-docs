@@ -1,6 +1,6 @@
 ---
 type: proposal
-title: "Benchmark Program for Weave"
+title: "Benchmark Program for Kumonosu"
 description: "Deterministic 100/1K/10K corpus, package benchmarks, end-to-end cmd/bench scenarios, budgets and a 10% CI regression gate."
 tags:
   - proposal
@@ -18,7 +18,7 @@ status: draft
 ## Context and goals
 
 The [optimization spec](../../specs/optimization.md) runs measurement third (O3), after
-maintainability (O1) and UX (O2), and gates later slices on a 10% regression. Weave has tests and
+maintainability (O1) and UX (O2), and gates later slices on a 10% regression. Kumonosu has tests and
 calibration, but no reproducible corpus, end-to-end harness or published numbers; this proposal
 designs measurement, not optimizations.
 
@@ -68,10 +68,10 @@ twice and fails on drift; CI caches by hash. Generator committed; corpus not.
 
 | Layer | IDs | Tier |
 | --- | --- | --- |
-| Parser (`engine/okf`) | `WEAVE-B-OKF-PARSE-*` | M/S |
-| Graph, search (`engine/graph`, `engine/search`) | `WEAVE-B-GRAPH-*`, `WEAVE-B-SEARCH-*` | M |
-| Storage (`storage/sqlite`) | `WEAVE-B-STORE-*` | S |
-| End to end (`cmd/bench`) | `WEAVE-B-CLI-*`, `WEAVE-B-SPACE-*`, `WEAVE-B-MEM-*` | E |
+| Parser (`engine/okf`) | `KUMONOSU-B-OKF-PARSE-*` | M/S |
+| Graph, search (`engine/graph`, `engine/search`) | `KUMONOSU-B-GRAPH-*`, `KUMONOSU-B-SEARCH-*` | M |
+| Storage (`storage/sqlite`) | `KUMONOSU-B-STORE-*` | S |
+| End to end (`cmd/bench`) | `KUMONOSU-B-CLI-*`, `KUMONOSU-B-SPACE-*`, `KUMONOSU-B-MEM-*` | E |
 
 Go benchmarks use `b.Loop`, `b.ReportAllocs` and `b.SetBytes`, named
 `BenchmarkParse/corpus=10k/cache=cold`; each package gets a `bench_test.go`, with loaders in
@@ -86,7 +86,7 @@ go run ./cmd/bench -corpus benchmarks/corpus/10k -scenario all -json
 ```
 
 Scenarios: parse, ingest (text raw; binary zstd/none/extension codec), sync (0/1/10%), search (keyword, fuzzy, hybrid, BM25, semantic), explain, audit,
-export. Flags: `-scenario`, `-samples`, `-weave`, `-baseline`, `-profile`, `-json`. Each scenario
+export. Flags: `-scenario`, `-samples`, `-kumonosu`, `-baseline`, `-profile`, `-json`. Each scenario
 gets a fresh DB; sync rewrites the pinned subset and calls `store.Sync`. CLI scenarios spawn the
 binary with `--json`, so p95 includes startup and DB open; missing corpus exits 2, stale manifest 1.
 
@@ -102,17 +102,17 @@ Spec budgets govern; derived targets gate at B2.
 
 | ID | Budget |
 | --- | --- |
-| `WEAVE-B-CLI-VERSION-COLD` | p95 < 50 ms |
-| `WEAVE-B-OKF-PARSE-1K` | p95 < 2 s |
-| `WEAVE-B-STORE-INGEST-10K` | p50 < 30 s |
-| `WEAVE-B-STORE-SYNC-10K-1PCT` | p50 < 2 s |
-| `WEAVE-B-CLI-SEARCH-KEYWORD-10K` | p95 < 80 ms |
-| `WEAVE-B-CLI-SEARCH-FUZZY-10K` | p95 < 120 ms |
-| `WEAVE-B-CLI-SEARCH-BM25-10K` | p95 < 150 ms |
-| `WEAVE-B-CLI-EXPLAIN-10K` | p95 < 150 ms |
-| `WEAVE-B-MEM-INDEX-10K` | index / body < 3.0× |
-| `WEAVE-B-SPACE-ZSTD-RATIO` | stored / raw < 60% |
-| `WEAVE-B-SPACE-BINARY` | binary < 25 MB |
+| `KUMONOSU-B-CLI-VERSION-COLD` | p95 < 50 ms |
+| `KUMONOSU-B-OKF-PARSE-1K` | p95 < 2 s |
+| `KUMONOSU-B-STORE-INGEST-10K` | p50 < 30 s |
+| `KUMONOSU-B-STORE-SYNC-10K-1PCT` | p50 < 2 s |
+| `KUMONOSU-B-CLI-SEARCH-KEYWORD-10K` | p95 < 80 ms |
+| `KUMONOSU-B-CLI-SEARCH-FUZZY-10K` | p95 < 120 ms |
+| `KUMONOSU-B-CLI-SEARCH-BM25-10K` | p95 < 150 ms |
+| `KUMONOSU-B-CLI-EXPLAIN-10K` | p95 < 150 ms |
+| `KUMONOSU-B-MEM-INDEX-10K` | index / body < 3.0× |
+| `KUMONOSU-B-SPACE-ZSTD-RATIO` | stored / raw < 60% |
+| `KUMONOSU-B-SPACE-BINARY` | binary < 25 MB |
 
 Derived: parse 10k < 20 s, hybrid < 180 ms, audit < 5 s, export < 30 s; DB and peak RSS are
 baseline-only until O5. Search p95 is nearest-rank over 40 queries × 5 invocations; long scenarios
@@ -122,7 +122,7 @@ use p50/20; cold means no cache.
 
 Add `.github/workflows/perf.yml`, pinned to `ubuntu-24.04`, `GOMAXPROCS=4`, `GOGC=100` and the Go
 version in `go.mod`. One job runs tiered `go test -bench` into `micro.txt`; one generates the
-corpus, builds `weave` and runs `cmd/bench -json`; a gate runs `go tool benchstat` and
+corpus, builds `kumonosu` and runs `cmd/bench -json`; a gate runs `go tool benchstat` and
 `cmd/bench -baseline`, fails on a >10% blocking-ID regression and uploads JSON, `micro.txt`,
 `benchstat.txt`, `env.json` and profiles via `actions/upload-artifact`.
 
@@ -158,7 +158,7 @@ JSON fields: `schema`, `commit`, `go`, `runner`, `gomaxprocs`,
 - Hosted-runner noise can exceed 10%; use medians, CV labels and repeats, not a looser gate.
 - Corpus changes invalidate history; the manifest hash is part of every baseline.
 - Microbenchmarks can be gamed and `cmd/bench` can drift; end-to-end budgets are authoritative,
-  `-weave` spawns the real binary, and the smoke test guards the envelope.
+  `-kumonosu` spawns the real binary, and the smoke test guards the envelope.
 
 Non-goals: MCP, watch, extensions, AI, crypto; cross-machine comparisons; `unsafe`, assembly, GC
 tuning; committed corpora; auto-updated baselines; replacing calibration, goldens or BDD.
@@ -174,15 +174,15 @@ tuning; committed corpora; auto-updated baselines; replacing calibration, golden
 
 ## Hand-off: IDs for the time/space proposal
 
-Time (O4): `WEAVE-B-CLI-VERSION-COLD`; `WEAVE-B-OKF-PARSE-{1K,10K,10K-COLD,10K-WARM}`;
-`WEAVE-B-STORE-{INGEST-10K,SYNC-10K-NONE,SYNC-10K-1PCT,LOAD-10K,BM25-10K,EXPLAIN-10K}`;
-`WEAVE-B-CLI-SEARCH-{KEYWORD,FUZZY,BM25,HYBRID}-10K`; `WEAVE-B-CLI-EXPLAIN-10K`;
-`WEAVE-B-CLI-AUDIT-10K`; `WEAVE-B-CLI-EXPORT-RAW-10K`; `WEAVE-B-COMP-ENCODE-ZSTD-4K`;
-`WEAVE-B-SEARCH-BUILD-10K`; `WEAVE-B-NAV-{LIST,SHOW,BACKLINKS}-10K`; `WEAVE-B-RELATE-10K`.
+Time (O4): `KUMONOSU-B-CLI-VERSION-COLD`; `KUMONOSU-B-OKF-PARSE-{1K,10K,10K-COLD,10K-WARM}`;
+`KUMONOSU-B-STORE-{INGEST-10K,SYNC-10K-NONE,SYNC-10K-1PCT,LOAD-10K,BM25-10K,EXPLAIN-10K}`;
+`KUMONOSU-B-CLI-SEARCH-{KEYWORD,FUZZY,BM25,HYBRID}-10K`; `KUMONOSU-B-CLI-EXPLAIN-10K`;
+`KUMONOSU-B-CLI-AUDIT-10K`; `KUMONOSU-B-CLI-EXPORT-RAW-10K`; `KUMONOSU-B-COMP-ENCODE-ZSTD-4K`;
+`KUMONOSU-B-SEARCH-BUILD-10K`; `KUMONOSU-B-NAV-{LIST,SHOW,BACKLINKS}-10K`; `KUMONOSU-B-RELATE-10K`.
 
-Space (O5): `WEAVE-B-SPACE-DB-10K`; `WEAVE-B-SPACE-DB-{DOCS,FTS,EDGES,FREE,WAL}-10K`;
-`WEAVE-B-SPACE-ZSTD-RATIO`; `WEAVE-B-SPACE-BINARY`; `WEAVE-B-MEM-INDEX-10K`;
-`WEAVE-B-MEM-PEAK-INGEST-10K`.
+Space (O5): `KUMONOSU-B-SPACE-DB-10K`; `KUMONOSU-B-SPACE-DB-{DOCS,FTS,EDGES,FREE,WAL}-10K`;
+`KUMONOSU-B-SPACE-ZSTD-RATIO`; `KUMONOSU-B-SPACE-BINARY`; `KUMONOSU-B-MEM-INDEX-10K`;
+`KUMONOSU-B-MEM-PEAK-INGEST-10K`.
 
 ## References
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check local Markdown links, cross-repo links and reachability in weave-docs."""
+"""Check local Markdown links, cross-repo links and reachability in kumonosu-docs."""
 
 from __future__ import annotations
 
@@ -9,15 +9,15 @@ from collections import deque
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SIBLING_WEAVE = ROOT.parent / "weave"
+SIBLING_KUMONOSU = ROOT.parent / "kumonosu"
 
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 FENCE_RE = re.compile(r"^(```|~~~)")
 INLINE_CODE_RE = re.compile(r"`[^`]*`")
 GITHUB_LINK_RE = re.compile(
-    r"https://github\.com/prulloac/(weave|weave-docs)/(?:blob|tree)/main/([^\s)#]+)"
+    r"https://github\.com/prulloac/(kumonosu|kumonosu-docs)/(?:blob|tree)/main/([^\s)#]+)"
 )
-EXTERNAL_PREFIXES = ("http://", "https://", "mailto:", "tel:", "data:", "weave://", "#")
+EXTERNAL_PREFIXES = ("http://", "https://", "mailto:", "tel:", "data:", "kumonosu://", "#")
 
 
 def split_target(raw: str) -> str:
@@ -71,7 +71,7 @@ def main() -> int:
             for match in GITHUB_LINK_RE.finditer(cleaned):
                 repo, target = match.groups()
                 checked += 1
-                base = SIBLING_WEAVE if repo == "weave" else ROOT
+                base = SIBLING_KUMONOSU if repo == "kumonosu" else ROOT
                 if base.exists() and not (base / target).exists():
                     print(f"{rel}:{line_no}: missing {repo} target: {target}")
                     failures += 1

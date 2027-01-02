@@ -15,7 +15,7 @@ status: stable
 ## 1. Overview
 
 Per-document enrichment runs an extension once for each document on every ingest, rebuild or sync. For
-large bundles most documents have not changed. This specification lets Weave reuse a stored enrichment
+large bundles most documents have not changed. This specification lets Kumonosu reuse a stored enrichment
 when nothing that affects its output has changed. The stored result is the one the extension already
 returned; reuse changes no output.
 
@@ -82,4 +82,4 @@ place, and the warning rules of extension IPC §2.3 apply.
 
 - [Extension Subprocess IPC](extension-ipc.md)
 - [Storage & Sync](storage-and-sync.md)
-- [Incremental Sync](https://github.com/prulloac/weave/blob/main/docs/bdd/incremental-sync.md)
+- [Incremental Sync](https://github.com/prulloac/kumonosu/blob/main/docs/bdd/incremental-sync.md)

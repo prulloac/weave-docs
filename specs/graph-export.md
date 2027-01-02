@@ -1,7 +1,7 @@
 ---
 type: specification
 title: "Graph Export Formats Specification"
-description: "Renders the document graph as Graphviz DOT, Mermaid or GraphML for visualization outside Weave, with deterministic output."
+description: "Renders the document graph as Graphviz DOT, Mermaid or GraphML for visualization outside Kumonosu, with deterministic output."
 tags:
   - "specification"
   - "graph"
@@ -13,13 +13,13 @@ status: stable
 
 ## 1. Overview
 
-`weave graph` returns the document graph as JSON. Some users want to draw it in existing tools. This
+`kumonosu graph` returns the document graph as JSON. Some users want to draw it in existing tools. This
 specification adds a text format option that renders the same graph as Graphviz DOT, Mermaid or
 GraphML. Rendering is a view of the graph; it never changes what is stored.
 
 Non-goals:
 
-- Rendering images, HTML or an interactive viewer. Weave has no UI.
+- Rendering images, HTML or an interactive viewer. Kumonosu has no UI.
 - Exporting bundle content or document bodies. Only node identifiers, titles and edge kinds are written.
 - Changing the JSON graph contract.
 
@@ -28,7 +28,7 @@ Non-goals:
 ### 2.1 Syntax
 
 ```sh
-weave graph <path> --format dot|mermaid|graphml [--relation <kind,...>] [--out <file>]
+kumonosu graph <path> --format dot|mermaid|graphml [--relation <kind,...>] [--out <file>]
 ```
 
 - Without `--out`, output goes to stdout.
@@ -76,12 +76,12 @@ weave graph <path> --format dot|mermaid|graphml [--relation <kind,...>] [--out <
 
 ## 5. Acceptance Criteria
 
-1. `weave graph --format dot` output renders in Graphviz without edits.
+1. `kumonosu graph --format dot` output renders in Graphviz without edits.
 2. Two runs over the same bundle produce identical bytes.
 3. No document body appears in any format.
 
 ## Related Documents
 
 - [Node Graph Engine](node-graph-engine.md)
-- [Weave Relate](weave-relate.md)
+- [Kumonosu Relate](kumonosu-relate.md)
 - [Bundle Export](bundle-export.md)

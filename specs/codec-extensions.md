@@ -1,7 +1,7 @@
 ---
 type: specification
 title: "Codec Extensions Specification"
-description: "zstd-only core compression with raw-byte weave-codec-<name> extensions for LZ4 and other algorithms."
+description: "zstd-only core compression with raw-byte kumonosu-codec-<name> extensions for LZ4 and other algorithms."
 tags:
   - "specification"
   - "compression"
@@ -19,7 +19,7 @@ status: stable
 ## 1. Overview
 
 Core ships two codecs: `none` and `zstd`. Any other compression algorithm is provided by a
-`weave-codec-<name>` extension. This spec defines discovery, the capability manifest, the raw-byte
+`kumonosu-codec-<name>` extension. This spec defines discovery, the capability manifest, the raw-byte
 transport, selection, error behavior and the first-party LZ4 extension.
 
 ## 2. Non-Goals
@@ -33,25 +33,25 @@ transport, selection, error behavior and the first-party LZ4 extension.
 
 ## 3. Naming and Discovery
 
-- Names match `[a-z0-9][a-z0-9-]*`; the binary is `weave-codec-<name>`.
+- Names match `[a-z0-9][a-z0-9-]*`; the binary is `kumonosu-codec-<name>`.
 - Resolution order:
-  1. `<bundle-root>/.weave/bin/weave-codec-<name>`
-  2. `$PATH` entries named `weave-codec-<name>`
+  1. `<bundle-root>/.kumonosu/bin/kumonosu-codec-<name>`
+  2. `$PATH` entries named `kumonosu-codec-<name>`
 - Bundle-local wins over `$PATH`.
 - Non-executable files are skipped.
 - Built-ins `none` and `zstd` are always available and cannot be shadowed by an extension.
-- First-party extension: `weave-codec-lz4` provides `lz4`.
+- First-party extension: `kumonosu-codec-lz4` provides `lz4`.
 - `none` is a passthrough codec: `can_compress` is false because it never reduces size, but
   `--codec none` is a valid explicit selection and decompression is a no-op.
 
-`weave codecs list [<path>] --json` returns:
+`kumonosu codecs list [<path>] --json` returns:
 
 ```json
 {
   "codecs": [
     {"name": "none", "source": "builtin", "can_compress": false, "can_decompress": true},
     {"name": "zstd", "source": "builtin", "can_compress": true, "can_decompress": true},
-    {"name": "lz4", "source": "path", "path": "/usr/local/bin/weave-codec-lz4", "can_compress": true, "can_decompress": true}
+    {"name": "lz4", "source": "path", "path": "/usr/local/bin/kumonosu-codec-lz4", "can_compress": true, "can_decompress": true}
   ]
 }
 ```
@@ -59,12 +59,12 @@ transport, selection, error behavior and the first-party LZ4 extension.
 ## 4. Capability Manifest
 
 ```sh
-weave-codec-lz4 --describe --json
+kumonosu-codec-lz4 --describe --json
 ```
 
 ```json
 {
-  "v": "weave.extension/v1",
+  "v": "kumonosu.extension/v1",
   "name": "lz4",
   "kind": "codec",
   "version": "0.8.0",
@@ -82,8 +82,8 @@ weave-codec-lz4 --describe --json
 ## 5. Raw Transport
 
 ```sh
-weave-codec-<name> compress
-weave-codec-<name> decompress
+kumonosu-codec-<name> compress
+kumonosu-codec-<name> decompress
 ```
 
 - Raw bytes are read from stdin and written to stdout.
@@ -110,7 +110,7 @@ weave-codec-<name> decompress
 - Default codec: `zstd`.
 - `--codec zstd` uses built-in zstd.
 - `--codec none` is an explicit opt-out and stores raw bytes.
-- `--codec <name>` resolves to `weave-codec-<name>`.
+- `--codec <name>` resolves to `kumonosu-codec-<name>`.
 - If the codec is missing, the command fails before writing with `CODEC_NOT_FOUND`, exit `2`.
 - If the codec fails or times out, the transaction aborts with `CODEC_FAILED` or `CODEC_TIMEOUT`,
   exit `1`.
@@ -121,7 +121,7 @@ weave-codec-<name> decompress
 - `sync` preserves a row's codec unless `--codec` is provided.
 - `rebuild --codec` re-encodes binary rows.
 - Text rows always use `body_raw` with NULL `body_codec` on rebuild.
-- An LZ4 binary row requires `weave-codec-lz4` for reads until rebuilt.
+- An LZ4 binary row requires `kumonosu-codec-lz4` for reads until rebuilt.
 
 ## 7. Storage and Read Path
 
@@ -131,14 +131,14 @@ weave-codec-<name> decompress
 - A missing stored codec is `CODEC_UNAVAILABLE` and the read fails; it is not treated as an empty
   body.
 - Corrupt codec output is `BODY_DECODE_FAILED`; no partial plaintext is returned.
-- `weave audit` reports `CODEC_MISSING` for stored codecs that are not installed.
+- `kumonosu audit` reports `CODEC_MISSING` for stored codecs that are not installed.
 
 ## 8. LZ4 Extension
 
-- `weave-codec-lz4` is a first-party extension implementing `compress` and `decompress`.
+- `kumonosu-codec-lz4` is a first-party extension implementing `compress` and `decompress`.
 - Core no longer depends on `github.com/pierrec/lz4/v4`.
 - `--codec lz4` fails with `CODEC_NOT_FOUND` when the extension is absent.
-- Release order: publish `weave-codec-lz4` before releasing a core that requires it for existing LZ4
+- Release order: publish `kumonosu-codec-lz4` before releasing a core that requires it for existing LZ4
   databases.
 
 ## 9. Security
@@ -164,7 +164,7 @@ weave-codec-<name> decompress
 ## 11. Testing
 
 - Discovery order, built-in shadowing, invalid names.
-- Manifest validation and `weave codecs list --json`.
+- Manifest validation and `kumonosu codecs list --json`.
 - Raw compress/decompress round-trip for a custom codec.
 - LZ4 extension round-trip; core without LZ4 fails `--codec lz4` with `CODEC_NOT_FOUND`.
 - Text content stays in `body_raw` with NULL `body_codec`, with or without `--codec`.
@@ -177,30 +177,30 @@ weave-codec-<name> decompress
 - Migration decompresses text rows; missing LZ4 aborts without changing `user_version`.
 - Full gate, race suite, six static targets.
 
-Behavior scenarios: [codec-extensions.md](https://github.com/prulloac/weave/blob/main/docs/bdd/codec-extensions.md).
-Body compression scenarios live in [compression.md](https://github.com/prulloac/weave/blob/main/docs/bdd/compression.md).
+Behavior scenarios: [codec-extensions.md](https://github.com/prulloac/kumonosu/blob/main/docs/bdd/codec-extensions.md).
+Body compression scenarios live in [compression.md](https://github.com/prulloac/kumonosu/blob/main/docs/bdd/compression.md).
 
 ## 12. Acceptance Criteria
 
 1. Core ships only `none` and `zstd`; LZ4 is an extension.
 2. Text-readable content is stored in `body_raw` with NULL `body_codec`.
 3. Binary blobs default to zstd, even when the result is larger.
-4. `--codec lz4` uses `weave-codec-lz4`; missing codec fails before write.
+4. `--codec lz4` uses `kumonosu-codec-lz4`; missing codec fails before write.
 5. `body_codec` is per compressed row and retrieval resolves the exact codec.
 6. Missing stored codecs fail with `CODEC_UNAVAILABLE`, not empty data.
 7. Codec extensions use raw stdin/stdout and never access the database.
-8. Mixed codecs round-trip and `weave codecs list` is accurate.
+8. Mixed codecs round-trip and `kumonosu codecs list` is accurate.
 
 ## 13. Conformance Check
 
 [Extension Subprocess IPC §2.8](extension-ipc.md) covers JSON roles only. Codec extensions use raw
 byte pipes, so they have their own check.
 
-- Invoked as `weave extensions check codec-<name>`. The name resolves to `weave-codec-<name>` with the
+- Invoked as `kumonosu extensions check codec-<name>`. The name resolves to `kumonosu-codec-<name>` with the
   discovery rules in extension IPC §2.1.
 - Validates `--describe --json` against §4: `kind` is `codec`, `name` matches the binary suffix and
   `directions` is a subset of `compress` and `decompress`.
-- Round trip: the input is the first 4096 bytes of the text `weave codec conformance\n` repeated. The
+- Round trip: the input is the first 4096 bytes of the text `kumonosu codec conformance\n` repeated. The
   check runs `compress`, then `decompress` on that output, and requires the result to equal the input.
 - Determinism: a second `compress` of the same input must produce identical bytes (§5).
 - Checks are named `manifest`, `requirements` (when `requires` is declared), `compress`,

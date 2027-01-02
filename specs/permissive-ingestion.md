@@ -22,9 +22,9 @@ Strict parsing accepts only OKF documents with `type` and `keywords`. Permissive
 meaning of strict mode.
 
 ```sh
-weave ingest <path> [--permissive|--strict] --json
-weave sync <path> [--permissive|--strict] --json
-weave audit <path> --permissive --json
+kumonosu ingest <path> [--permissive|--strict] --json
+kumonosu sync <path> [--permissive|--strict] --json
+kumonosu audit <path> --permissive --json
 ```
 
 ## 2. Goals and Non-Goals
@@ -47,12 +47,12 @@ weave audit <path> --permissive --json
 
 | Command | Default | Override |
 | --- | --- | --- |
-| `weave ingest` | permissive | `--strict` |
-| `weave sync` | mode recorded at ingest | `--permissive` / `--strict` |
-| `weave parse`, `graph`, `search` | strict/v1 behavior | no change |
+| `kumonosu ingest` | permissive | `--strict` |
+| `kumonosu sync` | mode recorded at ingest | `--permissive` / `--strict` |
+| `kumonosu parse`, `graph`, `search` | strict/v1 behavior | no change |
 
 - `--permissive` and `--strict` are mutually exclusive.
-- `weave ingest --strict` exits `1` when validation has errors; JSON mode still emits the report.
+- `kumonosu ingest --strict` exits `1` when validation has errors; JSON mode still emits the report.
 - The mode is stored with the 0.7 database so later syncs are consistent.
 - `--strict` on a permissive database reports documents that would be invalid.
 
@@ -93,13 +93,13 @@ Search behavior:
 | Hybrid | Included via BM25/fuzzy components |
 | Graph | Included |
 
-`Bundle.validation.valid` is `false` when findings exist, but `weave ingest --permissive` still
-succeeds. `weave audit --permissive` treats these findings as warnings; `--fail-on error` therefore
+`Bundle.validation.valid` is `false` when findings exist, but `kumonosu ingest --permissive` still
+succeeds. `kumonosu audit --permissive` treats these findings as warnings; `--fail-on error` therefore
 does not fail solely because of them.
 
 ## 6. Output
 
-`weave ingest`/`sync` report:
+`kumonosu ingest`/`sync` report:
 
 ```json
 {
@@ -132,7 +132,7 @@ The audit report remains the source of detailed per-document findings.
 
 ## 9. Acceptance Criteria
 
-- `weave ingest --permissive` indexes a plain Markdown tree without failing.
+- `kumonosu ingest --permissive` indexes a plain Markdown tree without failing.
 - Synthetic documents never appear in exact keyword results.
 - They do appear in BM25 and fuzzy results.
 - Warnings remain auditable.
@@ -144,5 +144,5 @@ The audit report remains the source of detailed per-document findings.
 - [Storage & Sync](storage-and-sync.md)
 - [BM25 Ranking](bm25-ranking.md)
 - [Keyword + Fuzzy Search](keyword-fuzzy-search.md)
-- [Weave Audit](weave-audit.md)
+- [Kumonosu Audit](kumonosu-audit.md)
 - [ROADMAP](../ROADMAP.md)

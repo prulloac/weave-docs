@@ -1,4 +1,4 @@
-/* Weave documentation site — progressive enhancements.
+/* Kumonosu documentation site — progressive enhancements.
    The site works without JavaScript; search, copy buttons, theme toggle,
    accessible table regions and scroll spy are added when JS is available. */
 (function () {
@@ -44,7 +44,7 @@
   }
 
   function currentTheme() {
-    const stored = readStorage("weave-docs-theme");
+    const stored = readStorage("kumonosu-docs-theme");
     if (stored === "light" || stored === "dark") {
       return stored;
     }
@@ -69,7 +69,7 @@
     if (!toggle) return;
     toggle.addEventListener("click", () => {
       const next = root.dataset.theme === "dark" ? "light" : "dark";
-      writeStorage("weave-docs-theme", next);
+      writeStorage("kumonosu-docs-theme", next);
       applyTheme(next);
     });
   }
@@ -307,7 +307,7 @@
     const closeButton = $("#search-close");
     const shell = $(".site-shell");
     if (!modal || !openButton || !input || !results) return;
-    const entries = Array.isArray(window.WEAVE_DOCS_SEARCH) ? window.WEAVE_DOCS_SEARCH : [];
+    const entries = Array.isArray(window.KUMONOSU_DOCS_SEARCH) ? window.KUMONOSU_DOCS_SEARCH : [];
     let selected = 0;
     let current = [];
     let lastFocus = null;
@@ -543,7 +543,7 @@
       fn();
     } catch (error) {
       if (window.console && console.warn) {
-        console.warn(`weave docs: ${name} failed`, error);
+        console.warn(`kumonosu docs: ${name} failed`, error);
       }
     }
   }

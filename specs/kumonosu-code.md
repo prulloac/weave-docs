@@ -1,6 +1,6 @@
 ---
 type: specification
-title: "Weave Code Extension Specification"
+title: "Kumonosu Code Extension Specification"
 description: "First-party code knowledge extension: static parsing, project-wide symbols and relationships, optional symbol documents, and extension-provided graph edges."
 tags:
   - "specification"
@@ -13,15 +13,15 @@ generated:
   by: opencode/deepseek-v4.1-flash
 ---
 
-# Specification: Weave Code Extension
+# Specification: Kumonosu Code Extension
 
 ## 1. Overview
 
-`weave-code` turns source files into Weave documents. It is a standalone `weave-<name>` extension,
-like `weave-image`, and speaks `weave.cli/v1`. It never imports the Weave engine and never executes
+`kumonosu-code` turns source files into Kumonosu documents. It is a standalone `kumonosu-<name>` extension,
+like `kumonosu-image`, and speaks `kumonosu.cli/v1`. It never imports the Kumonosu engine and never executes
 the code it reads.
 
-The extension is both an **enricher** and a **project analyzer**. Weave invokes it once per project
+The extension is both an **enricher** and a **project analyzer**. Kumonosu invokes it once per project
 write, passes the bundle root and the list of source files, and receives:
 
 - one enriched document per source file;
@@ -48,7 +48,7 @@ These decisions are fixed for the first version:
 | Unresolved targets | Metadata only, unless an external dependency is referenced more than once |
 | File-to-symbol traversal | `declares` traversed by default |
 | Synthetic export | `_code/symbols.json` and `_code/relations.json`, plus warnings |
-| Analysis cache | `WEAVE_CACHE_DIR`, never inside the bundle |
+| Analysis cache | `KUMONOSU_CACHE_DIR`, never inside the bundle |
 | Generated code | Skipped by default, opt-in through configuration |
 | External identity | `_code/external/<language>/<qualified-name>` |
 
@@ -98,14 +98,14 @@ specification requires:
 
 ### 4.3 Ignored paths
 
-Core asset discovery already ignores `.git`, `node_modules`, `.weave`, hidden directories and
+Core asset discovery already ignores `.git`, `node_modules`, `.kumonosu`, hidden directories and
 temporary files. The project analyzer also ignores:
 
 - `vendor`, `target`, `build`, `dist`, `out`, `coverage`;
 - generated files matching `*.gen.*`, `*.generated.*`, `*.min.js`, `*.min.css`;
-- configured ignore patterns in `.weave/code.yaml`.
+- configured ignore patterns in `.kumonosu/code.yaml`.
 
-Generated files are skipped by default. Setting `parse_generated: true` in `.weave/code.yaml`
+Generated files are skipped by default. Setting `parse_generated: true` in `.kumonosu/code.yaml`
 opts them back in.
 
 ## 5. Document Model
@@ -124,17 +124,17 @@ opts them back in.
 | `body` | original source text, stored raw and indexed directly |
 | `content_metadata` | language, package, module, parser, export count, line count, parse status |
 
-Source files remain retrievable with `weave show --out`, exportable, and searchable by body text.
+Source files remain retrievable with `kumonosu show --out`, exportable, and searchable by body text.
 
 ### 5.2 Symbol document
 
 Symbol documents are disabled by default. Enable them with either:
 
 ```sh
-WEAVE_CODE_SYMBOL_DOCUMENTS=1 weave ingest ~/repo --with-enricher code
+KUMONOSU_CODE_SYMBOL_DOCUMENTS=1 kumonosu ingest ~/repo --with-enricher code
 ```
 
-or `.weave/code.yaml`:
+or `.kumonosu/code.yaml`:
 
 ```yaml
 symbol_documents: true
@@ -188,13 +188,13 @@ It does not become a document and does not create a graph edge.
 ## 6. Project Analysis Protocol
 
 Per-file enrichment cannot resolve cross-file calls, references or inheritance. The extension adds a
-new `weave.cli/v1` message pair.
+new `kumonosu.cli/v1` message pair.
 
 ### 6.1 Request
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "type": "project_analysis_request",
   "bundle_root": "/home/user/repo",
   "files": [
@@ -225,7 +225,7 @@ Rules:
 
 ```json
 {
-  "v": "weave.cli/v1",
+  "v": "kumonosu.cli/v1",
   "documents": [
     {
       "id": "src/main.go",
@@ -258,7 +258,7 @@ Rules:
   rules, generated-code policy or a resource limit are omitted with a warning; files that fail to
   parse keep the file document with lexical metadata.
 - Unknown response fields are ignored.
-- `v` must be `weave.cli/v1`.
+- `v` must be `kumonosu.cli/v1`.
 - Response limit is **64 MiB**. Oversized responses are `EXTENSION_PROTOCOL`; ingestion fails in
   strict mode and warns in permissive mode.
 
@@ -266,7 +266,7 @@ Rules:
 
 - `ingest`, `rebuild` and `sync` run project analysis over the current file list.
 - `sync` scans the current file set and applies the analysis in the same index transaction.
-- The extension may use `content_hash` and its own cache under `WEAVE_CACHE_DIR` to avoid reparsing
+- The extension may use `content_hash` and its own cache under `KUMONOSU_CACHE_DIR` to avoid reparsing
   unchanged files.
 - The response must still contain the full relation set; cached analysis is allowed.
 - If the cache is missing or invalid, the extension performs a full parse.
@@ -303,7 +303,7 @@ link, related, imports, declares, references, calls, inherits, implements
 
 ### 7.3 Traversal
 
-`weave path` and `weave relate` gain:
+`kumonosu path` and `kumonosu relate` gain:
 
 ```sh
 --relation <kind,...>
@@ -313,7 +313,7 @@ link, related, imports, declares, references, calls, inherits, implements
 - `references` and `calls` are excluded unless named in `--relation`.
 - `--relation` replaces the default set; it accepts every kind above.
 - Existing `--depth` limits apply.
-- `weave graph` reports all edges with their kind and supports `--relation` filtering.
+- `kumonosu graph` reports all edges with their kind and supports `--relation` filtering.
 
 ## 8. Metadata and Keywords
 
@@ -336,20 +336,20 @@ never copies the full source into keywords.
 ## 9. CLI and Configuration
 
 ```sh
-weave ingest ~/repo --with-enricher code --db ~/.weave/index.db --json
-weave rebuild ~/repo --with-enricher code --db ~/.weave/index.db --json
-weave sync ~/repo --with-enricher code --db ~/.weave/index.db --json
-weave search ~/repo "parse request" --json
-weave relate ~/repo src/main.go#main --depth 2 --relation imports,calls --json
-weave path ~/repo src/main.go#main src/server.go#Run --relation imports,declares,calls --json
+kumonosu ingest ~/repo --with-enricher code --db ~/.kumonosu/index.db --json
+kumonosu rebuild ~/repo --with-enricher code --db ~/.kumonosu/index.db --json
+kumonosu sync ~/repo --with-enricher code --db ~/.kumonosu/index.db --json
+kumonosu search ~/repo "parse request" --json
+kumonosu relate ~/repo src/main.go#main --depth 2 --relation imports,calls --json
+kumonosu path ~/repo src/main.go#main src/server.go#Run --relation imports,declares,calls --json
 ```
 
 - `--with-enricher code` triggers source discovery without `--assets` or `--asset-types`.
 - `--no-code` is not required because code scanning is never implicit.
-- `weave list ~/repo --type Code`, `--type CodeSymbol` and `--type CodeExternal` filter the
+- `kumonosu list ~/repo --type Code`, `--type CodeSymbol` and `--type CodeExternal` filter the
   generated document types.
-- Symbol documents are controlled only by `.weave/code.yaml` or `WEAVE_CODE_SYMBOL_DOCUMENTS`.
-- Ignore patterns live in `.weave/code.yaml` under `ignore`.
+- Symbol documents are controlled only by `.kumonosu/code.yaml` or `KUMONOSU_CODE_SYMBOL_DOCUMENTS`.
+- Ignore patterns live in `.kumonosu/code.yaml` under `ignore`.
 
 Example configuration:
 
@@ -385,7 +385,7 @@ Exceeding a limit produces a warning where recovery is possible and
 - The extension must not invoke compilers, build tools, package managers, language servers or the
   network.
 - Automatically ingested source may contain secrets. The operator opts in by naming the code
-  enricher; Weave does not scan for secrets.
+  enricher; Kumonosu does not scan for secrets.
 - Ignore rules must be applied before reading file bytes.
 - Source bodies follow the existing blob privacy model; encrypted blob export remains deferred.
 - Symbol and external documents contain signatures and documentation only, never full file bodies.
@@ -396,7 +396,7 @@ Exceeding a limit produces a warning where recovery is possible and
 
 | Condition | Behavior |
 | --- | --- |
-| Missing `weave-code` | Exit `2` with `EXTENSION_NOT_FOUND` |
+| Missing `kumonosu-code` | Exit `2` with `EXTENSION_NOT_FOUND` |
 | Parse failure for one file | Warning; lexical metadata; file document kept |
 | Unknown language | File is skipped because only known extensions are scanned |
 | Project timeout | Strict fails; permissive keeps previous code metadata |
@@ -417,7 +417,7 @@ Exceeding a limit produces a warning where recovery is possible and
 - Raw export skipping synthetic documents and writing `_code/symbols.json` and
   `_code/relations.json`.
 - Graph edge values, deduplication, `--relation` filtering and depth limits.
-- `weave path` and `weave relate` across code and Markdown edges.
+- `kumonosu path` and `kumonosu relate` across code and Markdown edges.
 - Automatic scanning only with `--with-enricher code`.
 - Ignore patterns, generated files and secret-free fixtures.
 - Full gate, race suite and calibration unchanged without the code enricher.
@@ -431,7 +431,7 @@ Exceeding a limit produces a warning where recovery is possible and
 5. Cross-file imports, references, calls, inheritance and implementation resolve in one project pass.
 6. External targets become documents only after more than one reference.
 7. Core graph carries the six code relation kinds and validates them against document IDs.
-8. `weave path` and `weave relate` traverse imports, declares, inheritance and implementation by
+8. `kumonosu path` and `kumonosu relate` traverse imports, declares, inheritance and implementation by
    default; calls and references require `--relation`.
 9. Existing Markdown-only behavior and all golden outputs are unchanged without the code enricher.
 10. The 1.0 stability window is unaffected when the extension is not installed.
@@ -441,7 +441,7 @@ Exceeding a limit produces a warning where recovery is possible and
 | Slice | Scope |
 | --- | --- |
 | C1 | Core media type preservation, project analysis protocol and graph relation contract |
-| C2 | `weave-code` discovery, Go and Python parsers, file documents and metadata |
+| C2 | `kumonosu-code` discovery, Go and Python parsers, file documents and metadata |
 | C3 | Remaining languages and lexical fallback |
 | C4 | Cross-file relations, external documents and optional symbol documents |
 | C5 | `--relation` traversal, export behavior, tests and documentation |
@@ -453,7 +453,7 @@ Each slice is a separate stacked pull request. C1 must not change output without
 - `declares` is traversed by default so a source file can reach its symbols.
 - Raw export writes `_code/symbols.json` and `_code/relations.json`, then warns about synthetic
   documents excluded from the file tree.
-- The project analysis cache lives under `WEAVE_CACHE_DIR`, outside the source bundle.
+- The project analysis cache lives under `KUMONOSU_CACHE_DIR`, outside the source bundle.
 - Generated files are skipped by default; `parse_generated: true` opts them in.
 - External dependency documents use `_code/external/<language>/<qualified-name>`.
 - The feature is registered as 0.8 / P1 in the roadmap.
@@ -462,10 +462,10 @@ Each slice is a separate stacked pull request. C1 must not change output without
 
 - [Generic Blob Assets](blob-assets.md)
 - [Extension Subprocess IPC](extension-ipc.md)
-- [Weave Image Extension](weave-image.md)
+- [Kumonosu Image Extension](kumonosu-image.md)
 - [Node Graph Engine](node-graph-engine.md)
 - [Keyword + Fuzzy Search](keyword-fuzzy-search.md)
-- [Node graph behavior](https://github.com/prulloac/weave/blob/main/docs/bdd/node-graph-engine.md)
-- [Weave code behavior](https://github.com/prulloac/weave/blob/main/docs/bdd/weave-code.md)
-- [weave-code repository](https://github.com/prulloac/weave-code)
+- [Node graph behavior](https://github.com/prulloac/kumonosu/blob/main/docs/bdd/node-graph-engine.md)
+- [Kumonosu code behavior](https://github.com/prulloac/kumonosu/blob/main/docs/bdd/kumonosu-code.md)
+- [kumonosu-code repository](https://github.com/prulloac/kumonosu-code)
 - [Roadmap](../ROADMAP.md)
